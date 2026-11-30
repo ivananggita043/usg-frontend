@@ -12,6 +12,10 @@ const pathFor = (role) =>
 const TTL_MS = 15000;
 let cache = null; // { role, list, at }
 
+export const clearBuyers = () => {
+    cache = null;
+};
+
 const cachedFor = (role) => (cache && cache.role === role ? cache : null);
 
 export async function fetchBuyers(force) {

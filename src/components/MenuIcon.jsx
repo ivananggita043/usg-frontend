@@ -87,6 +87,15 @@ export default function MenuIcon({ name, size = 24 }) {
         </svg>
       );
 
+    case "buyer":
+      return (
+        <svg {...p}>
+          <path {...SOFT} d="m5 8h14l-1 12h6z" />
+          <path d="M5 8h14l-1 12H6z" />
+          <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+        </svg>
+      );
+
     case "logout":
       return (
         <svg {...p}>

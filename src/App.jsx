@@ -29,6 +29,8 @@ import VisitorDemo from "./components/VisitorDemo.jsx";
 import Lines from "./components/Lines.jsx";
 import AttendanceHistory from "./components/AttendanceHistory.jsx";
 import AttendanceAdmin from "./components/AttendanceAdmin.jsx";
+import Buyers from "./components/Buyers.jsx";
+
 
 const PROTECTED = [
   "dashboard",
@@ -303,6 +305,7 @@ export default function App() {
     if (key === "profile") return setScreen("profile");
     if (key === "reports") return setScreen("reports");
     if (key === "users") return setScreen("users");
+    if (key === "buyers") return setScreen("buyers");
     if (key === "lines") return setScreen("lines");
     if (key === "attendance") return setScreen("adminattendance");
     if (key === "history" && LIVE_HISTORY.includes(section)) {
@@ -365,6 +368,10 @@ export default function App() {
           onBack={() => setScreen("dashboard")}
         />
       );
+    }
+
+    if (screen === "buyers" && isSuper) {
+      return <Buyers onBack={() => setScreen("dashboard")} />;
     }
 
     if (current === "lines" && (isSuper || section === "sewing")) {

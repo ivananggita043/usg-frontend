@@ -13,6 +13,7 @@ import CuttingDetail from "./CuttingDetail.jsx";
 import Pager from "./Pager.jsx";
 import { useGenie } from "./useGenie.js";
 import { usePagedList } from "../api/paged.js";
+import { useBuyers } from "../api/buyers.js";
 
 const SHORT = [
   "Jan",
@@ -72,7 +73,7 @@ function toRow(x) {
     search: [
       id,
       process,
-      ...items.flatMap((i) => [i.buyerName, i.styleCode, i.colorName, i.lot]),
+      ...items.flatMap((i) => [i.buyerName, i.styleCode, i.lot]),
     ]
       .join(" ")
       .toLowerCase(),
@@ -89,7 +90,6 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
     (raw.items ?? []).map((i) => ({
       buyer: i.buyerName ?? "",
       style: i.styleCode ?? "",
-      color: i.colorName ?? "",
       lot: i.lot ?? "",
       operator: i.operatorName ?? "",
       inspect: String(i.quantityInspect ?? ""),
@@ -98,6 +98,8 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
       typeName: i.defectTypeName ?? "",
     })),
   );
+  const { buyers } = useBuyers();
+  const buyerNames = (cur) => [...new Set([cur, ...buyers.name((b) => b.name)].filter(Boolean))];
   const [types, setTypes] = useState([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -128,18 +130,15 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
       for (const [k, label] of [
         ["buyer", "Buyer"],
         ["style", "Style"],
-        ["color", "Color"],
-        ["lot", "LOT"],
+        ["lot", "Lot"],
         ["operator", "Operator name"],
       ])
         if (!it[k].trim()) return setErr(`${tag}: ${label} is required.`);
-      const key = [it.buyer, it.style, it.color, it.lot]
+      const key = [it.buyer, it.style, it.lot]
         .map((x) => x.trim().toLowerCase())
         .join("|");
       if (seen.has(key))
-        return setErr(
-          `${tag}: same Buyer, Style, Color and LOT is already used.`,
-        );
+        return setErr(`${tag}: same Buyer, Style and LOT is already used.`);
       seen.add(key);
       const insp = Number(it.inspect);
       if (!Number.isInteger(insp) || insp < 1)
@@ -163,7 +162,6 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
         items: items.map((it) => ({
           buyerName: it.buyer.trim(),
           styleCode: it.style.trim(),
-          colorName: it.color.trim(),
           lot: it.lot.trim(),
           operatorName: it.operator.trim(),
           quantityInspect: Number(it.inspect),
@@ -222,10 +220,20 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                 )}
               </div>
 
+              <label className="hs-field">
+                <span>Buyer *</span>
+                <select value={it.buyer} onChange={(e) => upd(n, { buyer: e.target.value })}>
+                  <option value="">Select buyer</option>
+                  {buyerNames(it.buyer).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               {[
-                ["buyer", "Buyer"],
                 ["style", "Style"],
-                ["color", "Color"],
                 ["lot", "LOT"],
                 ["operator", "Operator name"],
               ].map(([k, label]) => (
@@ -233,11 +241,7 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                   <span>{label} *</span>
                   <input
                     value={it[k]}
-                    onChange={(e) =>
-                      upd(n, {
-                        [k]: e.target.value.toUpperCase(),
-                      })
-                    }
+                    onChange={(e) => upd(n, { [k]: e.target.value.toUpperCase() })}
                   />
                 </label>
               ))}
@@ -469,7 +473,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
           <input
             type="search"
             value={query}
-            placeholder="Search by buyer, style, or color..."
+            placeholder="Search by buyer, style, or LOT..."
             aria-label="Search history"
             onFocus={data.loadFull}
             onChange={(e) => {

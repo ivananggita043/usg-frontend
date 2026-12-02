@@ -176,7 +176,7 @@ export default function CuttingDetail({
                   <li key={i.id ?? n}>
                     <div style={{ padding: "10px 2px" }}>
                       <p style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>
-                        {i.buyerName} / {i.styleCode} / {i.colorName}
+                        {i.buyerName} / {i.styleCode} 
                       </p>
                       <p className="idt-hint">LOT {i.lot} · Operator {i.operatorName}</p>
                       <p className="idt-hint">

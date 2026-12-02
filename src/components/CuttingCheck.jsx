@@ -7,11 +7,11 @@ import {
   PROCESS_ENUM,
 } from "../api/cutting.js";
 import "./CuttingCheck.css";
+import { useBuyers } from "../api/buyers.js";
 
 const emptyStyle = () => ({
   buyer: "",
   style: "",
-  color: "",
   lot: "",
   inspect: "",
   defect: "",
@@ -49,6 +49,39 @@ function Field({ label, className = "", ...input }) {
   );
 }
 
+function BuyerSelect({ value, onChange, buyers, loading, error, reload }) {
+  return (
+    <label className="cc-f">
+      <span>Buyer</span>
+      <select
+        className={value ? "filled" : ""}
+        value={value}
+        onChange={onChange}
+        disabled={loading || !!error}
+      >
+        <option value="">{loading ? "Loading buyers…" : "Select buyer"}</option>
+        {buyers.map((b) => (
+          <option key={b.id} value={b.name}>
+            {b.name}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <small className="cc-warn" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            onClick={reload}
+            style={{ minHeight: 44, font: "inherit", textDecoration: "underline", background: "none", border: 0, cursor: "pointer" }}
+          >
+            Retry
+          </button>
+        </small>
+      )}
+    </label>
+  );
+}
+
 export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
   const [step, setStep] = useState(0);
   const [data, setData] = useState(() =>
@@ -59,6 +92,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
   const [typesError, setTypesError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const buyerList = useBuyers();
   const stepRefs = useRef([]);
   const lastRef = useRef(null);
   const grew = useRef(false);
@@ -127,7 +161,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
 
   const onDigits = (i, field) => (e) =>
     upd(i, { [field]: e.target.value.replace(/\D/g, "") });
-  const UPPER = ["buyer", "style", "color", "lot", "operator"];
+  const UPPER = ["style", "lot", "operator"];
   const onText = (i, field) => (e) =>
     upd(i, {
       [field]: UPPER.includes(field)
@@ -170,17 +204,15 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
           styleStatus(s) === "pending" &&
           !s.buyer &&
           !s.style &&
-          !s.color &&
           !s.lot,
       );
       if (!pristine) return all;
       const carried = all[proc.key].styles
-        .filter((s) => s.buyer || s.style || s.color || s.lot)
+        .filter((s) => s.buyer || s.style || s.lot)
         .map((s) => ({
           ...emptyStyle(),
           buyer: s.buyer,
           style: s.style,
-          color: s.color,
           lot: s.lot,
         }));
       return carried.length
@@ -204,19 +236,16 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
       if (styleStatus(s) === "pending") continue;
       const tag = `Style ${i + 1}`;
       for (const [k, label] of [
-        ["buyer", "Buyer Code"],
+        ["buyer", "Buyer"],
         ["style", "Style Code"],
-        ["color", "Color"],
         ["lot", "LOT"],
       ])
-        if (!s[k].trim()) return setError(`${tag}: ${label} is required.`);
-      const key = [s.buyer, s.style, s.color, s.lot]
+        if (!s[k].trim()) return setError(`${tag}: ${label} is reuqired.`);
+      const key = [s.buyer, s.style, s.lot]
         .map((x) => x.trim().toLowerCase())
         .join("|");
       if (seen.has(key))
-        return setError(
-          `${tag}: same Buyer, Style, Color and LOT is already added.`,
-        );
+        return setError(`${tag}: same Buyer, Style and LOT is alread`)
       seen.add(key);
       if (!Number(s.inspect)) return setError(`${tag}: QTY INSP is required.`);
       if (s.defect === "")
@@ -247,7 +276,6 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
         items: filledStyles.map((s) => ({
           buyerName: s.buyer.trim(),
           styleCode: s.style.trim(),
-          colorName: s.color.trim(),
           lot: s.lot.trim(),
           operatorName: s.operator.trim(),
           quantityInspect: Number(s.inspect),
@@ -264,7 +292,6 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
             styles: filledStyles.map((s) => ({
               buyer: s.buyer.trim(),
               style: s.style.trim(),
-              color: s.color.trim(),
               lot: s.lot.trim(),
               operator: s.operator.trim(),
               inspect: Number(s.inspect) || 0,
@@ -369,11 +396,11 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
               >
                 <div className="cc-id">
                   <span className="cc-no">{i + 1}</span>
-                  <Field
-                    label="Buyer Code"
-                    value={s.buyer}
-                    onChange={onText(i, "buyer")}
-                  />
+                 <BuyerSelect 
+                  value={s.buyer}
+                  onChange={(e) => upd(i, { buyer: e.target.value })}
+                  {...buyerList}
+                 />
                   <Field
                     label="Style Code"
                     value={s.style}

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import { hourLabel, hourSlots } from "../config/sections.js";
+import { hourLabel, openHours, nextSlot, GRACE_MINUTES } from "../config/sections.js";
 import { useBuyers } from "../api/buyers.js"
 import "./NewQcCheck.css";
 
@@ -15,12 +15,6 @@ const FIELDS = [
   },
 ];
 
-function allowedHours() {
-  const slots = hourSlots();
-  const now = new Date().getHours();
-  const max = Math.max(slots[0], Math.min(now, slots[slots.length - 1]));
-  return slots.filter((h) => h <= max).reverse();
-}
 
 export default function NewQcCheck({
   hourly = false,
@@ -35,8 +29,19 @@ export default function NewQcCheck({
 }) {
   const [wash, setWash] = useState({ handfeel: "", grade: "" });
   const [proc, setProc] = useState("");
-  const [hours] = useState(allowedHours);
-  const [hour, setHour] = useState(String(hours[0]));
+  const [hours, setHours] = useState(() => openHours().reverse());
+  const [hour, setHour] = useState(() => String(openHours()[0] ?? ""));
+  useEffect(() => {
+    if (!hourly) return undefined;
+    const tick = () => {
+      const open = openHours().reverse();
+      setHours(open);
+      setHour((cur) => (open.map(String).includes(cur) ? cur : String(open[0] ?? "")));
+    };
+    tick();
+    const t = setInterval(tick, 20000);
+    return () => clearInterval(t);
+  }, [hourly]);
   const [lineId, setLineId] = useState(lineIds[0] ?? "");
   const [error, setError] = useState("");
   const { buyers, loading: buyersLoading, error: buyersError, reload: reloadBuyers } = useBuyers();
@@ -70,6 +75,8 @@ export default function NewQcCheck({
       return setError(
         "This account has no line assigned. Please contact your admin.",
       );
+    if (hourly && !hour)
+      return setError("No hourly slot is open right now. Please try again when the slot opens.");
     if (!values.buyer) return setError("Please chose buyer.")
     const inspect = Number(values.inspect);
     const transfer = Number(values.transfer);
@@ -143,19 +150,22 @@ export default function NewQcCheck({
         {hourly && (
           <label className="nq-field">
             <span className="nq-label">Hours</span>
-            <select
-              name="hour"
-              value={hour}
-              onChange={(e) => setHour(e.target.value)}
-            >
-              {hours.map((h) => (
-                <option key={h} value={h}>
-                  {hourLabel(h)}
-                </option>
-              ))}
-            </select>
+            {hours.length > 0 ? (
+              <select name="hour" value={hour} onChange={(e) => setHour(e.target.value)}>
+                {hours.map((h) => (
+                  <option key={h} value={h}>
+                    {hourLabel(h)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="nq-hint" role="status" style={{ color: "#9a5b00", fontWeight: 600, fontSize: 16 }}>
+                No slot is open now. The {hourLabel(nextSlot().hour)} slot opens at{" "}
+                {String(nextSlot().opensAt).padStart(2, "0")}.00.
+              </span>
+            )}
             <span className="nq-hint">
-              You can select previous hours for follow-up entries.
+              A slot opens when its hour ends and stays open for {GRACE_MINUTES} minutes.
             </span>
           </label>
         )}
@@ -303,7 +313,7 @@ export default function NewQcCheck({
           </label>
         )}
 
-        <button type="submit" className="nq-submit">
+        <button type="submit" className="nq-submit" disabled={hourly && hours.length === 0}> 
           Start QC Check
         </button>
       </form>

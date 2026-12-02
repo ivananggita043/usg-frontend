@@ -37,7 +37,9 @@ export default function StatsLineDefects({
             <li key={l.name} className="sld-line">
               <div className="sld-head">
                 <span className="sld-nm">
-                  <b>{i + 1}.</b> {l.name}
+                  <b>{i + 1}.</b>{" "}
+                  {unit == "line" && !/^line\b/i.test(String(l.name)) ? "Line " : ""}
+                  {l.name}
                 </span>
                 <span className="sld-rate">{pct(l.rate)}</span>
               </div>

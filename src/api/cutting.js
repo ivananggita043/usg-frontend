@@ -1,6 +1,7 @@
 import { apiFetch } from "./client.js";
 import { useEffect, useState } from "react";
 import { loadSession } from "../auth/session.js";
+import { buyerIdOf } from "./buyers.js";
 
 const BASE = "/user/cutting-inspections";
 
@@ -27,8 +28,19 @@ export async function fetchDefectTypes(processKey, signal) {
   return (Array.isArray(data) ? data : []).map((t) => ({ id: t.id, name: t.name }));
 }
 
-export const createCuttingInspection = (body) =>
-  apiFetch(BASE, { method: "POST", body });
+// form mengirim buyerName (nama dari dropdown); backend butuh buyerId dan tidak lagi memakai colorName
+async function withBuyerIds(body) {
+  const items = await Promise.all(
+    (body.items ?? []).map(async ({ buyerName, colorName, ...rest }) => ({
+      ...rest,
+      buyerId: rest.buyerId || (await buyerIdOf(buyerName)),
+    })),
+  );
+  return { ...body, items };
+}
+
+export const createCuttingInspection = async (body) =>
+  apiFetch(BASE, { method: "POST", body: await withBuyerIds(body) });
 
 const PROCESS_LABEL = {
   MARKER: "Marker",
@@ -110,8 +122,8 @@ export const fetchMyCuttingInspections = (signal) =>
 export const fetchCuttingPage = (page, size, signal) =>
   apiFetch(`${base()}/paginated?page=${page}&size=${size}`, { signal });
 
-export const updateCuttingInspection = (id, body) =>
-  apiFetch(`${base()}/${id}`, { method: "PUT", body });
+export const updateCuttingInspection = async (id, body) =>
+  apiFetch(`${base()}/${id}`, { method: "PUT", body: await withBuyerIds(body) });
 
 export const patchCuttingComment = (id, comment) =>
   apiFetch(`${base()}/${id}/comment`, { method: "PATCH", body: { comment } });

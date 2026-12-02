@@ -127,3 +127,4 @@
 .nq-field input::placeholder { color: #8a8a8a; }
 .nq-hint { font-size: 13px; color: #666; }
 .nq-submit { height: 56px; font-size: 17px; font-weight: 600; }
+.nq-submit:disabled { opacity: 0.5; cursor: not-allowed; }

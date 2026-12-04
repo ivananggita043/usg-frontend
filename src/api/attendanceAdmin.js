@@ -31,7 +31,7 @@ export async function fetchAttendanceByDate(date, signal) {
 
 export async function fetchAttendanceByUser(userId, signal) {
   const d = await apiFetch(`${root()}/attendance/user/${userId}/paginated?page=0&size=100`, { signal });
-  return (d?.content ?? []).map((a) => ({ ...a, section: lower(a.section), line: a.lines ?? [] }));
+  return (d?.content ?? []).map((a) => ({ ...a, section: lower(a.section), lines: a.lines ?? [] }));
 }
 
 // produktivitas harian satu QC (hari lampau di-cache)

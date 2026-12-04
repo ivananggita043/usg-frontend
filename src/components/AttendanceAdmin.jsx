@@ -15,6 +15,7 @@ import "./Users.css";
 import "./AttendanceAdmin.css";
 import AttendanceDetail from "./AttendanceDetail.jsx";
 import { DEFAULT_AQL } from "../config/aql.js";
+import Pager from "./Pager.jsx";
 
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
@@ -77,6 +78,11 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
   const [sheet, setSheet] = useState(null); // { kind: "filter" | "edit" | "mark", item? }
   const [toast, setToast] = useState("");
   const [detail, setDetail] = useState(null);
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  useEffect(() => {
+    setPage(1);
+  }, [mode, anchor, filter, sort, size]);
 
   const range = useMemo(() => rangeOf(mode, anchor), [mode, anchor]);
   const dates = useMemo(() => {
@@ -104,7 +110,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
         setRecs(flat);
         setLoading(false);
         if (mode === "daily") {
-          await mapLimit(flat.filter((r) => r.checkInAt), 6, async (r) => {
+          await mapLimit(flat.filter((r) => r.checkInAt && r.checkOutAt), 6, async (r) => {
             const p = await fetchProductivity(r.userId, r._date);
             if (!off) setPerf((prev) => ({ ...prev, [r.userId]: p }));
           });
@@ -177,6 +183,8 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
     const rb = b.rate ?? (sort === "low" ? 1e9 : -1);
     return sort === "low" ? ra - rb : rb - ra;
   });
+
+  const pageRows = sorted.slice((page - 1) * size, page * size);
 
   const missing = useMemo(() => {
     if (mode !== "daily") return [];
@@ -266,7 +274,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
           <ul className="aa-list" aria-busy={loading}>
             {loading && <li className="us-empty">Loading…</li>}
             {!loading && sorted.length === 0 && missing.length === 0 && <li className="us-empty">No attendance records for this period.</li>}
-            {!loading && sorted.map((it) => (
+            {!loading && pageRows.map((it) => (
               <li key={it.key} className="aa-card">
                 {it.userId ? (
                   <button
@@ -296,7 +304,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
                 {it.rec ? (
                   <button type="button" className={`aa-edit ${it.tone}`} aria-label={`Edit attendance ${it.name}`} onClick={() => setSheet({ kind: "edit", item: it })}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M4 4h91-2 2H6v12h12v-5l2-2v9H4V4z" />
+                      <path d="M4 4h9l-2 2H6v12h12v-5l2-2v9H4V4z" />
                       <path d="M18.6 3.4l2 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" />
                     </svg>
                   </button>
@@ -306,6 +314,16 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
               </li>
             ))}
           </ul>
+        )}
+        {!error && !loading && (
+          <Pager
+            total={sorted.length}
+            page={page}
+            size={size}
+            sizes={[10, 20, 50]}
+            onPage={setPage}
+            onSize={setSize}
+          />
         )}
 
         {!loading && missing.length > 0 && (

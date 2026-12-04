@@ -11,6 +11,7 @@ import "./DashboardUser.css";
 import "./Users.css";
 import "./AttendanceAdmin.css";
 import "./AttendanceDetail.css";
+import Pager from "./Pager.jsx";
 
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
@@ -65,6 +66,11 @@ export default function AttendanceDetail({
   const [tick, setTick] = useState(0);
   const [sort, setSort] = useState("low");
   const [edit, setEdit] = useState(null);
+  const [page, setPage] = useState(1);
+  const size = 10;
+  useEffect(() => {
+    setPage(1);
+  }, [sort, range]);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -87,7 +93,10 @@ export default function AttendanceDetail({
         await mapLimit(
           list.filter(
             (a) =>
-              a.checkInAt && a.status !== "ABSENT" && a.status !== "PERMISSION",
+              a.checkInAt &&
+              a.checkOutAt &&
+              a.status !== "ABSENT" &&
+              a.status !== "PERMISSION",
           ),
           6,
           async (a) => {
@@ -144,7 +153,7 @@ export default function AttendanceDetail({
 
   const rows = useMemo(() => {
     const list = recs.map((a) => {
-      const p = perf[a.date];
+      const p = perf[a._date];
       const st = STATUS[a.status];
       const base = { rec: a, date: a._date };
       if (st)
@@ -172,8 +181,10 @@ export default function AttendanceDetail({
     });
   }, [recs, perf, sort]);
 
+  const pageRows = rows.slice((page - 1) * size, page * size);
+
   const reload = () => {
-    clearProdictivityCache();
+    clearProductivityCache();
     setTick((t) => t + 1);
   };
   const saved = (msg) => {
@@ -293,7 +304,7 @@ export default function AttendanceDetail({
               </li>
             )}
             {!loading &&
-              rows.map((r) => (
+              pageRows.map((r) => (
                 <li key={r.rec.id} className="aa-card">
                   <div className="aa-main">
                     <strong className="aa-name">{dayText(r.date)}</strong>
@@ -335,6 +346,9 @@ export default function AttendanceDetail({
                 </li>
               ))}
           </ul>
+        )}
+        {!error && !loading && (
+          <Pager total={rows.length} page={page} size={size} onPage={setPage} />
         )}
       </div>
 

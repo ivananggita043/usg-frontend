@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "./client.js";
 import { mapLimit } from "./attendanceAdmin.js";
 
-const USE_MOCK = true; // ubah ke false setelah backend punya endpoint riwayat user
+const USE_MOCK = false; // ubah ke false setelah backend punya endpoint riwayat user
 const TZ = "Asia/Jakarta";
 
 export const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
@@ -110,7 +110,7 @@ export function useMyAttendance(mode, anchor) {
   // persen performa per hari (bertahap)
   useEffect(() => {
     let off = false;
-    const need = recs.filter((a) => a.checkInAt && a.status !== "ABSENT" && a.status !== "PERMISSION");
+        const need = recs.filter((a) => a.checkInAt && a.checkOutAt && a.status !== "ABSENT" && a.status !== "PERMISSION");
     mapLimit(need, 6, async (a) => {
       const p = await fetchPerf(a.attendanceDate);
       const rate = p.rate || (p.target ? (p.actual / p.target) * 100 : 0);

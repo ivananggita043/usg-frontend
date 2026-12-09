@@ -20,7 +20,9 @@ import Users from "./components/Users.jsx";
 import History from "./components/History.jsx";
 import Records from "./components/Records.jsx";
 import Stats from "./components/Stats.jsx";
-import FinalCheck from "./components/FinalCheck.jsx";
+import FinalInspection from "./components/FinalInspection.jsx";
+import FinalAccessories from "./components/FinalAccessories.jsx";
+import FinalDefects from "./components/FinalDefects.jsx";
 import CuttingHistory from "./components/CuttingHistory.jsx";
 import { createInspection } from "./api/inspections.js";
 import WashingType from "./components/WashingType.jsx";
@@ -39,6 +41,8 @@ const PROTECTED = [
   "qcsewing",
   "cutting",
   "final",
+  "finalaccessories",
+  "finaldefects",
   "success",
   "soon",
   "reports",
@@ -183,6 +187,7 @@ const LIVE_HISTORY = ["cutting", "sewing", "washing", "finishing", "packing"];
 
 export default function App() {
   const [histSec, setHistSec] = useState(null);
+  const [finalDraft, setFinalDraft] = useState(null); // isian halaman 1 Final Inspection
   const [recordFocus, setRecordFocus] = useState(null);
   const [historyFocus, setHistoryFocus] = useState(null);
   const [screen, setScreen] = useState("splash");
@@ -471,7 +476,7 @@ export default function App() {
       return (
         <ComingSoon
           title={PAGE_TITLE[soonPage] ?? "Segera hadir"}
-          onBack={() => setScreen("dashboard")}
+          onBack={() => setScreen(soonPage === "finalnext" ? "finaldefects" : "dashboard")}
         />
       );
     }
@@ -482,13 +487,65 @@ export default function App() {
 
     if (current === "final") {
       return (
-        <FinalCheck
-          onBack={() => setScreen("dashboard")}
-          onFinish={(data) => {
-            // TODO: kirim ke POST /final-inspections (endpoint belum ada di backend)
-            console.log("final QC:", data);
-            setResult(buildFinalResult(data));
-            setScreen("success");
+        <FinalInspection
+          initial={finalDraft?.form}
+          onBack={() => {
+            setFinalDraft(null);
+            setScreen("dashboard");
+          }}
+          onNext={(draft) => {
+            setFinalDraft((d) => ({ ...draft, acc: d?.acc }));
+            setScreen("finalaccessories");
+          }}
+        />
+      );
+    }
+
+    if (current === "finalaccessories") {
+      return (
+        <FinalAccessories
+          initial={finalDraft?.acc}
+          onBack={() => setScreen("final")}
+          onNext={(acc) => {
+            setFinalDraft((d) => ({
+              ...d,
+              acc,
+              request: {
+                ...d?.request, 
+                  accessories: Object.entries(acc).map(([accessoryId, status]) => ({
+                    accessoryId,
+                    status,
+                  })),
+              },
+            }));
+            setSoonPage("finalnext");
+            setScreen("soon");
+          }}
+        />
+      );
+    }
+
+    if (current === "finaldefects") {
+      return (
+        <FinalDefects
+          initial={finalDraft?.defects}
+          onBack={() => setScreen("finalaccessories")}
+          onNext={({ rows, major, minor }) => {
+            setFinalDraft((d) => ({
+              ...d,
+              defects: rows,
+              counts: { major, minor },
+              request: {
+                ...d?.request,
+                defects: rows.map((r) => ({
+                  defectTypeId: r.defectId,
+                  severity: r.severity,
+                  quantity: Number(r.qty),
+                })),
+              },
+            }));
+            setSoonPage("finalnext");
+            setScreen("soon");
           }}
         />
       );
@@ -600,7 +657,9 @@ export default function App() {
           onNewCheck={() =>
             setScreen(
               cfg.flow === "cutting"
-                ? "cutting"
+              ? "cutting"
+              : cfg.flow === "final"
+                ? "final"
                 : section === "washing"
                   ? "washingtype"
                   : "newcheck",

@@ -32,5 +32,6 @@ export const PAGE_TITLE = {
   users: "Users",
   reports: "Reports",
   history: "All Data",
+  finalnext: "Final Inspection (next step)",
 };
 

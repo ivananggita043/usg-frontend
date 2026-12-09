@@ -1,0 +1,42 @@
+/* Final Inspection: halaman Defects */
+.fd-count { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--indigo); }
+
+.fd-rows { margin: 4px 0 0; padding: 0; list-style: none; }
+.fd-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0 16px; border-bottom: 1px solid #e3e3e8; }
+.fd-row:last-child { border-bottom: 0; }
+.fd-no { flex: none; width: 16px; padding-top: 42px; font-size: 15px; font-weight: 500; color: var(--indigo); }
+
+/* HP: area, defect, lalu qty + severity berdampingan */
+.fd-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 10px; }
+.fd-area, .fd-defect, .fd-dup { grid-column: 1 / -1; }
+.fd-qty { grid-column: 1; }
+.fd-sev { grid-column: 2; }
+.fd-dup { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #8e1b1b; }
+
+.fd-seg { display: flex; gap: 8px; }
+.fd-s { flex: 1; min-height: 48px; font: inherit; font-size: 16px; color: #808080; background: 1px solid #808080;  border-radius: 8px; cursor: pointer; }
+.fd-s:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.fd-s.major.on { color: #8e1b1b; font-weight: 600; background: #fde4e2; border-color: #c62828; }
+.fd-s.minor.on { color: #7a4a05; font-weight: 600; background: #fff4e0; border-color: #b45309; }
+.fd-seg.bad .fd-s { border-color: #c62828; }
+
+.fd-add:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Tablet (>= 768px) ---------- */
+@media (min-width: 768px) {
+  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; }
+  .fd-area { grid-column: 1; }
+  .fd-defect { grid-column: 2; }
+  .fd-qty { grid-column: 3; }
+  .fd-sev { grid-column: 1 / -1; max-width: 360px; }
+  .fd-row { padding-bottom: 20px; }
+  .fd-s { min-height: 52px; }
+  .fd-add { width: auto; min-width: 240px; padding: 0 28px; }
+}
+
+/* ---------- Desktop (>= 1100px): satu baris per defect ---------- */
+@media (min-width: 1100px) {
+  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 100px 190px; }
+  .fd-sev { grid-column: 4; max-width: none; }
+  .fd-row { padding-bottom: 18px; }
+}

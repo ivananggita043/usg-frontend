@@ -1,0 +1,14 @@
+/* Final Inspection: tab IN LINE (halaman 1) */
+.fn-rows { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.fn-row { display: flex; align-items: center; gap: 8px; }
+.fn-no { flex: none; width: 16px; font-size: 15px; font-weight: 500; color: var(--indigo); }
+
+/* nama tahap: kotak baca-saja; menyala saat qty terisi */
+.fn-name { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 48px; padding: 0 12px; font-size: 16px; color: #6b6b6b; background: #fff; border: 1px solid #888787; border-radius: 8px; }
+.fn-name.on { color: #16026d; border-color: rgba(22, 2, 109, 0.75); }
+.fn-qty { flex: none; width: 96px; border-color: #808080; }
+.fn-qty.on { border-color: rgba(22, 2, 109, 0.75); }
+
+@media (min-width: 768px) {
+  .fn-name { min-height: 52px; }
+}

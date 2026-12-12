@@ -13,9 +13,12 @@ import {
   fetchFinalProgress,
 } from "../api/finalLookup.js";
 import "./FinalInspection.css";
+import FinalInline from "./FinalInline.jsx";
 
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+const isoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+const MAX_QTY = 999999999;
 const digits = (s) => s.replace(/\D/g, "");
 const num = (n) => Number(n).toLocaleString("en-US");
 
@@ -73,8 +76,8 @@ function Sel({ id, value, onChange, disabled, bad, pill, children }) {
   );
 }
 
-export default function FinalInspection({ initial, onBack, onNext }) {
-  const [tab, setTab] = useState("pre");
+export default function FinalInspection({ initial, initialTab = "pre", inlineInitial, onBack, onNext, onInlineNext }) {
+  const [tab, setTab] = useState(initialTab);
   const [f, setF] = useState(() => initial ?? blank());
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
@@ -149,6 +152,12 @@ export default function FinalInspection({ initial, onBack, onNext }) {
     if (Object.values(miss).some(Boolean) || rowsBad)
       return setError("Please fill in all required fields marked in red.");
 
+    if (totalReady < 1)
+      return setError("Total Qty Ready must be more than 0. The lot size and the AQL sampling are based on it.");
+    if (!isoDate(f.date) || (f.delivery && !isoDate(f.delivery)))
+      return setError("Please check the dates. The year must have exactly 4 digits, for example 2026.");
+    if (f.rows.some((r) => Number(r.order) > MAX_QTY || Number(r.ready) > MAX_QTY))
+      return setError("A quantity is too large. Please check Qty order and Qty ready.");
     const buyer = buyers.items.find((b) => b.id === f.buyerId);
     const style = styles.items.find((s) => s.id === f.styleId);
     onNext?.({
@@ -201,9 +210,7 @@ export default function FinalInspection({ initial, onBack, onNext }) {
         </div>
 
         {tab === "inline" ? (
-          <p className="fi-note" role="status">
-            The IN LINE form is not available in the app yet.
-          </p>
+          <FinalInline initial={inlineInitial} onBack={onBack} onNext={onInlineNext} />
         ) : (
           <>
             {error && (
@@ -347,11 +354,11 @@ export default function FinalInspection({ initial, onBack, onNext }) {
                         </div>
                         <div>
                           <label className="fi-l" htmlFor={`fi-order-${r.key}`}>Qty order</label>
-                          <input id={`fi-order-${r.key}`} className={`fi-in num${b.order ? " bad" : ""}`} inputMode="numeric" placeholder="0" value={r.order} onChange={(e) => updRow(r.key, { order: digits(e.target.value) })} />
+                          <input id={`fi-order-${r.key}`} maxLength={9} className={`fi-in num${b.order ? " bad" : ""}`} inputMode="numeric" placeholder="0" value={r.order} onChange={(e) => updRow(r.key, { order: digits(e.target.value) })} />
                         </div>
                         <div>
                           <label className="fi-l" htmlFor={`fi-ready-${r.key}`}>Qty ready</label>
-                          <input id={`fi-ready-${r.key}`} className="fi-in num" inputMode="numeric" placeholder="0" value={r.ready} onChange={(e) => updRow(r.key, { ready: digits(e.target.value) })} />
+                          <input id={`fi-ready-${r.key}`} maxLength={9} className={`fi-in num${tried && totalReady < 1 ? " bad" : ""}`} inputMode="numeric" placeholder="0" value={r.ready} onChange={(e) => updRow(r.key, { ready: digits(e.target.value) })} />
                         </div>
                       </div>
                       {f.rows.length > 1 && (

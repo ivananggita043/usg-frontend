@@ -14,7 +14,7 @@
 .fd-dup { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #8e1b1b; }
 
 .fd-seg { display: flex; gap: 8px; }
-.fd-s { flex: 1; min-height: 48px; font: inherit; font-size: 16px; color: #808080; background: 1px solid #808080;  border-radius: 8px; cursor: pointer; }
+.fd-s { flex: 1; min-height: 48px; font: inherit; font-size: 16px; color: #808080; background: #fff; border: 1px solid #808080; border-radius: 8px; cursor: pointer; }
 .fd-s:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .fd-s.major.on { color: #8e1b1b; font-weight: 600; background: #fde4e2; border-color: #c62828; }
 .fd-s.minor.on { color: #7a4a05; font-weight: 600; background: #fff4e0; border-color: #b45309; }
@@ -39,4 +39,20 @@
   .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 100px 190px; }
   .fd-sev { grid-column: 4; max-width: none; }
   .fd-row { padding-bottom: 18px; }
+}
+
+/* tanpa severity (alur Inline): area di atas, lalu defect + qty satu baris */
+.fd-fields.nosev { grid-template-columns: minmax(0, 1fr) 76px; }
+.fd-fields.nosev .fd-defect { grid-column: 1; }
+.fd-fields.nosev .fd-qty { grid-column: 2; }
+
+@media (min-width: 768px) {
+    .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; }
+    .fd-fields.nosev .fd-area { grid-column: 1; }
+    .fd-fields.nosev .fd-defect { grid-column: 2; }
+    .fd-fields.nosev .fd-qty { grid-column: 3; }
+}
+
+@media (min-width: 1100px) {
+    .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 110px; }
 }

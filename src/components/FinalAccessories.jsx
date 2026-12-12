@@ -7,7 +7,7 @@ import "./FinalAccessories.css";
 const ORDER = ["LABEL", "TRIM", "LIN", "PACKING"];
 
 // initial = { [accessoryId]: "V" | "X" }
-export default function FinalAccessories({initial, onBack, onNext}) {
+export default function FinalAccessories({ initial, onBack, onNext, fetchList = fetchFinalAccessories }) {
     const [list, setList] = useState({ items: [], loading: true, error: "" });
     const [acc, setAcc] = useState(() => initial ?? {});
     const [tick, setTick] = useState(0);
@@ -15,7 +15,7 @@ export default function FinalAccessories({initial, onBack, onNext}) {
     useEffect(() => {
         const ctrl = new AbortController();
         setList((p) => ({ ...p, loading: true, error: "" }))
-        fetchFinalAccessories(ctrl.signal)
+            fetchList(ctrl.signal)
             .then((items) => setList({ items, loading: false, error: "" }))
             .catch((e) => {
                 if (e?.name === "AbortError") return;

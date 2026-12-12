@@ -1,0 +1,83 @@
+/* Final Inspection: halaman detail hasil */
+.fi-title b { font-weight: 700; }
+.fi-head .fi-title { line-height: 1.25; }
+
+/* banner hasil */
+.fv-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid; border-radius: 10px; }
+.fv-banner svg { flex: none; }
+.fv-result { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; }
+.fv-by { margin: 3px 0 0; font-size: 14px; }
+.fv-banner.release { color: #1a6d61; background: #e8f5ec; border-color: #06c053; }
+.fv-banner.release .fv-by { color: #256f5d; }
+.fv-banner.reject { color: #8e1b1b; background: #fde4e2; border-color: #c62828; }
+.fv-banner.reject .fv-by { color: #8e1b1b; }
+.fv-banner.none { color: #444; background: #f1f1f4; border-color: #d0cfcf; }
+
+/* kartu */
+.fv-card { margin-bottom: 14px; }
+
+/* pasangan label : nilai */
+.fv-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 12px; margin: 8px 0 0; }
+.fv-kv > div { min-width: 0; }
+.fv-kv .wide { grid-column: 1 / -1; }
+.fv-kv dt { font-size: 13px; text-transform: uppercase; color: rgba(68, 68, 68, 0.85); }
+.fv-kv dd { margin: 2px 0 0; font-size: 16px; color: #000; text-transform: uppercase; overflow-wrap: anywhere; }
+
+/* kotak angka */
+.fv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.fv-tile { padding: 10px 6px; text-align: center; border: 1px solid; border-radius: 10px; }
+.fv-tile strong { display: block; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.fv-tile span { font-size: 13px; }
+.fv-tile.gray { color: #444; background: #f1f1f4; border-color: #d0cfcf; }
+.fv-tile.red { color: #b3261e; background: rgba(255, 0, 0, 0.08); border-color: #e53935; }
+.fv-tile.orange { color: #b45309; background: #fff4e0; border-color: #b45309; }
+.fv-tile.green { color: #1a6d61; background: rgba(6, 192, 83, 0.1); border-color: #08c457; }
+
+/* tabel */
+.fv-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 15px; }
+.fv-table th { padding: 6px 4px; font-size: 13px; font-weight: 400; text-align: left; text-transform: uppercase; color: rgba(0, 0, 0, 0.65); border-bottom: 1px solid #dcdcdc; }
+.fv-table td, .fv-table tfoot th { padding: 10px 4px; border-bottom: 1px solid #dcdcdc; color: rgba(0, 0, 0, 0.84); overflow-wrap: break-word; }
+.fv-table .r { text-align: right; white-space: nowrap; }
+.fv-table .n { width: 22px; padding-right: 0; font-size: 13px; color: #888787; }
+.fv-table .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.fv-table tfoot th, .fv-table tfoot td { font-weight: 700; font-size: 15px; text-transform: uppercase; color: #000; }
+.fv-table tfoot tr:last-child th, .fv-table tfoot tr:last-child td { border-bottom: 0; }
+
+/* aksesori */
+.fv-acc { margin: 10px 0 0; padding: 0; list-style: none; }
+.fv-acc li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-bottom: 1px solid #dcdcdc; }
+.fv-acc .nm { min-width: 0; font-size: 16px; color: rgba(0, 0, 0, 0.84); overflow-wrap: anywhere; }
+.fv-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; font-size: 15px; font-weight: 600; border: 1px solid; border-radius: 50%; }
+.fv-mark.v { color: #256f5d; background: #e8f5ec; border-color: #06c053; }
+.fv-mark.x { color: #b45309; background: #fff4e0; border-color: #b45309; }
+
+.fv-more { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 600; color: var(--indigo); background: none; border: 0; cursor: pointer; }
+.fv-more:hover { text-decoration: underline; }
+.fv-more:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 8px; }
+
+.fv-text { margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: rgba(0, 0, 0, 0.84); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.fi-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Tablet (>= 768px): kartu mengalir ke 2 kolom ---------- */
+@media (min-width: 768px) {
+  .fv-banner { margin-bottom: 20px; padding: 16px 22px; }
+  .fv-result { font-size: 28px; }
+  .fv-by { font-size: 15px; }
+  .fv-cols { column-count: 2; column-gap: 20px; }
+  .fv-card { break-inside: avoid; margin-bottom: 20px; }
+  .fi-body > .fi-actions { margin-top: 4px; }
+  .fi-body > .fi-actions .fi-btn { min-width: 240px; }
+}
+
+/* ---------- Desktop (>= 1100px) ---------- */
+@media (min-width: 1100px) {
+  .fv-cols { column-gap: 28px; }
+}
+
+/* Tablet sempit (768-1099px): kartu lebih kecil, jadi tanggal satu baris penuh dan label kotak dikecilkan */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .fv-kv .date { grid-column: 1 / -1; }
+  .fv-tile { padding: 10px 4px; }
+  .fv-tile span { font-size: 12px; }
+}

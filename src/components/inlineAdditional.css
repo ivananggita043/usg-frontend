@@ -1,0 +1,4 @@
+/* Inline: halaman Additional Information */
+.ix-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.ix-ta { height: auto; min-height: 110px; padding: 10px 12px; line-height: 1.45; resize: vertical; width: 100%; box-sizing: border-box; }
+@media (min-width: 768px) { .ix-grid { grid-template-columns: 1fr 1fr; gap: 16px; } }

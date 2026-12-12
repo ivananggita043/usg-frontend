@@ -12,7 +12,7 @@ const fmtTime = (d) =>
 const fmtDate = (d) =>
   d.toLocaleDateString("id-ID", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 
-export default function Success({ result, onDashboard }) {
+export default function Success({ result, onDashboard, onViewDetails }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const titleRef = useRef(null);
@@ -83,9 +83,11 @@ export default function Success({ result, onDashboard }) {
         )}
 
         <div className="sx-actions">
-          <button type="button" className="sx-primary" aria-expanded={open}
-                  aria-controls="sx-details" onClick={() => setOpen((o) => !o)}>
-            {open ? "Hide Details" : "View Details"}
+          <button type="button" className="sx-primary"
+                  aria-expanded={onViewDetails ? undefined : open}
+                  aria-controls={onViewDetails ? undefined : "sx-details"}
+                  onClick={onViewDetails ?? (() => setOpen((o) => !o))}>
+            {!onViewDetails && open ? "Hide Details" : "View Details"}
           </button>
           <button type="button" className="sx-secondary" onClick={onDashboard}>
             Back to Dashboard

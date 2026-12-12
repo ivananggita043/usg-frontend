@@ -1,0 +1,12 @@
+/* final Inspection: halaman Additional Information */
+.fx-grid { display: grid; grid-template-columns: 1fr; }
+.fx-grid > div { min-width: 0; }
+
+.fi-btn.outline { color: var(--indigo); border-color: var(--indigo); }
+.fi-btn:disabled, .fi-back:disabled { opacity: 0.6; cursor: default; }
+
+/* Tablet dan desktop: dua isian berdampingan */
+@media (min-width: 768px) {
+    .fx-grid { grid-template-columns: 1fr 1fr; gap: 0 20px; }
+}
+

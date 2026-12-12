@@ -1,0 +1,47 @@
+/* Inline: halaman Detail (prefix iv-). Memakai kelas dasar fi- dari FinalInspection.css*/
+.iv-banner {display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px; color: #fff; margin-bottom: 14px; }
+.iv-banner.release { background: #2e7d32; }
+.iv-banner.reject  { background: #c62828; }
+.iv-banner.none    { background: #757575; }
+.iv-banner svg { flex: none; color: rgba(255,255,255,.25); }
+.iv-result { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+.iv-by { margin: 2px 0 0; font-size: 16px; }
+
+.iv-cols { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.iv-card { margin: 0; }
+
+.iv-kv { margin: 0; display: grid; grid-template-columns: 1fr; gap: 0; }
+.iv-kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.iv-kv dt { color: #666; font-size: 16px; }
+.iv-kv dd { margin: 0; font-size: 16px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+.iv-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.iv-tiles.two { grid-template-columns: repeat(2, 1fr); }
+.iv-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 76px; padding: 8px 4px; border-radius: 10px; text-align: center; }
+.iv-tile strong { font-size: 24px; line-height: 1.1; }
+.iv-tile span { font-size: 14px; margin-top: 4px; }
+.iv-tile.gray   { background: #eee; color: #333; }
+.iv-tile.red    { background: #fdecea; color: #b71c1c; }
+.iv-tile.green  { background: #e8f5e9; color: #1b5e20; }
+.iv-tile.orange { background: #fff3e0; color: #e65100; }
+
+.iv-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.iv-table th, .iv-table td { padding: 10px 6px; text-align: left; border-bottom: 1px solid #eee; overflow-wrap: break-word; vertical-align: top; }
+.iv-table th { color: #666; font-weight: 600; }
+.iv-table .n { width: 32px; color: #888; }
+.iv-table .r { text-align: right; width: 64px; font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.iv-acc { list-style: none; margin: 0; padding: 0; }
+.iv-acc li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; border-bottom: 1px solid #eee; font-size: 16px; }
+.iv-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 32px; border-radius: 8px; font-weight: 700; }
+.iv-mark.v { background: #e8f5e9; color: #1b5e20; }
+.iv-mark.x { background: #fff3e0; color: #e65100; }
+.iv-more { min-height: 44px; margin-top: 8px; padding: 0 4px; font: inherit; font-size: 16px; color: var(--indigo); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.iv-more:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.iv-text { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (min-width: 768px) {
+  .iv-cols { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+

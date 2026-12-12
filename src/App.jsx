@@ -23,6 +23,9 @@ import Stats from "./components/Stats.jsx";
 import FinalInspection from "./components/FinalInspection.jsx";
 import FinalAccessories from "./components/FinalAccessories.jsx";
 import FinalDefects from "./components/FinalDefects.jsx";
+import FinalAdditional from "./components/FinalAdditional.jsx";
+import FinalDetail from "./components/FinalDetail.jsx";
+import { finalSuccessResult } from "./api/finalInspection.js";
 import CuttingHistory from "./components/CuttingHistory.jsx";
 import { createInspection } from "./api/inspections.js";
 import WashingType from "./components/WashingType.jsx";
@@ -32,7 +35,10 @@ import Lines from "./components/Lines.jsx";
 import AttendanceHistory from "./components/AttendanceHistory.jsx";
 import AttendanceAdmin from "./components/AttendanceAdmin.jsx";
 import Buyers from "./components/Buyers.jsx";
-
+import { fetchInlineAccessories, fetchInlineDefects } from "./api/inlineLookup.js";
+import InlineAdditional from "./components/InlineAdditional.jsx";
+import InlineDetail from "./components/InlineDetail.jsx";
+import { inlineSuccessResult } from "./api/inlineInspection.js";
 
 const PROTECTED = [
   "dashboard",
@@ -43,6 +49,8 @@ const PROTECTED = [
   "final",
   "finalaccessories",
   "finaldefects",
+  "finaladditional",
+  "finaldetail",
   "success",
   "soon",
   "reports",
@@ -54,6 +62,10 @@ const PROTECTED = [
   "lines",
   "attendance",
   "adminattendance",
+  "inlineaccessories",
+  "inlinedefects",
+  "inlineadditional",
+  "inlinedetail",
 ];
 
 const ROLE_LABEL = {
@@ -188,6 +200,11 @@ const LIVE_HISTORY = ["cutting", "sewing", "washing", "finishing", "packing"];
 export default function App() {
   const [histSec, setHistSec] = useState(null);
   const [finalDraft, setFinalDraft] = useState(null); // isian halaman 1 Final Inspection
+  const [finalTab, setFinalTab] = useState("pre"); // tab yang dibuka di halaman Final Inspection
+  const [inlineDraft, setInlineDraft] = useState(null); // isian tab IN LINE
+  const [inlineSaved, setInlineSaved] = useState(null);
+  const [inlineExtra, setInlineExtra] = useState(null);
+  const [finalSaved, setFinalSaved] = useState(null); // respons backend Final yang baru disimpan
   const [recordFocus, setRecordFocus] = useState(null);
   const [historyFocus, setHistoryFocus] = useState(null);
   const [screen, setScreen] = useState("splash");
@@ -337,9 +354,28 @@ export default function App() {
 
     if (current === "success" && result) {
       return (
-        <Success
+          <Success
           result={result}
+          onViewDetails={
+            result.kind === "inline" && inlineSaved ? () => setScreen("inlinedetail")
+            : result.section === "final" && finalSaved ? () => setScreen("finaldetail")
+            : undefined
+          }
           onDashboard={() => {
+            setResult(null);
+            setFinalSaved(null);
+            setScreen("dashboard");
+          }}
+        />
+      );
+    }
+
+    if (current === "finaldetail" && finalSaved) {
+      return (
+        <FinalDetail 
+          data={finalSaved}
+          onBack={() => {
+            setFinalSaved(null);
             setResult(null);
             setScreen("dashboard");
           }}
@@ -476,7 +512,15 @@ export default function App() {
       return (
         <ComingSoon
           title={PAGE_TITLE[soonPage] ?? "Segera hadir"}
-          onBack={() => setScreen(soonPage === "finalnext" ? "finaldefects" : "dashboard")}
+          onBack={() =>
+            setScreen(
+              soonPage === "inlinenext"
+                ? "inlinedefects"
+                : soonPage === "finalnext"
+                  ? "finaldefects"
+                  : "dashboard",
+            )
+          }
         />
       );
     }
@@ -489,13 +533,23 @@ export default function App() {
       return (
         <FinalInspection
           initial={finalDraft?.form}
+          initialTab={finalTab}
+          inlineInitial={inlineDraft?.form}
           onBack={() => {
             setFinalDraft(null);
+            setInlineDraft(null);
+            setFinalTab("pre");
             setScreen("dashboard");
           }}
           onNext={(draft) => {
+            setFinalTab("pre");
             setFinalDraft((d) => ({ ...draft, acc: d?.acc }));
             setScreen("finalaccessories");
+          }}
+          onInlineNext={(draft) => {
+            setInlineDraft((d) => ({ ...draft, acc: d?.acc, defects: d?.defects }));
+            setFinalTab("inline");
+            setScreen("inlineaccessories");
           }}
         />
       );
@@ -518,8 +572,7 @@ export default function App() {
                   })),
               },
             }));
-            setSoonPage("finalnext");
-            setScreen("soon");
+            setScreen("finaldefects");
           }}
         />
       );
@@ -544,12 +597,103 @@ export default function App() {
                 })),
               },
             }));
-            setSoonPage("finalnext");
-            setScreen("soon");
+            setScreen("finaladditional");
           }}
         />
       );
     }
+
+    if (current === "finaladditional") {
+      return (
+        <FinalAdditional
+          draft={finalDraft}
+          initial={finalDraft?.extra}
+          defaultInspector={user.name !== "-" ? user.name : ""}
+          onBack={(extra) => {
+            setFinalDraft((d) => ({ ...d, extra }));
+            setScreen("finaldefects");
+          }}
+          onSubmitted={(saved) => {
+            setFinalSaved(saved);
+            setResult(finalSuccessResult(finalDraft, saved));
+            setFinalDraft(null);
+            setScreen("success");
+          }}
+        />
+      );
+    }
+
+        if (current === "inlineaccessories") {
+      return (
+        <FinalAccessories
+          fetchList={fetchInlineAccessories}
+          initial={inlineDraft?.acc}
+          onBack={() => setScreen("final")}
+          onNext={(acc) => {
+            setInlineDraft((d) => ({
+              ...d,
+              acc,
+              request: {
+                ...d?.request,
+                accessories: Object.entries(acc).map(([accessoryId, status]) => ({
+                  accessoryId,
+                  status,
+                })),
+              },
+            }));
+            setScreen("inlinedefects");
+          }}
+        />
+      );
+    }
+
+    if (current === "inlinedefects") {
+      return (
+        <FinalDefects
+          fetchList={fetchInlineDefects}
+          withSeverity={false}
+          initial={inlineDraft?.defects}
+          onBack={() => setScreen("inlineaccessories")}
+          onNext={({ rows }) => {
+            setInlineDraft((d) => ({
+              ...d,
+              defects: rows,
+              request: {
+                ...d?.request,
+                workmanshipComments: rows.map((r) => ({
+                  defectTypeId: r.defectId,
+                  quantity: Number(r.qty),
+                })),
+              },
+            }));
+            setScreen("inlineadditional");
+          }}
+        />
+      );
+    }
+
+   if (current === "inlineadditional") {
+    return (
+      <InlineAdditional
+        draft={inlineDraft}
+        initial={inlineExtra}
+        defaultInspector={su?.name ?? ""}
+        onBack={(extra) => { setInlineExtra(extra); setScreen("inlinedefects"); }}
+        onSubmitted={(saved) => {
+          setInlineSaved(saved);
+          setResult(inlineSuccessResult(inlineDraft, saved));
+          setInlineDraft(null);
+          setInlineExtra(null);
+          console.log("INLINE SAVED", saved, inlineSuccessResult(inlineDraft, saved));
+          setScreen("success");
+        }}
+      />
+    );
+  }
+
+  if (current === "inlinedetail" && inlineSaved) {
+    return <InlineDetail data={inlineSaved} onBack={() => setScreen("success")} />;
+  }
 
     if (current === "cutting") {
       return (

@@ -33,5 +33,6 @@ export const PAGE_TITLE = {
   reports: "Reports",
   history: "All Data",
   finalnext: "Final Inspection (next step)",
+  inlinenext: "In Line Inspection (next step)",
 };
 

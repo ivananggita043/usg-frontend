@@ -25,7 +25,7 @@ function Sel({ id, value, onChange, disabled, bad, children }) {
 }
 
 // initial = baris defect dari draft (boleh kosong: Final tanpa defect juga sah)
-export default function FinalDefects({ initial, onBack, onNext }) {
+export default function FinalDefects({ initial, onBack, onNext, fetchList = fetchFinalDefects, withSeverity = true }) {
   const [list, setList] = useState({ items: [], loading: true, error: "" });
   const [rows, setRows] = useState(() => initial ?? []);
   const [tried, setTried] = useState(false);
@@ -35,7 +35,7 @@ export default function FinalDefects({ initial, onBack, onNext }) {
   useEffect(() => {
     const ctrl = new AbortController();
     setList((p) => ({ ...p, loading: true, error: "" }));
-    fetchFinalDefects(ctrl.signal)
+    fetchList(ctrl.signal)
       .then((items) => setList({ items, loading: false, error: "" }))
       .catch((e) => {
         if (e?.name === "AbortError") return;
@@ -57,12 +57,12 @@ export default function FinalDefects({ initial, onBack, onNext }) {
   const add = () => setRows((p) => [...p, newRow()]);
   const del = (key) => setRows((p) => p.filter((r) => r.key !== key));
 
-  // kombinasi defect + severity tidak boleh kembar (aturan backend)
+  // kombinasi defect + severity (Inline: defect saja) tidak boleh kembar (aturan backend)
   const dup = new Set();
   const seen = new Set();
   rows.forEach((r) => {
-    if (!r.defectId || !r.severity) return;
-    const k = `${r.defectId}|${r.severity}`;
+    if (!r.defectId || (withSeverity && !r.severity)) return;
+    const k = withSeverity ? `${r.defectId}|${r.severity}` : r.defectId;
     if (seen.has(k)) dup.add(r.key);
     seen.add(k);
   });
@@ -71,7 +71,7 @@ export default function FinalDefects({ initial, onBack, onNext }) {
     area: !r.areaKey,
     defect: !r.defectId,
     qty: !(Number(r.qty) >= 1),
-    sev: !r.severity,
+    sev: withSeverity && !r.severity,
   });
 
   const major = rows.reduce((s, r) => s + (r.severity === "MAJOR" ? Number(r.qty || 0) : 0), 0);
@@ -82,7 +82,12 @@ export default function FinalDefects({ initial, onBack, onNext }) {
     setError("");
     const anyBad = rows.some((r) => Object.values(bad(r)).some(Boolean));
     if (anyBad) return setError("Please complete every defect row, or remove the rows you do not need.");
-    if (dup.size > 0) return setError("The same defect with the same severity is listed twice. Combine them into one row.");
+    if (dup.size > 0)
+      return setError(
+        withSeverity
+          ? "The same defect with the same severity is listed twice. Combine them into one row."
+          : "The same defect is listed twice. Combine them into one row.",
+      );
     onNext?.({ rows, major, minor });
   };
 
@@ -121,7 +126,7 @@ export default function FinalDefects({ initial, onBack, onNext }) {
           {!list.loading && !list.error && rows.length === 0 && (
             <p className="fi-hint">No defects added. If you found none, tap Next.</p>
           )}
-          {rows.length > 0 && (
+            {withSeverity && rows.length > 0 && (
             <p className="fd-count" role="status">
               Major {major} · Minor {minor}
             </p>
@@ -135,7 +140,7 @@ export default function FinalDefects({ initial, onBack, onNext }) {
                 <li key={r.key} className="fd-row">
                   <span className="fd-no" aria-hidden="true">{i + 1}</span>
 
-                  <div className="fd-fields">
+                    <div className={`fd-fields${withSeverity ? "" : " nosev"}`}>
                     <div className="fd-area">
                       <label className="fi-l" htmlFor={`fd-area-${r.key}`}>Defect area</label>
                       <Sel id={`fd-area-${r.key}`} value={r.areaKey} bad={b.area} disabled={list.loading || !!list.error} onChange={(e) => upd(r.key, { areaKey: e.target.value, defectId: "" })}>
@@ -165,6 +170,7 @@ export default function FinalDefects({ initial, onBack, onNext }) {
                       <input id={`fd-qty-${r.key}`} className={`fi-in num${b.qty ? " bad" : ""}`} inputMode="numeric" placeholder="0" value={r.qty} onChange={(e) => upd(r.key, { qty: digits(e.target.value) })} />
                     </div>
 
+                    {withSeverity && (
                     <div className="fd-sev">
                       <span className="fi-l" id={`fd-sev-${r.key}`}>Severity</span>
                       <div className={`fd-seg${b.sev ? " bad" : ""}`} role="group" aria-labelledby={`fd-sev-${r.key}`}>
@@ -181,8 +187,13 @@ export default function FinalDefects({ initial, onBack, onNext }) {
                         ))}
                       </div>
                     </div>
+                    )}
 
-                    {isDup && <p className="fd-dup" role="alert">Same defect and severity is already listed.</p>}
+                    {isDup && (
+                        <p className="fd-dup" role="alert">
+                            {withSeverity ? "Same defect and severity is already listed." : "This defect is already listed."}
+                        </p>
+                    )}
                   </div>
 
                   <button type="button" className="fi-del" aria-label={`Remove defect row ${i + 1}`} onClick={() => del(r.key)}>

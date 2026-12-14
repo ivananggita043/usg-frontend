@@ -27,12 +27,12 @@ export function preRow(x) {
   return {
     key: x.id,
     tab: "pre",
-    id: `FIN-${code(x.id)}`,
+    id: x.poNumber?.trim() ? `PO ${x.poNumber.trim()}` : `FIN-${code(x.id)}`,
     date: x.inspectionDate,
     buyer: x.buyerName ?? "-",
     style: x.styleCode ?? x.styles?.[0]?.styleCode ?? "-",
     title: PURPOSE_LABEL[x.purpose] ?? x.purposeLabel ?? x.purpose,
-    po: x.poNumber ?? "",
+    po: "", // PO sudah jadi judul baris
     qty: x.totalInspected ?? 0,
     defect: x.totalDefect ?? 0,
     result: x.inspectionResult ? (reject ? "Reject" : "Release") : "No result",

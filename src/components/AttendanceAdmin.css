@@ -18,6 +18,15 @@
 .aa-sort select { width: 100%; min-height: 44px; padding: 0 8px; font: inherit; font-size: 15px; color: #5b5b5b; background: transparent; border: 0; }
 .aa-note { margin: 0 0 10px; font-size: 14px; color: #5b5b5b; }
 
+/* pilihan line (tampil langsung di halaman) */
+.aa-lines { display: grid; gap: 6px; margin: 0 0 10px; }
+.aa-lines-t { font-size: 15px; color: #686868; }
+.aa-lines-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.aa-lines-row button { flex: none; min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; color: #686868; background: #fff; border: 1px solid #b3afaf; border-radius: 30px; cursor: pointer; white-space: nowrap; }
+.aa-lines-row button.on { color: #3748a1; background: rgba(55, 72, 161, 0.13); border-color: #3748a1; font-weight: 600; }
+.aa-lines-row button:focus-visible { outline: 3px solid #ff9d00; outline-offset: 2px; }
+@media (min-width: 768px) { .aa-lines-row { flex-wrap: wrap; overflow-x: visible; } }
+
 /* kartu orang */
 .aa-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
 .aa-card { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px; background: #fff; border: 1px solid #808080; border-radius: 10px; }

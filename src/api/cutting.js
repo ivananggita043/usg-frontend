@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { loadSession } from "../auth/session.js";
 import { buyerIdOf } from "./buyers.js";
 
-const BASE = "/user/cutting-inspections";
+const BASE = "/user/cutting/inspections";
 
 // path menurut role. Admin di backend saat ini "/cutting-inspections" (tanpa /admin).
 const base = () => {

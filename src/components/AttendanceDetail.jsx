@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import StatusBar from "./StatusBar";
+import StatusBar from "./StatusBar.jsx";
 import { SECTIONS } from "../config/sections.js";
 import {
   fetchAttendanceByUser,
-  fetchProductivity,
+  fetchProductivityRange,
   clearProductivityCache,
-  mapLimit,
 } from "../api/attendanceAdmin.js";
 import "./DashboardUser.css";
 import "./Users.css";
@@ -28,37 +27,22 @@ const dayText = (iso) =>
     timeZone: TZ,
   });
 const weekday = (iso) =>
-  new Date(`${iso}T12:00:00+07:00`).toLocaleDateString("en-GB", {
-    weekday: "short",
-    timeZone: TZ,
-  });
+  new Date(`${iso}T12:00:00+07:00`).toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ });
 const dur = (m) => (m == null ? "" : `${Math.floor(m / 60)}h ${m % 60}min`);
 const tone = (r) => (r >= 90 ? "ok" : r >= 70 ? "warn" : "bad");
-const secLabel = (s) =>
-  String(SECTIONS[String(s).toLowerCase()]?.label ?? s ?? "").toUpperCase();
+const secLabel = (s) => String(SECTIONS[String(s).toLowerCase()]?.label ?? s ?? "").toUpperCase();
 const lineText = (lines) => {
   const n = (lines ?? []).map((l) => l.name).join(", ");
-  return n
-    ? /^line/i.test(n)
-      ? n.toUpperCase()
-      : `LINE ${n.toUpperCase()}`
-    : "NO LINE";
+  return n ? (/^line/i.test(n) ? n.toUpperCase() : `LINE ${n.toUpperCase()}`) : "NO LINE";
 };
 const STATUS = {
   INCOMPLETE: ["No check-out", "warn"],
   ABSENT: ["Absent", "bad"],
-  PERMISSION: ["Permisson", "info"],
+  PERMISSION: ["Permission", "info"],
 };
+const BAR_TEXT = { rate: null, absent: "Abs", permit: "Perm", wait: "…", none: "–" };
 
-export default function AttendanceDetail({
-  userId,
-  name,
-  head,
-  range,
-  rangeLabel,
-  Edit,
-  onBack,
-}) {
+export default function AttendanceDetail({ userId, name, head, range, rangeLabel, Edit, onBack }) {
   const [recs, setRecs] = useState([]);
   const [perf, setPerf] = useState({}); // per tanggal
   const [loading, setLoading] = useState(true);
@@ -67,11 +51,10 @@ export default function AttendanceDetail({
   const [sort, setSort] = useState("low");
   const [edit, setEdit] = useState(null);
   const [page, setPage] = useState(1);
-  const size = 10;
-  useEffect(() => {
-    setPage(1);
-  }, [sort, range]);
   const [toast, setToast] = useState("");
+  const size = 10;
+
+  useEffect(() => setPage(1), [sort, range]);
 
   useEffect(() => {
     let off = false;
@@ -83,27 +66,27 @@ export default function AttendanceDetail({
         const all = await fetchAttendanceByUser(userId);
         if (off) return;
         const list = all
-          .filter(
-            (a) =>
-              a.AttendanceDetail >= range[0] && a.attendanceDate <= range[1],
-          )
+          .filter((a) => a.attendanceDate >= range[0] && a.attendanceDate <= range[1])
           .map((a) => ({ ...a, _date: a.attendanceDate }));
         setRecs(list);
         setLoading(false);
-        await mapLimit(
-          list.filter(
-            (a) =>
-              a.checkInAt &&
-              a.checkOutAt &&
-              a.status !== "ABSENT" &&
-              a.status !== "PERMISSION",
-          ),
-          6,
-          async (a) => {
-            const p = await fetchProductivity(userId, a._date);
-            if (!off) setPerf((prev) => ({ ...prev, [a._date]: p }));
-          },
+        // satu request produktivitas untuk seluruh periode
+        const withOut = list.filter(
+          (a) => a.checkInAt && a.checkOutAt && a.status !== "ABSENT" && a.status !== "PERMISSION",
         );
+        if (withOut.length > 0) {
+          try {
+            const map = await fetchProductivityRange(withOut[0].username, range[0], range[1]);
+            if (off) return;
+            const next = {};
+            withOut.forEach((a) => {
+              next[a._date] = map[a._date] ?? { actual: 0, target: 0, rate: 0, effectiveMinutes: 0, slots: [] };
+            });
+            setPerf(next);
+          } catch {
+            // data produktivitas gagal dimuat: daftar hari tetap tampil, grafik menunggu
+          }
+        }
       } catch (e) {
         if (off) return;
         setError(e?.message || "Failed to load attendance.");
@@ -121,10 +104,7 @@ export default function AttendanceDetail({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const byDate = useMemo(
-    () => Object.fromEntries(recs.map((a) => [a._date, a])),
-    [recs],
-  );
+  const byDate = useMemo(() => Object.fromEntries(recs.map((a) => [a._date, a])), [recs]);
 
   // satu batang per hari kerja (Senin-Sabtu) sampai hari ini
   const bars = useMemo(() => {
@@ -136,10 +116,9 @@ export default function AttendanceDetail({
       const p = perf[d];
       let kind = "none";
       let rate = 0;
-      if (a && p) {
-        kind = "rate";
-        rate = Math.round(p.rate);
-      } else if (a && p) {
+      if (a?.status === "ABSENT") kind = "absent";
+      else if (a?.status === "PERMISSION") kind = "permit";
+      else if (a && p) {
         kind = "rate";
         rate = Math.round(p.rate);
       } else if (a) kind = "wait";
@@ -151,27 +130,40 @@ export default function AttendanceDetail({
   const scale = Math.max(100, ...bars.map((b) => b.rate));
   const showValue = bars.length <= 7;
 
+  // ringkasan periode: output ÷ target semua hari yang sudah dihitung
+  const sum = useMemo(() => {
+    const ps = Object.values(perf);
+    const actual = ps.reduce((s, p) => s + (p.actual ?? 0), 0);
+    const target = ps.reduce((s, p) => s + (p.target ?? 0), 0);
+    const present = recs.filter((a) => a.status === "PRESENT" || a.status === "INCOMPLETE").length;
+    const minutes = recs.reduce((s, a) => s + (a.status === "PRESENT" ? (a.effectiveMinutes ?? a.workingMinutes ?? 0) : 0), 0);
+    return {
+      ready: ps.length > 0,
+      actual: Math.round(actual),
+      target: Math.round(target),
+      rate: target ? Math.round((actual / target) * 100) : 0,
+      present,
+      minutes,
+    };
+  }, [perf, recs]);
+
+  // nama line yang dipakai pada periode ini (bisa berpindah line antar hari)
+  const headText = useMemo(() => {
+    if (recs.length === 0) return head;
+    const names = [...new Set(recs.flatMap((a) => (a.lines ?? []).map((l) => l.name)))];
+    const sec = secLabel(recs[0].section);
+    return names.length ? `${sec} . ${lineText(names.map((n) => ({ name: n })))}` : head;
+  }, [recs, head]);
+
   const rows = useMemo(() => {
     const list = recs.map((a) => {
       const p = perf[a._date];
       const st = STATUS[a.status];
       const base = { rec: a, date: a._date };
-      if (st)
-        return {
-          ...base,
-          pill: st[0],
-          tone: st[1],
-          rate: a.status === "INCOMPLETE" ? null : 0,
-        };
+      if (st) return { ...base, pill: st[0], tone: st[1], rate: a.status === "INCOMPLETE" ? null : 0 };
       if (!p) return { ...base, pill: "…", tone: "info", rate: null };
       const r = Math.round(p.rate);
-      return {
-        ...base,
-        pill: `${r}%`,
-        tone: tone(r),
-        rate: r,
-        out: `${p.actual}/${Math.round(p.target)}`,
-      };
+      return { ...base, pill: `${r}%`, tone: tone(r), rate: r, out: `${p.actual}/${Math.round(p.target)}` };
     });
     return list.sort((a, b) => {
       if (sort === "date") return a.date < b.date ? 1 : -1;
@@ -193,17 +185,16 @@ export default function AttendanceDetail({
     reload();
   };
 
+  const chartLabel = bars
+    .map((b) => `${weekday(b.d)} ${b.kind === "rate" ? `${b.rate}%` : BAR_TEXT[b.kind]}`)
+    .join(", ");
+
   return (
     <main className="dash us-bg">
       <StatusBar />
       <div className="dash-inner us aa ad">
         <header className="us-head">
-          <button
-            type="button"
-            className="us-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
+          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>
             ‹
           </button>
           <h1 className="us-title">Attendance Details</h1>
@@ -215,141 +206,114 @@ export default function AttendanceDetail({
           </p>
         )}
 
-        <h2 className="ad-name">{name}</h2>
-        <p className="ad-meta">
-          {head} | <span>{rangeLabel}</span>
-        </p>
+        <div className="ad-grid">
+          {/* ---------- kolom kiri: ringkasan + grafik ---------- */}
+          <div className="ad-left">
+            <h2 className="ad-name">{name}</h2>
+            <p className="ad-meta">
+              {headText} | <span>{rangeLabel}</span>
+            </p>
 
-        <section className="ad-chart" aria-label="Daily performance chart">
-          {bars.length === 0 ? (
-            <p className="us-empty">No working days in this period yet.</p>
-          ) : (
-            <>
-              <div
-                className="ad-plot"
-                role="img"
-                aria-label={`Performance per day for ${name}`}
-              >
-                <span
-                  className="ad-guide"
-                  style={{ bottom: `${(100 / scale) * 100}%` }}
-                  aria-hidden="true"
-                />
-                {bars.map((b) => (
-                  <div key={b.d} className="ad=col">
-                    {showValue && (
-                      <span className="ad-val">
-                        {b.kind === "rate"
-                          ? `${b.rate}%`
-                          : b.kind === "absent"
-                            ? "Abs"
-                            : b.kind === "wait"
-                              ? "…"
-                              : "-"}
-                      </span>
-                    )}
-                    <span
-                      className={`ad-bar ${b.kind === "rate" ? tone(b.rate) : b.kind}`}
-                      style={{
-                        height:
-                          b.kind === "rate"
-                            ? `${Math.max((b.rate / scale) * 100, 3)}%`
-                            : "3%",
-                      }}
-                    />
+            <div className="ad-big" aria-label="Period summary">
+              <strong className={`ad-rate ${sum.ready ? tone(sum.rate) : "info"}`}>
+                {sum.ready ? `${sum.rate}%` : "…"}
+              </strong>
+              <span className="ad-out">{sum.ready ? `${sum.actual}/${sum.target}` : "calculating"}</span>
+            </div>
+            <p className="ad-facts">
+              Present {sum.present}/{bars.length} days
+              {sum.minutes > 0 && <> | {dur(sum.minutes)}</>}
+            </p>
+
+            <section className="ad-chart" aria-label="Daily performance chart">
+              {bars.length === 0 ? (
+                <p className="us-empty">No working days in this period yet.</p>
+              ) : (
+                <>
+                  <div className="ad-plot" role="img" aria-label={`Performance per day for ${name}: ${chartLabel}`}>
+                    <span className="ad-guide" style={{ bottom: `${(100 / scale) * 100}%` }} aria-hidden="true" />
+                    {bars.map((b) => (
+                      <div key={b.d} className="ad-col">
+                        {showValue && (
+                          <span className="ad-val">{b.kind === "rate" ? `${b.rate}%` : BAR_TEXT[b.kind]}</span>
+                        )}
+                        <span
+                          className={`ad-bar ${b.kind === "rate" ? tone(b.rate) : b.kind}`}
+                          style={{ height: b.kind === "rate" ? `${Math.max((b.rate / scale) * 100, 3)}%` : "3%" }}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div className="ad-axis" aria-hidden="true">
-                {bars.map((b, i) => (
-                  <span key={b.d}>
-                    {bars.length <= 7
-                      ? weekday(b.d)
-                      : i % 5 === 0
-                        ? Number(b.d.slice(8))
-                        : ""}
-                  </span>
-                ))}
-              </div>
-              <p className="ad-legend">
-                <i className="ok" /> 90%+ <i className="warn" /> 70-89%{" "}
-                <i className="bad" /> Below 70%
-              </p>
-            </>
-          )}
-        </section>
-
-        <label className="aa-sort">
-          <span className="sr">Sort by</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="low">Lowest performance first</option>
-            <option value="high">Highest performance first</option>
-            <option value="date">Newest date first</option>
-          </select>
-        </label>
-
-        {error ? (
-          <div className="us-banner" role="alert">
-            <p>{error}</p>
-            <button type="button" onClick={reload}>
-              Retry
-            </button>
+                  <div className="ad-axis" aria-hidden="true">
+                    {bars.map((b, i) => (
+                      <span key={b.d}>{bars.length <= 7 ? weekday(b.d) : i % 5 === 0 ? Number(b.d.slice(8)) : ""}</span>
+                    ))}
+                  </div>
+                  <p className="ad-legend">
+                    <i className="ok" /> 90%+ <i className="warn" /> 70-89% <i className="bad" /> Below 70%
+                  </p>
+                </>
+              )}
+            </section>
           </div>
-        ) : (
-          <ul className="aa-list one" aria-busy={loading}>
-            {loading && <li className="us-empty">Loading…</li>}
-            {!loading && rows.length === 0 && (
-              <li className="us-empty">
-                No attendance record for this period.
-              </li>
+
+          {/* ---------- kolom kanan: daftar hari ---------- */}
+          <div className="ad-right">
+            <label className="aa-sort">
+              <span className="sr">Sort by</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="low">Lowest performance first</option>
+                <option value="high">Highest performance first</option>
+                <option value="date">Newest date first</option>
+              </select>
+            </label>
+
+            {error ? (
+              <div className="us-banner" role="alert">
+                <p>{error}</p>
+                <button type="button" onClick={reload}>
+                  Retry
+                </button>
+              </div>
+            ) : (
+              <ul className="aa-list one" aria-busy={loading}>
+                {loading && <li className="us-empty">Loading…</li>}
+                {!loading && rows.length === 0 && <li className="us-empty">No attendance record for this period.</li>}
+                {!loading &&
+                  pageRows.map((r) => (
+                    <li key={r.rec.id} className="aa-card">
+                      <div className="aa-main">
+                        <strong className="aa-name">{dayText(r.date)}</strong>
+                        <p className="aa-sub">
+                          {secLabel(r.rec.section)} . {lineText(r.rec.lines)}
+                          {r.out && (
+                            <>
+                              {" "}
+                              | <b>{r.out}</b>
+                            </>
+                          )}
+                          {r.rec.checkOutAt && <> | {dur(r.rec.effectiveMinutes ?? r.rec.workingMinutes)}</>}
+                        </p>
+                      </div>
+                      <span className={`aa-pill ${r.tone}`}>{r.pill}</span>
+                      <button
+                        type="button"
+                        className={`aa-edit ${r.tone}`}
+                        aria-label={`Edit attendance ${dayText(r.date)}`}
+                        onClick={() => setEdit(r)}
+                      >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M4 4h9l-2 2H6v12h12v-5l2-2v9H4V4z" />
+                          <path d="M18.6 3.4l2 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" />
+                        </svg>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
             )}
-            {!loading &&
-              pageRows.map((r) => (
-                <li key={r.rec.id} className="aa-card">
-                  <div className="aa-main">
-                    <strong className="aa-name">{dayText(r.date)}</strong>
-                    <p className="aa-sub">
-                      {secLabel(r.rec.section)} . {lineText(r.rec.lines)}
-                      {r.out && (
-                        <>
-                          {" "}
-                          | <b>{r.out}</b>
-                        </>
-                      )}
-                      {r.rec.checkOutAt && (
-                        <>
-                          {" "}
-                          |{" "}
-                          {dur(r.rec.effectiveMinutes ?? r.rec.workingMinutes)}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <span className={`aa-pill ${r.tone}`}>{r.pill}</span>
-                  <button
-                    type="button"
-                    className={`aa-edit ${r.tone}`}
-                    aria-label={`Edit attendance ${dayText(r.date)}`}
-                    onClick={() => setEdit(r)}
-                  >
-                    <svg
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M4 4h9l-2 2H6v12h12v-512-2v9H4V4z" />
-                      <path d="M18.6 3.412 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-          </ul>
-        )}
-        {!error && !loading && (
-          <Pager total={rows.length} page={page} size={size} onPage={setPage} />
-        )}
+            {!error && !loading && <Pager total={rows.length} page={page} size={size} onPage={setPage} />}
+          </div>
+        </div>
       </div>
 
       {edit && (

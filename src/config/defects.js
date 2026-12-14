@@ -73,16 +73,14 @@ export const FINISHING_CATEGORIES = [
   },
 ];
 
+
 export function categoriesFor(section) {
   if (section === "packing") {
     return [{ key: "PACKING", label: "PACKING", kind: "type", types: PACKING_TYPES }];
   }
-  if (section === "finishing") {
-  return FINISHING_CATEGORIES.map((c) => ({
-    key: c.label, label: c.label, kind: "type", types: c.types,
-  }));
-}
-  const list = [
+
+  // sewing / washing / finishing: kategori umum (BACK TO LINE, TRIMMING, ...)
+  const base = [
     {
       key: "BACK TO LINE",
       label: "BACK TO LINE",
@@ -94,7 +92,20 @@ export function categoriesFor(section) {
       key: label, label, kind: "type", types,
     })),
   ];
+
+  if (section === "finishing") {
+    // finishing mencakup defect semua section
+    return [
+      ...base,
+      { key: "WASHING", label: "WASHING", kind: "type", types: SECTION_EXTRA.washing.types },
+      ...FINISHING_CATEGORIES.map((c) => ({
+        key: c.label, label: c.label, kind: "type", types: c.types,
+      })),
+      { key: "PACKING", label: "PACKING", kind: "type", types: PACKING_TYPES },
+    ];
+  }
+
   const extra = SECTION_EXTRA[section];
-  if (extra) list.push({ key: extra.label, label: extra.label, kind: "type", types: extra.types });
-  return list;
+  if (extra) base.push({ key: extra.label, label: extra.label, kind: "type", types: extra.types });
+  return base;
 }

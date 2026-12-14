@@ -25,31 +25,51 @@ export async function mapLimit(items, limit, fn) {
 }
 
 export async function fetchAttendanceByDate(date, signal) {
-  const d = await apiFetch(`${root()}/attendance/date/paginated?date=${date}&page=0&size=100`, { signal });
-  return (d?.content ?? []).map((a) => ({ ...a, section: lower(a.section), lines: a.lines ?? [] }));
+  const d = await apiFetch(`${root()}/attendance/date?date=${date}`, { signal });
+  return (Array.isArray(d) ? d : []).map((a) => ({ ...a, section: lower(a.section), lines: a.lines ?? [] }));
 }
 
 export async function fetchAttendanceByUser(userId, signal) {
-  const d = await apiFetch(`${root()}/attendance/user/${userId}/paginated?page=0&size=100`, { signal });
-  return (d?.content ?? []).map((a) => ({ ...a, section: lower(a.section), lines: a.lines ?? [] }));
+  const d = await apiFetch(`${root()}/attendance/user/${encodeURIComponent(userId)}`, { signal });
+  return (Array.isArray(d) ? d : []).map((a) => ({ ...a, section: lower(a.section), lines: a.lines ?? [] }));
 }
 
-// produktivitas harian satu QC (hari lampau di-cache)
+// produktivitas satu QC, memakai endpoint period (satu request untuk banyak hari)
 const prodCache = new Map();
 export const clearProductivityCache = () => prodCache.clear();
 
-export async function fetchProductivity(userId, date) {
-  const key = `${userId}|${date}`;
-  if (prodCache.has(key)) return prodCache.get(key);
-  const d = await apiFetch(`${root()}/management/productivity/${userId}/daily?date=${date}`);
+const EMPTY = { actual: 0, target: 0, rate: 0, effectiveMinutes: 0, slots: [] };
+
+const shapeDay = (d) => {
   const s = d?.summary ?? {};
-  const v = {
+  return {
     actual: s.inspectedQuantity ?? 0,
     target: s.targetQuantity ?? 0,
     rate: s.productivityRate ?? 0,
     effectiveMinutes: s.effectiveMinutes ?? 0,
     slots: d?.hourlyProductivities ?? [],
   };
+};
+
+// CATATAN: backend mencari user dari USERNAME (bukan id) walau path-nya bernama {userId}.
+// hasil: { "YYYY-MM-DD": { actual, target, rate, effectiveMinutes, slots } }
+export async function fetchProductivityRange(username, start, end) {
+  const list = await apiFetch(
+    `${root()}/management/productivity/${encodeURIComponent(username)}/daily/period?startDate=${start}&endDate=${end}`,
+  );
+  const out = {};
+  (Array.isArray(list) ? list : []).forEach((d) => {
+    const date = String(d?.summary?.date ?? "").slice(0, 10);
+    if (date) out[date] = shapeDay(d);
+  });
+  return out;
+}
+
+export async function fetchProductivity(username, date) {
+  const key = `${username}|${date}`;
+  if (prodCache.has(key)) return prodCache.get(key);
+  const map = await fetchProductivityRange(username, date, date);
+  const v = map[date] ?? EMPTY;
   if (date !== todayISO()) prodCache.set(key, v);
   return v;
 }

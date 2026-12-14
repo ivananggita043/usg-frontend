@@ -10,6 +10,8 @@ import {
   mapLimit,
 } from "../api/attendanceAdmin.js";
 import { SECTIONS } from "../config/sections.js";
+import { fetchSectionLines } from "../api/lines.js";
+import { loadSession } from "../auth/session.js";
 import "./DashboardUser.css";
 import "./Users.css";
 import "./AttendanceAdmin.css";
@@ -78,11 +80,26 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
   const [sheet, setSheet] = useState(null); // { kind: "filter" | "edit" | "mark", item? }
   const [toast, setToast] = useState("");
   const [detail, setDetail] = useState(null);
+  const [sectionLines, setSectionLines] = useState([]); // daftar line resmi dari backend
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   useEffect(() => {
     setPage(1);
   }, [mode, anchor, filter, sort, size]);
+
+  // section yang line-nya bisa dipilih: admin = section sendiri, super admin = section yang dipilih di filter
+  const lineSection = isSuper
+    ? filter.section === "all" ? null : filter.section
+    : String(loadSession()?.user?.section ?? "").toLowerCase() || null;
+
+  useEffect(() => {
+    if (!lineSection) { setSectionLines([]); return; }
+    const ctrl = new AbortController();
+    fetchSectionLines(lineSection, ctrl.signal)
+      .then((l) => setSectionLines(l.filter((x) => x.active)))
+      .catch(() => setSectionLines([])); // gagal: pakai line dari data absensi saja
+    return () => ctrl.abort();
+  }, [lineSection]);
 
   const range = useMemo(() => rangeOf(mode, anchor), [mode, anchor]);
   const dates = useMemo(() => {
@@ -111,7 +128,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
         setLoading(false);
         if (mode === "daily") {
           await mapLimit(flat.filter((r) => r.checkInAt && r.checkOutAt), 6, async (r) => {
-            const p = await fetchProductivity(r.userId, r._date);
+            const p = await fetchProductivity(r.username, r._date);
             if (!off) setPerf((prev) => ({ ...prev, [r.userId]: p }));
           });
         }
@@ -154,7 +171,8 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
     }
     const byUser = new Map();
     recs.forEach((a) => {
-      const o = byUser.get(a.userId) ?? { rec: a, present: 0, minutes: 0 };
+      const o = byUser.get(a.userId) ?? { rec: a, present: 0, minutes: 0, lineIds: new Set() };
+      a.lines.forEach((l) => o.lineIds.add(l.id));
       if (a.status === "PRESENT") {
         o.present += 1;
         o.minutes += a.effectiveMinutes ?? a.workingMinutes ?? 0;
@@ -163,7 +181,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
       byUser.set(a.userId, o);
     });
     return [...byUser.values()]
-      .filter((o) => passes(o.rec.section, o.rec.lines.map((l) => l.id)))
+      .filter((o) => passes(o.rec.section, [...o.lineIds]))
       .map((o) => {
         const r = workDays ? Math.round((o.present / workDays) * 100) : 0;
         return {
@@ -196,12 +214,14 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
 
   const lineOptions = useMemo(() => {
     const m = new Map();
+    sectionLines.forEach((l) => m.set(l.id, l.name));
     recs.forEach((a) => {
       if (filter.section !== "all" && a.section !== filter.section) return;
+      if (!isSuper && lineSection && a.section !== lineSection) return;
       a.lines.forEach((l) => m.set(l.id, l.name));
     });
     return [...m].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  }, [recs, filter.section]);
+  }, [recs, filter.section, sectionLines, isSuper, lineSection]);
 
   const filterText = (() => {
     const s = filter.section === "all" ? (isSuper ? "All sections" : "All lines") : secLabel(filter.section);
@@ -257,6 +277,27 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
             {filterText}
           </button>
         </div>
+
+        {lineSection && lineOptions.length > 0 && (
+          <div className="aa-lines" role="group" aria-label={`Choose a line in ${secLabel(lineSection)}`}>
+            <span className="aa-lines-t">Line</span>
+            <div className="aa-lines-row">
+              <button type="button" aria-pressed={filter.lineId === "all"} className={filter.lineId === "all" ? "on" : ""}
+                onClick={() => setFilter({ ...filter, lineId: "all" })}>
+                All lines
+              </button>
+              {lineOptions.map((l) => (
+                <button key={l.id} type="button" aria-pressed={filter.lineId === l.id} className={filter.lineId === l.id ? "on" : ""}
+                  onClick={() => setFilter({ ...filter, lineId: l.id })}>
+                  {/^line/i.test(l.name) ? l.name.toUpperCase() : `LINE ${l.name.toUpperCase()}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {isSuper && filter.section === "all" && (
+          <p className="aa-note">Choose a section in Filter to pick a line.</p>
+        )}
 
         <label className="aa-sort">
           <span className="sr">Sort by</span>

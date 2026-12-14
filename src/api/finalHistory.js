@@ -1,0 +1,126 @@
+import { useEffect, useMemo, useState } from "react";
+import { apiFetch } from "./client.js";
+import { FINAL_PURPOSES } from "../config/final.js";
+
+const PRE = "/final/inspections";
+const INL = "/final/inline-inspections";
+
+const PURPOSE_LABEL = Object.fromEntries(FINAL_PURPOSES.map((p) => [p.value, p.label]));
+const inlinePurpose = (p) => String(p ?? "").replace("_", " ");
+const code = (id) => String(id ?? "").replace(/-/g, "").slice(0, 5).toUpperCase();
+
+const q = (params) => {
+  const s = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => v !== "" && v != null && s.set(k, v));
+  return s.toString();
+};
+
+// bentuk Page Spring -> { items, total }
+const readPage = (p) => ({
+  items: Array.isArray(p?.content) ? p.content : [],
+  total: p?.page?.totalElements ?? p?.totalElements ?? 0,
+});
+
+/* ---------- satu baris seragam untuk History & dashboard ---------- */
+export function preRow(x) {
+  const reject = x.inspectionResult === "SHIPMENT_REJECT";
+  return {
+    key: x.id,
+    tab: "pre",
+    id: `FIN-${code(x.id)}`,
+    date: x.inspectionDate,
+    buyer: x.buyerName ?? "-",
+    style: x.styleCode ?? x.styles?.[0]?.styleCode ?? "-",
+    title: PURPOSE_LABEL[x.purpose] ?? x.purposeLabel ?? x.purpose,
+    po: x.poNumber ?? "",
+    qty: x.totalInspected ?? 0,
+    defect: x.totalDefect ?? 0,
+    result: x.inspectionResult ? (reject ? "Reject" : "Release") : "No result",
+    bad: reject,
+  };
+}
+
+export function inlineRow(x) {
+  const reject = x.inspectionResult === "REJECT";
+  return {
+    key: x.id,
+    tab: "inline",
+    id: `INL-${code(x.id)}`,
+    date: x.inspectionDate,
+    buyer: x.buyerName ?? "-",
+    style: x.styleCode ?? "-",
+    title: `${inlinePurpose(x.purpose)} · ${x.lineName ?? "-"}`,
+    po: "",
+    qty: x.totalQtyInspect ?? 0,
+    defect: null, // daftar inline dari backend tidak membawa total defect
+    result: x.inspectionResult === "PASS" ? "Pass" : reject ? "Reject" : "No result",
+    bad: reject,
+  };
+}
+
+/* ---------- halaman History: satu tab, satu halaman ---------- */
+// tab: "pre" | "inline". page mulai dari 0.
+export async function fetchFinalHistoryPage({ tab, page, size, startDate, endDate, keyword }, signal) {
+  const base = tab === "inline" ? INL : PRE;
+  const data = await apiFetch(
+    `${base}/paginated?${q({ page, size, startDate, endDate, keyword })}`,
+    { signal },
+  );
+  const { items, total } = readPage(data);
+  return { rows: items.map(tab === "inline" ? inlineRow : preRow), total };
+}
+
+// detail lengkap untuk halaman Detail
+export const fetchPreById = (id, signal) => apiFetch(`${PRE}/${encodeURIComponent(id)}`, { signal });
+export const fetchInlineById = (id, signal) => apiFetch(`${INL}/${encodeURIComponent(id)}`, { signal });
+
+/* ---------- dashboard QC Final: semua check pada satu tanggal ---------- */
+export function useFinalDay(enabled, iso) {
+  const [st, setSt] = useState({ rows: [], loading: enabled, error: "" });
+
+  useEffect(() => {
+    if (!enabled) return;
+    const ctrl = new AbortController();
+    setSt((s) => ({ ...s, loading: true, error: "" }));
+    const qs = q({ startDate: iso, endDate: iso, size: 100, page: 0 });
+    Promise.all([
+      apiFetch(`${PRE}/paginated?${qs}`, { signal: ctrl.signal }).then((p) => readPage(p).items.map(preRow)),
+      apiFetch(`${INL}/paginated?${qs}`, { signal: ctrl.signal }).then((p) => readPage(p).items.map(inlineRow)),
+    ])
+      .then(([a, b]) => setSt({ rows: [...a, ...b], loading: false, error: "" }))
+      .catch((e) => {
+        if (e?.name === "AbortError") return;
+        setSt((s) => ({ ...s, loading: false, error: e.message || "Failed to load data." }));
+      });
+    return () => ctrl.abort();
+  }, [enabled, iso]);
+
+  return st;
+}
+
+// bentuk sama dengan userDay() di mock: { summary, checks }
+export function finalUserDay(rows) {
+  const qty = rows.reduce((s, r) => s + r.qty, 0);
+  const defect = rows.reduce((s, r) => s + (r.defect ?? 0), 0);
+  const withDefect = rows.filter((r) => r.defect != null);
+  const base = withDefect.reduce((s, r) => s + r.qty, 0);
+  return {
+    summary: {
+      inspections: rows.length,
+      defect,
+      defectPct: base ? +((defect / base) * 100).toFixed(1) : 0,
+      qty,
+    },
+    checks: rows.map((r) => ({
+      id: r.id,
+      time: "",
+      status: r.result,
+      style: r.style,
+      qty: r.qty,
+      process: r.title,
+      buyer: r.buyer,
+    })),
+  };
+}
+
+export const useFinalChecks = (rows) => useMemo(() => finalUserDay(rows), [rows]);

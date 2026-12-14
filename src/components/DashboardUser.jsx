@@ -12,6 +12,7 @@ import { useCuttingInspections, cuttingUserDay } from "../api/cutting.js";
 import { useInspections, inspectionUserDay } from "../api/inspections.js";
 import AttendanceCard from "./AttendanceCard.jsx";
 import MenuIcon from "./MenuIcon.jsx";
+import { useFinalDay, finalUserDay } from "../api/finalHistory.js";
 
 /* ---------- helper tanggal ---------- */
 const MONTHS = [
@@ -84,17 +85,21 @@ export default function DashboardUser({
   );
   const live = useCuttingInspections(isCutting);
   const liveInsp = useInspections(user.section, isLive);
+  const isFinal = user.section === "final";
+  const liveFinal = useFinalDay(isFinal, date);
 
   const { summary, checks } = useMemo(
     () =>
-      isCutting
-        ? cuttingUserDay(live.list, date)
-        : isLive
-          ? inspectionUserDay(liveInsp.list, user.section, date)
-          : userDay(user.section ?? "sewing", date),
-    [isCutting, isLive, live.list, liveInsp.list, user.section, date],
+      isFinal
+        ? finalUserDay(liveFinal.rows)
+        : isCutting
+          ? cuttingUserDay(live.list, date)
+          : isLive
+            ? inspectionUserDay(liveInsp.list, user.section, date)
+            : userDay(user.section ?? "sewing", date),
+    [isFinal, liveFinal.rows, isCutting, isLive, live.list, liveInsp.list, user.section, date],
   );
-  const hourly = SECTIONS[user.section]?.frequency === "hourly";
+const hourly = SECTIONS[user.section]?.frequency === "hourly";
 
   // Slot jam yang ditampilkan: semua jam yang sudah tiba (hari ini)
   // atau seluruh jam kerja (tanggal lampau), terbaru di atas.
@@ -209,14 +214,15 @@ export default function DashboardUser({
           {hourly ? "Checks per Hour" : "Recent Check"}
         </h2>
 
-        {(isCutting ? live : isLive ? liveInsp : null)?.loading && (
-          <p className="empty">Loading…</p>
-        )}
-        {(isCutting ? live : isLive ? liveInsp : null)?.error && (
-          <p className="empty" role="alert">
-            {(isCutting ? live : liveInsp).error}
-          </p>
-        )}
+        {(() => {
+          const s = isFinal ? liveFinal : isCutting ? live : isLive ? liveInsp : null;
+          return (
+            <>
+              {s?.loading && <p className="empty">Loading…</p>}
+              {s?.error && <p className="empty" role="alert">{s.error}</p>}
+            </>
+          );
+        })()}
 
         {hourly ? (
           slots.length === 0 ? (
@@ -323,7 +329,7 @@ function CheckCard({ c, date }) {
       <span className="check-id">{c.id}</span>
       <span className="check-buyer">{c.buyer ?? buyerOfStyle(c.style)}</span>
       <span className="check-meta">
-        {shortDate(date)} - {c.time}
+        {shortDate(date)}{c.time ? ` - ${c.time}` : ""}
         {c.process ? ` - ${c.process}` : ""}
       </span>
       <span className="check-meta r">

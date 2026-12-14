@@ -35,10 +35,16 @@ import Lines from "./components/Lines.jsx";
 import AttendanceHistory from "./components/AttendanceHistory.jsx";
 import AttendanceAdmin from "./components/AttendanceAdmin.jsx";
 import Buyers from "./components/Buyers.jsx";
-import { fetchInlineAccessories, fetchInlineDefects } from "./api/inlineLookup.js";
+import {
+  fetchInlineAccessories,
+  fetchInlineDefects,
+} from "./api/inlineLookup.js";
 import InlineAdditional from "./components/InlineAdditional.jsx";
 import InlineDetail from "./components/InlineDetail.jsx";
 import { inlineSuccessResult } from "./api/inlineInspection.js";
+import FinalHistory from "./components/FinalHistory.jsx";
+import { fetchPreById, fetchInlineById } from "./api/finalHistory.js";
+import FinalAdminDashboard from "./components/FinalAdminDashboard.jsx";
 
 const PROTECTED = [
   "dashboard",
@@ -198,6 +204,7 @@ function buildFinalResult(data) {
 const LIVE_HISTORY = ["cutting", "sewing", "washing", "finishing", "packing"];
 
 export default function App() {
+  const [detailBack, setDetailBack] = useState("success"); // tujuan tombol back di halaman Detail Final/Inline
   const [histSec, setHistSec] = useState(null);
   const [finalDraft, setFinalDraft] = useState(null); // isian halaman 1 Final Inspection
   const [finalTab, setFinalTab] = useState("pre"); // tab yang dibuka di halaman Final Inspection
@@ -322,6 +329,23 @@ export default function App() {
     leaveCheckScreens();
   };
 
+  // buka halaman Detail dari daftar (History / dashboard admin)
+  const openFinalRow = async (row, back) => {
+    try {
+      if (row.tab === "inline") {
+        setInlineSaved(await fetchInlineById(row.key));
+        setDetailBack(back);
+        setScreen("inlinedetail");
+      } else {
+        setFinalSaved(await fetchPreById(row.key));
+        setDetailBack(back);
+        setScreen("finaldetail");
+      }
+    } catch (e) {
+      alert(e?.message || "Could not open this inspection.");
+    }
+  };
+
   // menu hamburger untuk admin dan super admin
   const goAdminMenu = (key) => {
     if (key === "profile") return setScreen("profile");
@@ -330,7 +354,10 @@ export default function App() {
     if (key === "buyers") return setScreen("buyers");
     if (key === "lines") return setScreen("lines");
     if (key === "attendance") return setScreen("adminattendance");
-    if (key === "history" && LIVE_HISTORY.includes(section)) {
+    if (
+      key === "history" &&
+      (LIVE_HISTORY.includes(section) || section === "final")
+    ) {
       setHistoryFocus(null);
       setHistSec(null);
       return setScreen("history");
@@ -354,12 +381,20 @@ export default function App() {
 
     if (current === "success" && result) {
       return (
-          <Success
+        <Success
           result={result}
           onViewDetails={
-            result.kind === "inline" && inlineSaved ? () => setScreen("inlinedetail")
-            : result.section === "final" && finalSaved ? () => setScreen("finaldetail")
-            : undefined
+            result.kind === "inline" && inlineSaved
+              ? () => {
+                  setDetailBack("success");
+                  setScreen("inlinedetail");
+                }
+              : result.section === "final" && finalSaved
+                ? () => {
+                    setDetailBack("success");
+                    setScreen("finaldetail");
+                  }
+                : undefined
           }
           onDashboard={() => {
             setResult(null);
@@ -372,14 +407,7 @@ export default function App() {
 
     if (current === "finaldetail" && finalSaved) {
       return (
-        <FinalDetail 
-          data={finalSaved}
-          onBack={() => {
-            setFinalSaved(null);
-            setResult(null);
-            setScreen("dashboard");
-          }}
-        />
+        <FinalDetail data={finalSaved} onBack={() => setScreen(detailBack)} />
       );
     }
 
@@ -451,6 +479,16 @@ export default function App() {
             setRecordFocus(null);
             setScreen("dashboard");
           }}
+        />
+      );
+    }
+
+    // History Final (QC, admin, super admin): tab PRE & FINAL dan IN LINE
+    if (current === "history" && section === "final") {
+      return (
+        <FinalHistory
+          onBack={() => setScreen("dashboard")}
+          onOpen={(row) => openFinalRow(row, "history")}
         />
       );
     }
@@ -547,7 +585,11 @@ export default function App() {
             setScreen("finalaccessories");
           }}
           onInlineNext={(draft) => {
-            setInlineDraft((d) => ({ ...draft, acc: d?.acc, defects: d?.defects }));
+            setInlineDraft((d) => ({
+              ...draft,
+              acc: d?.acc,
+              defects: d?.defects,
+            }));
             setFinalTab("inline");
             setScreen("inlineaccessories");
           }}
@@ -565,11 +607,13 @@ export default function App() {
               ...d,
               acc,
               request: {
-                ...d?.request, 
-                  accessories: Object.entries(acc).map(([accessoryId, status]) => ({
+                ...d?.request,
+                accessories: Object.entries(acc).map(
+                  ([accessoryId, status]) => ({
                     accessoryId,
                     status,
-                  })),
+                  }),
+                ),
               },
             }));
             setScreen("finaldefects");
@@ -617,13 +661,14 @@ export default function App() {
             setFinalSaved(saved);
             setResult(finalSuccessResult(finalDraft, saved));
             setFinalDraft(null);
+            setDetailBack("success");
             setScreen("success");
           }}
         />
       );
     }
 
-        if (current === "inlineaccessories") {
+    if (current === "inlineaccessories") {
       return (
         <FinalAccessories
           fetchList={fetchInlineAccessories}
@@ -635,10 +680,12 @@ export default function App() {
               acc,
               request: {
                 ...d?.request,
-                accessories: Object.entries(acc).map(([accessoryId, status]) => ({
-                  accessoryId,
-                  status,
-                })),
+                accessories: Object.entries(acc).map(
+                  ([accessoryId, status]) => ({
+                    accessoryId,
+                    status,
+                  }),
+                ),
               },
             }));
             setScreen("inlinedefects");
@@ -672,28 +719,33 @@ export default function App() {
       );
     }
 
-   if (current === "inlineadditional") {
-    return (
-      <InlineAdditional
-        draft={inlineDraft}
-        initial={inlineExtra}
-        defaultInspector={su?.name ?? ""}
-        onBack={(extra) => { setInlineExtra(extra); setScreen("inlinedefects"); }}
-        onSubmitted={(saved) => {
-          setInlineSaved(saved);
-          setResult(inlineSuccessResult(inlineDraft, saved));
-          setInlineDraft(null);
-          setInlineExtra(null);
-          console.log("INLINE SAVED", saved, inlineSuccessResult(inlineDraft, saved));
-          setScreen("success");
-        }}
-      />
-    );
-  }
+    if (current === "inlineadditional") {
+      return (
+        <InlineAdditional
+          draft={inlineDraft}
+          initial={inlineExtra}
+          defaultInspector={user.name !== "-" ? user.name : ""}
+          onBack={(extra) => {
+            setInlineExtra(extra);
+            setScreen("inlinedefects");
+          }}
+          onSubmitted={(saved) => {
+            setInlineSaved(saved);
+            setResult(inlineSuccessResult(inlineDraft, saved));
+            setInlineDraft(null);
+            setInlineExtra(null);
+            setDetailBack("success");
+            setScreen("success");
+          }}
+        />
+      );
+    }
 
-  if (current === "inlinedetail" && inlineSaved) {
-    return <InlineDetail data={inlineSaved} onBack={() => setScreen("success")} />;
-  }
+    if (current === "inlinedetail" && inlineSaved) {
+      return (
+        <InlineDetail data={inlineSaved} onBack={() => setScreen(detailBack)} />
+      );
+    }
 
     if (current === "cutting") {
       return (
@@ -787,6 +839,18 @@ export default function App() {
         );
       }
 
+      if (section === "final" && isAdmin) {
+        return (
+          <FinalAdminDashboard
+            user={user}
+            onNavigate={goAdminMenu}
+            onBack={isSuper ? () => setViewSection(null) : undefined}
+            onLogout={() => handleLogout()}
+            onOpen={(row) => openFinalRow(row, "dashboard")}
+          />
+        );
+      }
+
       return isAdmin ? (
         <AdminDashboard
           user={user}
@@ -801,12 +865,12 @@ export default function App() {
           onNewCheck={() =>
             setScreen(
               cfg.flow === "cutting"
-              ? "cutting"
-              : cfg.flow === "final"
-                ? "final"
-                : section === "washing"
-                  ? "washingtype"
-                  : "newcheck",
+                ? "cutting"
+                : cfg.flow === "final"
+                  ? "final"
+                  : section === "washing"
+                    ? "washingtype"
+                    : "newcheck",
             )
           }
           onHistory={() => setScreen("history")}
@@ -836,8 +900,6 @@ export default function App() {
       />
     );
   };
-
-  console.log("section:", section, "withWashing:", section === "washing");
 
   return (
     <>

@@ -32,7 +32,7 @@ export const fetchFinalAccessories = (signal) =>
             .filter((x) => x.id && x.name),
     );
 
-// [{ id, name, areaId, areaName }] defect type untuk Final
+// [{ id, name, areaId, areaName, category }] defect type untuk Final
 export const fetchFinalDefects = (signal) => 
     apiFetch(`${BASE}/search/defects`, { signal }).then((d) =>
     (Array.isArray(d) ? d : (d?.content ?? []))
@@ -41,6 +41,7 @@ export const fetchFinalDefects = (signal) =>
             name: String(x.name ?? "").trim(),
             areaId: x.areaId ?? null,
             areaName: x.areaName ? String(x.areaName).trim() : "",
+            category: x.category ? String(x.category).toUpperCase() : "",
         }))
         .filter((x) => x.id && x.name),
     );

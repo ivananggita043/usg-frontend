@@ -37,7 +37,7 @@ export const fetchInlineAccessories = (signal) =>
       .filter((x) => x.id && x.name),
   );
 
-// [{ id, name, areaId, areaName }] defect type (hanya section FINISHING, aturan backend)
+// [{ id, name, areaId, areaName, category }] defect type (hanya section FINISHING, aturan backend)
 export const fetchInlineDefects = (signal) =>
   apiFetch(`${BASE}/search/defects`, { signal }).then((d) =>
     listOf(d)
@@ -46,6 +46,7 @@ export const fetchInlineDefects = (signal) =>
         name: String(x.name ?? "").trim(),
         areaId: x.areaId ?? null,
         areaName: x.areaName ? String(x.areaName).trim() : "",
+        category: x.category ? String(x.category).toUpperCase() : "",
       }))
       .filter((x) => x.id && x.name),
   );

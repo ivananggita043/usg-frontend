@@ -1,58 +1,59 @@
-/* Final Inspection: halaman Defects */
-.fd-count { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--indigo); }
+/* Final Inspection: halaman Defects (dikelompokkan per kategori) */
+.fd-count { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--indigo); }
 
-.fd-rows { margin: 4px 0 0; padding: 0; list-style: none; }
-.fd-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0 16px; border-bottom: 1px solid #e3e3e8; }
+/* ---------- kategori (accordion) ---------- */
+.fd-cats { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.fd-cat-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 48px; padding: 0 18px;
+  font: inherit; font-size: 16px; color: #fff; text-align: left;
+  background: var(--indigo); border: 0; border-radius: 12px; cursor: pointer;
+}
+.fd-cat-h:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.fd-cat-t { flex: 1; min-width: 0; text-align: center; }
+.fd-cat-n { font-weight: 600; }
+.fd-cat-i { flex: none; width: 20px; font-size: 20px; line-height: 1; text-align: center; }
+.fd-cat-b { padding: 4px 2px 6px; }
+
+/* ---------- baris defect ---------- */
+.fd-rows { margin: 0; padding: 0; list-style: none; }
+.fd-row { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0 14px; border-bottom: 1px solid #e3e3e8; }
 .fd-row:last-child { border-bottom: 0; }
 .fd-no { flex: none; width: 16px; padding-top: 42px; font-size: 15px; font-weight: 500; color: var(--indigo); }
 
-/* HP: area, defect, lalu qty + severity berdampingan */
-.fd-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 10px; }
+/* HP: area dan defect satu baris penuh, lalu major + minor berdampingan */
+.fd-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
 .fd-area, .fd-defect, .fd-dup { grid-column: 1 / -1; }
-.fd-qty { grid-column: 1; }
-.fd-sev { grid-column: 2; }
+.fd-major { grid-column: 1; }
+.fd-minor { grid-column: 2; }
 .fd-dup { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #8e1b1b; }
+.fd-fields .fi-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-fields .fi-in.num { padding: 0 4px; }
 
-.fd-seg { display: flex; gap: 8px; }
-.fd-s { flex: 1; min-height: 48px; font: inherit; font-size: 16px; color: #808080; background: #fff; border: 1px solid #808080; border-radius: 8px; cursor: pointer; }
-.fd-s:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.fd-s.major.on { color: #8e1b1b; font-weight: 600; background: #fde4e2; border-color: #c62828; }
-.fd-s.minor.on { color: #7a4a05; font-weight: 600; background: #fff4e0; border-color: #b45309; }
-.fd-seg.bad .fd-s { border-color: #c62828; }
+.fd-add { margin-top: 4px; }
 
-.fd-add:disabled { opacity: 0.6; cursor: default; }
-
-/* ---------- Tablet (>= 768px) ---------- */
-@media (min-width: 768px) {
-  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; }
-  .fd-area { grid-column: 1; }
-  .fd-defect { grid-column: 2; }
-  .fd-qty { grid-column: 3; }
-  .fd-sev { grid-column: 1 / -1; max-width: 360px; }
-  .fd-row { padding-bottom: 20px; }
-  .fd-s { min-height: 52px; }
-  .fd-add { width: auto; min-width: 240px; padding: 0 28px; }
-}
-
-/* ---------- Desktop (>= 1100px): satu baris per defect ---------- */
-@media (min-width: 1100px) {
-  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 100px 190px; }
-  .fd-sev { grid-column: 4; max-width: none; }
-  .fd-row { padding-bottom: 18px; }
-}
-
-/* tanpa severity (alur Inline): area di atas, lalu defect + qty satu baris */
+/* tanpa severity (alur Inline): defect + qty satu baris */
 .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) 76px; }
 .fd-fields.nosev .fd-defect { grid-column: 1; }
 .fd-fields.nosev .fd-qty { grid-column: 2; }
 
+/* ---------- Tablet (>= 768px): area, defect, major, minor satu baris ---------- */
 @media (min-width: 768px) {
-    .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; }
-    .fd-fields.nosev .fd-area { grid-column: 1; }
-    .fd-fields.nosev .fd-defect { grid-column: 2; }
-    .fd-fields.nosev .fd-qty { grid-column: 3; }
+  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px 110px; column-gap: 12px; }
+  .fd-area { grid-column: 1; }
+  .fd-defect { grid-column: 2; }
+  .fd-major { grid-column: 3; }
+  .fd-minor { grid-column: 4; }
+  .fd-row { padding-bottom: 18px; }
+  .fd-add { width: auto; min-width: 240px; padding: 0 28px; }
+  .fd-cat-h { min-height: 52px; }
+
+  .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px; }
+  .fd-fields.nosev .fd-qty { grid-column: 3; }
 }
 
+/* ---------- Desktop (>= 1100px) ---------- */
 @media (min-width: 1100px) {
-    .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 110px; }
+  .fd-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 120px 120px; }
+  .fd-fields.nosev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 120px; }
 }

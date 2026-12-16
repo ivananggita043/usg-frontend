@@ -79,6 +79,15 @@ export default function MenuIcon({ name, size = 24 }) {
         </svg>
       );
 
+    case "fcqa": // FCQA (perisai dengan centang)
+      return (
+        <svg {...p}>
+          <path {...SOFT} d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9 4.2-1.4 7-4.8 7-9V6z" />
+          <path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9 4.2-1.4 7-4.8 7-9V6z" />
+          <path d="m8.8 12.2 2.3 2.3 4.2-4.6" />
+        </svg>
+      );
+
     case "line": // Sewing lines
       return (
         <svg {...p}>

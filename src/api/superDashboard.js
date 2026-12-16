@@ -197,8 +197,8 @@ export function useSuperDay(date, mock) {
       const topDefects = [...merged.values()].sort((a, b) => b.count - a.count).slice(0, 3);
 
       // Final: data tiruan, diberi tanda
-      const finalRow = mock.sections.find((s) => s.key === "final");
-      if (finalRow) sections.push({ ...finalRow, sample: true });
+      // const finalRow = mock.sections.find((s) => s.key === "final");
+      // if (finalRow) sections.push({ ...finalRow, sample: true });
 
       setState({
         data: {

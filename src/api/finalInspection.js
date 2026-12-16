@@ -35,9 +35,10 @@ export function friendlyFinalError(e) {
 export function finalSuccessResult(draft, saved) {
     const major = saved.totalMajor ?? draft?.counts?.major ?? 0;
     const minor = saved.totalMinor ?? draft?.counts?.minor ?? 0;
-    const code = String(saved.id ?? "").replace(/=/g, "").slice(0, 5).toUpperCase();
+    const code = String(saved.id ?? "").replace(/-/g, "").slice(0, 5).toUpperCase();
+    const po = String(saved.poNumber ?? draft?.request?.poNumber ?? "").trim();
     return {
-        id: `#FIN${code}`,
+        id: po ? `#${po}` : `#FIN${code}`, // nomor PO; kode hanya cadangan kalau PO kosong
         section: "final",
         submittedAt: new Date().toISOString(),
         rows: [
@@ -46,7 +47,7 @@ export function finalSuccessResult(draft, saved) {
             ["PO", saved.poNumber || "-"],
             ["Buyer / Style", `${saved.buyerName ?? draft?.labels?.buyer ?? "-"} / ${saved.styleCode ?? draft?.labels?.style ?? "-" }`],
             ["Lot / batch size", String(saved.lotBatchSize ?? draft?.totals?.name ?? "-")],
-            ["AQL / Level", `${saved.aqlLevel ?? "-"} / ${saved.isnpectionLevel }`],
+            ["AQL / Level", `${saved.aqlLevel ?? "-"} / ${saved.inspectionLevel ?? "-"}`],
             ["Sample size", String(saved.samplingSampleSize ?? "-")],
             ["Major / Minor", `${major} / ${minor}`],
             ["Accept / Reject", `${saved.acceptanceNumber ?? "-"} / ${saved.rejectionNumber ?? "-"}`],
@@ -55,7 +56,7 @@ export function finalSuccessResult(draft, saved) {
         ],
         lines: (saved.defects ?? []).map(
             (d) =>
-                `${d.defetAreaName ? `${d.defectAreaName} · ` : ""}${d.defectAreaName} · ${
+                `${d.defectAreaName ? `${d.defectAreaName} · ` : ""}${d.defectName} · ${
                     d.severity === "MAJOR" ? "Major" : "Minor"
                 } ×${d.quantity}`,
         ),

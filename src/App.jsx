@@ -47,6 +47,9 @@ import { inlineSuccessResult } from "./api/inlineInspection.js";
 import FinalHistory from "./components/FinalHistory.jsx";
 import { fetchPreById, fetchInlineById } from "./api/finalHistory.js";
 import FinalAdminDashboard from "./components/FinalAdminDashboard.jsx";
+import Fcqa from "./components/Fcqa.jsx";
+import { forgetRemembered } from "./hooks/useRemembered.js";
+import FinalStatistics from "./components/FinalStatistics.jsx";
 
 const PROTECTED = [
   "dashboard",
@@ -75,6 +78,7 @@ const PROTECTED = [
   "inlinedefects",
   "inlineadditional",
   "inlinedetail",
+  "fcqa",
 ];
 
 const ROLE_LABEL = {
@@ -375,6 +379,7 @@ export default function App() {
       if (isSuper) setViewSection(null);
       return setScreen("dashboard");
     }
+    if (key === "fcqa") { forgetRemembered("fq."); return setScreen("fcqa"); }
     setSoonPage(key); // halaman yang belum dibuat
     setScreen("soon");
   };
@@ -451,6 +456,15 @@ export default function App() {
       );
     }
 
+    if (current === "fcqa") {
+      return (
+        <Fcqa 
+          onBack={() => setScreen("dashboard")}
+          onOpen={(row) => openFinalRow(row, "fcqa")}
+        />
+      );
+    }
+
     if (screen === "buyers" && isSuper) {
       return <Buyers onBack={() => setScreen("dashboard")} />;
     }
@@ -470,13 +484,10 @@ export default function App() {
     }
 
     if (current === "stats") {
-      return (
-        <Stats
-          isSuper={isSuper}
-          section={section}
-          onBack={() => setScreen("dashboard")}
-        />
-      );
+      if (!isSuper && section === "final") {
+        return <FinalStatistics onBack={() => setScreen("dashboard")} onViewAll={() => setScreen("history")} />;
+      }
+      return <Stats isSuper={isSuper} section={section} onBack={() => setScreen("dashboard")} />;
     }
 
     if (current === "records") {
@@ -901,7 +912,7 @@ export default function App() {
             setNotice("");
             setScreen("dashboard");
           }}
-          onVisitor={() => setScreen("visitor")}
+          //onVisitor={() => setScreen("visitor")}
         />
       );
     }

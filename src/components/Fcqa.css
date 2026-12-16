@@ -1,0 +1,69 @@
+/* Halaman FCQA (admin Final): ringkasan dan daftar inspeksi per periode */
+
+/* tab periode dan navigasi tanggal */
+.fq-tabs { display: flex; margin: 6px 0 14px; border: 1px solid #3748a1; border-radius: 10px; overflow: hidden; }
+.fq-tabs button { flex: 1; min-height: 46px; font: inherit; font-size: 15px; color: #3748a1; background: #fff; border: 0; cursor: pointer; }
+.fq-tabs button + button { border-left: 1px solid #3748a1; }
+.fq-tabs button.on { background: #3748a1; color: #fff; font-weight: 600; }
+.fq-tabs button:focus-visible { outline: 3px solid #ff9d00; outline-offset: -3px; }
+
+.fq-nav { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 14px; border: 1px solid #3748a1; border-radius: 30px; color: #3748a1; font-size: 16px; }
+.fq-nav span { flex: 1; text-align: center; }
+.fq-nav button { width: 48px; min-height: 48px; font-size: 26px; line-height: 1; color: #3748a1; background: none; border: 0; cursor: pointer; }
+.fq-nav button:disabled { opacity: 0.3; cursor: default; }
+.fq-nav button:focus-visible { outline: 3px solid #ff9d00; outline-offset: -3px; border-radius: 30px; }
+
+/* tiga kotak ringkasan */
+.fq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.fq-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 88px; padding: 8px 4px; border: 1px solid; border-radius: 10px; text-align: center; }
+.fq-stat b { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.fq-stat span { font-size: 14px; line-height: 1.25; }
+.fq-stat small { font-size: 12px; color: inherit; opacity: 0.85; }
+.fq-stat.tot { color: #3748a1; background: rgba(217, 220, 237, 0.46); border-color: #5167d3; }
+.fq-stat.ok { color: #1a6d61; background: #e8f5ec; border-color: #06c053; }
+.fq-stat.bad { color: #8e1b1b; background: #fff5f4; border-color: #e00000; }
+.fq-stat.bad.zero { color: #444; background: #f1f1f4; border-color: #d0cfcf; }
+.fq-foot { margin: 0 0 12px; font-size: 14px; color: #686868; }
+.fq-warn { margin: 0 0 12px; padding: 8px 12px; font-size: 14px; color: #7a4a05; background: #fff4e0; border: 1px solid #ff9d00; border-radius: 10px; }
+
+/* filter */
+.fq-filters { margin-bottom: 14px; }
+.fq-chips { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 4px; }
+.fq-chips button { flex: none; min-height: 44px; padding: 0 16px; font: inherit; font-size: 14px; color: #686868; background: #fff; border: 1px solid #b3afaf; border-radius: 30px; cursor: pointer; white-space: nowrap; }
+.fq-chips button.on { color: #3748a1; font-weight: 600; background: rgba(55, 72, 161, 0.13); border-color: #3748a1; }
+.fq-chips button:focus-visible { outline: 3px solid #ff9d00; outline-offset: 2px; }
+.fq-search { display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #3748a1; }
+.fq-search input { min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: #16026d; background: #fff; border: 1px solid #16026d; border-radius: 8px; }
+.fq-search input:focus-visible { outline: 3px solid #ff9d00; outline-offset: 2px; }
+
+/* daftar */
+.fq-list { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 12px; }
+.fq-card { display: grid; gap: 6px; width: 100%; padding: 12px 14px; font: inherit; text-align: left; background: #fff; border: 1px solid #d5d5d5; border-radius: 15px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18); cursor: pointer; }
+.fq-card:focus-visible { outline: 3px solid #ff9d00; outline-offset: 2px; }
+.fq-card .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fq-card .top b { font-size: 16px; font-weight: 500; color: #16026d; overflow-wrap: anywhere; }
+.fq-card .bot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px; color: #6b6b6b; }
+.fq-card .right { white-space: nowrap; }
+.fq-tag { flex: none; padding: 2px 12px; font-size: 14px; border: 1px solid; border-radius: 30px; }
+.fq-tag.ok { color: #1a6d61; background: #e8f5ec; border-color: #06c053; }
+.fq-tag.bad { color: #8e1b1b; background: #fde4e2; border-color: #e00000; }
+.fq-tag.none { color: #444; background: #f1f1f4; border-color: #b3afaf; }
+
+.fq-empty { margin: 8px 0 14px; font-size: 15px; color: #686868; }
+.fq-error { margin: 0 0 12px; padding: 10px 14px; font-size: 15px; font-weight: 600; color: #8e1b1b; background: #fde4e2; border: 1px solid #f5c2bd; border-radius: 10px; }
+.fq-retry { min-height: 44px; padding: 0 4px; font: inherit; color: #3748a1; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+
+/* ---------- Tablet (>= 768px) ---------- */
+@media (min-width: 768px) {
+  .fq-stat { min-height: 96px; }
+  .fq-stat b { font-size: 28px; }
+  .fq-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fq-chips { flex-wrap: wrap; overflow-x: visible; }
+  .fq-search { max-width: 420px; }
+}
+
+/* ---------- Desktop (>= 1100px): kontrol dan ringkasan di kiri, daftar di kanan ---------- */
+@media (min-width: 1100px) {
+  .fq-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .fq-side { position: sticky; top: 16px; }
+}

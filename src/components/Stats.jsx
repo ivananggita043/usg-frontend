@@ -19,6 +19,7 @@ import {
   useInspectionStatsData,
 } from "../api/inspectionStats.js";
 import { buildCuttingProcessDefects } from "../api/cutting.js";
+import FinalStatistics from "./FinalStatistics.jsx";
 
 const ALL = Object.keys(SECTIONS);
 const NAMES = Object.fromEntries(
@@ -490,6 +491,7 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
   const [days, setDays] = useState(30);
   const [scope, setScope] = useState(isSuper ? "all" : section);
   const [table, setTable] = useState(false);
+  
 
   const secs = isSuper ? (scope === "all" ? ALL : [scope]) : [section];
   const key = secs.join();
@@ -647,6 +649,23 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
   const trendWord =
     diff === 0 ? "Stable" : diff > 0 ? "Worsening" : "Improving";
   const trendCls = diff === 0 ? "flat" : diff > 0 ? "bad" : "good";
+  if (isSuper && scope === "final") {
+    return (
+      <FinalStatistics
+        onBack={onBack}
+        scopeBar={
+          <div className="st-chips" role="tablist" aria-label="Section">
+            {ALL.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={scope === k}
+                className={`st-chip ${scope === k ? "on" : ""}`} onClick={() => setScope(k)}>
+                {k === "all" ? "All" : NAMES[k]}
+              </button>
+            ))}
+          </div>
+        }
+      />
+    );
+  }
 
   return (
     <main className="st">

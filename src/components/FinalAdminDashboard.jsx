@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { MENU_ADMIN, MENU_SUPER } from "../config/menus.js";
+import { MENU_SUPER, menuAdminFor } from "../config/menus.js";
 import StatusBar from "./StatusBar.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
 import { useFinalAdmin } from "../api/finalAdmin.js";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
-import Pager from "./Pager.jsx";
 import "./DashboardUser.css";
 import "./FinalAdminDashboard.css";
 
@@ -167,6 +166,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
           range={data ? data.range : [date, date]}
           ready={Boolean(data)}
           onOpen={onOpen}
+          onViewAll={() => onNavigate?.("history")}
         />
       </div>
 
@@ -174,7 +174,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         user={user}
-        items={onBack ? MENU_SUPER : MENU_ADMIN}
+        items={onBack ? MENU_SUPER : menuAdminFor("final")}
         active={page}
         onSelect={(key) => { setPage(key); onNavigate?.(key); }}
         onLogout={onLogout}
@@ -192,30 +192,27 @@ function Stat({ value, label, tone }) {
   );
 }
 
-const SIZE = 10;
+// dashboard hanya menampilkan 6 data terbaru; selebihnya lewat ALL DATA
+const SIZE = 6;
 
-function FinalList({ range, ready, onOpen }) {
+function FinalList({ range, ready, onOpen, onViewAll }) {
   const [tab, setTab] = useState("pre");
-  const [page, setPage] = useState(1);
   const [word, setWord] = useState("");
   const [kw, setKw] = useState("");
   const [st, setSt] = useState({ rows: [], total: 0, loading: true, error: "" });
   const [start, end] = range;
 
   useEffect(() => {
-    const t = setTimeout(() => { setKw(word.trim()); setPage(1); }, 400);
+    const t = setTimeout(() => { setKw(word.trim()); }, 400);
     return () => clearTimeout(t);
   }, [word]);
-
-  // periode berganti -> kembali ke halaman 1
-  useEffect(() => setPage(1), [start, end]);
 
   useEffect(() => {
     if (!ready) return;
     const ctrl = new AbortController();
     setSt((s) => ({ ...s, loading: true, error: "" }));
     fetchFinalHistoryPage(
-      { tab, page: page - 1, size: SIZE, startDate: start, endDate: end, keyword: kw },
+      { tab, page: 0, size: SIZE, startDate: start, endDate: end, keyword: kw },
       ctrl.signal,
     )
       .then((r) => setSt({ ...r, loading: false, error: "" }))
@@ -224,14 +221,14 @@ function FinalList({ range, ready, onOpen }) {
         setSt({ rows: [], total: 0, loading: false, error: e.message || "Failed to load data." });
       });
     return () => ctrl.abort();
-  }, [ready, tab, page, start, end, kw]);
+  }, [ready, tab, start, end, kw]);
 
   return (
     <section aria-label="Inspection list">
       <div className="fad-seg" role="tablist" aria-label="Inspection type">
         {[["pre", "PRE & FINAL"], ["inline", "IN LINE"]].map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k}
-            className={tab === k ? "on" : ""} onClick={() => { setTab(k); setPage(1); }}>
+            className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
             {label}
           </button>
         ))}
@@ -262,7 +259,18 @@ function FinalList({ range, ready, onOpen }) {
           </li>
         ))}
       </ul>
-      <Pager total={st.total} page={page} size={SIZE} onPage={setPage} />
+      {!st.loading && !st.error && st.total > 0 && (
+        <div className="fad-more">
+          <p className="dim">
+            Showing the latest {Math.min(SIZE, st.total)} of {num(st.total)}
+          </p>
+          {st.total > SIZE && onViewAll && (
+            <button type="button" className="fad-all" onClick={onViewAll}>
+              View all data
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

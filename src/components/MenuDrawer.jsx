@@ -1,6 +1,21 @@
 import { useEffect } from "react";
 import "./DashboardUser.css";
+import "./MenuDrawer.css";
 import MenuIcon from "./MenuIcon.jsx";
+
+// menu dikelompokkan supaya daftar yang panjang mudah dipindai
+const ORDER = ["Overview", "Quality", "Management", "Others"];
+const GROUP_OF = {
+  home: "Overview",
+  history: "Overview",
+  stats: "Overview",
+  fcqa: "Quality",
+  performance: "Quality",
+  users: "Management",
+  buyers: "Management",
+  attendance: "Management",
+  lines: "Management",
+};
 
 export default function MenuDrawer({
   open,
@@ -19,11 +34,16 @@ export default function MenuDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const groups = ORDER.map((name) => ({
+    name,
+    items: items.filter((m) => (GROUP_OF[m.key] ?? "Others") === name),
+  })).filter((g) => g.items.length > 0);
+
   return (
     <>
       <div className={`overlay ${open ? "show" : ""}`} onClick={onClose} />
       <nav
-        className={`drawer ${open ? "open" : ""}`}
+        className={`drawer md ${open ? "open" : ""}`}
         aria-hidden={!open}
         aria-label="Main menu"
       >
@@ -45,24 +65,31 @@ export default function MenuDrawer({
           </button>
         </div>
 
-        <ul className="drawer-list">
-          {items.map((m) => (
-            <li key={m.key}>
-              <button
-                type="button"
-                className={`drawer-item ${active === m.key ? "active" : ""}`}
-                aria-current={active === m.key ? "page" : undefined}
-                onClick={() => {
-                  onSelect(m.key);
-                  onClose();
-                }}
-              >
-                <MenuIcon name={m.icon} />
-                <span>{m.label}</span>
-              </button>
-            </li>
+        <div className="drawer-scroll">
+          {groups.map((g) => (
+            <section key={g.name} className="drawer-group" aria-label={g.name}>
+              {groups.length > 1 && <h2 className="drawer-gh">{g.name}</h2>}
+              <ul className="drawer-list">
+                {g.items.map((m) => (
+                  <li key={m.key}>
+                    <button
+                      type="button"
+                      className={`drawer-item ${active === m.key ? "active" : ""}`}
+                      aria-current={active === m.key ? "page" : undefined}
+                      onClick={() => {
+                        onSelect(m.key);
+                        onClose();
+                      }}
+                    >
+                      <MenuIcon name={m.icon} />
+                      <span>{m.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
 
         <button type="button" className="logout" onClick={onLogout}>
           <svg
@@ -86,4 +113,3 @@ export default function MenuDrawer({
     </>
   );
 }
-

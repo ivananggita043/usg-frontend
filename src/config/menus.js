@@ -9,6 +9,7 @@ export const MENU_ADMIN = [
 ];
 
 const PERFORMANCE = { key: "performance", label: "PERFORMANCE", icon: "performance" };
+const FCQA = { key: "fcqa", label: "FCQA", icon: "fcqa" };
 const LINES = { key: "lines", label: "LINES", icon: "line" };
 
 export const MENU_ADMIN_SEWING = [
@@ -22,6 +23,11 @@ const PERF_SECTIONS = ["sewing", "washing", "finishing", "packing"];
 
 // menu hamburger admin per section
 export const menuAdminFor = (section) => {
+  if (section === "final") {
+    // admin Final: tambah menu FCQA setelah STATISTIK
+    const at = MENU_ADMIN.findIndex((m) => m.key === "stats") + 1;
+    return [...MENU_ADMIN.slice(0, at), FCQA, ...MENU_ADMIN.slice(at)];
+  }
   const base = section === "sewing" ? MENU_ADMIN_SEWING : MENU_ADMIN;
   if (!PERF_SECTIONS.includes(section)) return base;
   const at = base.findIndex((m) => m.key === "attendance");
@@ -32,6 +38,7 @@ export const MENU_SUPER = [
   { key: "home", label: "HOME", icon: "home" },
   { key: "history", label: "ALL DATA", icon: "records" },
   { key: "stats", label: "STATISTIK", icon: "stats" },
+  FCQA,
   { key: "users", label: "USERS", icon: "users" },
   { key: "buyers", label: "BUYERS", icon: "buyer" },
   { key: "attendance", label: "ATTENDANCE", icon: "attendance" },

@@ -62,7 +62,6 @@ export default function SuperAdminDashboard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("home");
   const dateRef = useRef(null);
-  const [pick, setPick] = useState(null);
   const mock = useMemo(() => superDay(date), [date]);
   const live = useSuperDay(date, mock);
   const { kpi, sections } = live.data ?? { kpi: null, sections: [] };
@@ -135,8 +134,8 @@ export default function SuperAdminDashboard({
           />
         </div>
 
-        {isToday && live.updateAt && (
-          <p className="perf-legend" role="status" style={{ marginTop: 6 }}>
+        {isToday && live.updatedAt && (
+          <p className="sa-note" role="status">
             Live · updated{" "}
             {new Date(live.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
             {" "}· refreshes every 30 seconds
@@ -145,40 +144,13 @@ export default function SuperAdminDashboard({
 
         {/* KPI */}
         {live.loading && !live.data ? (
-          <p
-            className="empty"
-            role="status"
-            style={{ fontSize: 16, margin: "24px 0" }}
-          >
-            Loading QC overview…
-          </p>
+          <p className="sa-msg" role="status">Loading QC overview…</p>
         ) : live.error ? (
-          <p
-            className="empty"
-            role="alert"
-            style={{
-              fontSize: 16,
-              margin: "24px 0",
-              color: "#c62828",
-              fontWeight: 600,
-            }}
-          >
-            {live.error}
-          </p>
+          <p className="sa-msg err" role="alert">{live.error}</p>
         ) : (
           <>
             {live.failed.length > 0 && (
-              <p
-                role="alert"
-                style={{
-                  fontSize: 15,
-                  margin: "0 0 12px",
-                  color: "#9a5b00",
-                  fontWeight: 600,
-                }}
-              >
-                Could not load: {live.failed.join(", ")}.
-              </p>
+              <p className="sa-msg warn" role="alert">Could not load: {live.failed.join(", ")}.</p>
             )}
 
             {/* KPI */}
@@ -211,88 +183,91 @@ export default function SuperAdminDashboard({
                 upIsGood
               />
             </div>
-            <p className="perf-legend">Totals exclude Final (sample data).</p>
+            <p className="sa-note">Totals exclude Final (sample data).</p>
 
-            {/* Quality performance */}
-            <h2 className="recent-title">Quality Performance</h2>
+            <div className="sa-two">
+              <div className="sa-col">
+                {/* Quality performance */}
+                <h2 className="recent-title">Quality Performance</h2>
 
-            {sections.length === 0 ? (
-              <p className="empty">No data for this date.</p>
-            ) : (
-              <>
-                <ul className="card sa-sections">
-                  {sections.map((s) => (
-                    <li key={s.key}>
-                      <button
-                        type="button"
-                        className={`sa-section ${level(s.pct)}`}
-                        onClick={() => onOpenSection?.(s.key)}
-                        aria-label={`View ${s.name} details, ${s.pct} percent`}
-                      >
-                        <div className="top">
-                          <span className="nm">
-                            {s.name}
-                            {s.sample && (
-                              <span
-                                style={{
-                                  marginLeft: 8,
-                                  fontSize: 14,
-                                  fontWeight: 400,
-                                  color: "#666",
-                                }}
-                              >
-                                (sample data)
-                              </span>
-                            )}
-                          </span>
-                          <strong>{s.pct}%</strong>
-                        </div>
-                        <div
-                          className="bar"
-                          role="img"
-                          aria-label={`${s.name} ${s.pct} percent`}
+              {sections.length === 0 ? (
+                <p className="empty">No data for this date.</p>
+              ) : (
+                <>
+                  <ul className="card sa-sections">
+                    {sections.map((s) => (
+                      <li key={s.key}>
+                        <button
+                          type="button"
+                          className={`sa-section ${level(s.pct)}`}
+                          onClick={() => onOpenSection?.(s.key)}
+                          aria-label={`View ${s.name} details, ${s.pct} percent`}
                         >
-                          <i style={{ width: `${s.pct}%` }} />
-                        </div>
-                        <div className="meta">
-                          <span>{num(s.inspections)} inspections</span>
-                          <span>{num(s.defects)} defect</span>
-                          <span className="more" aria-hidden="true">
-                            Detail ›
-                          </span>
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <p className="perf-legend">
-                  Green 90% above · Yellow 80–89% · Red below 80%
-                </p>
-              </>
-            )}
-          </>
-        )}
+                          <div className="top">
+                            <span className="nm">
+                              {s.name}
+                              {s.sample && (
+                                <span
+                                  style={{
+                                    marginLeft: 8,
+                                    fontSize: 14,
+                                    fontWeight: 400,
+                                    color: "#666",
+                                  }}
+                                >
+                                  (sample data)
+                                </span>
+                              )}
+                            </span>
+                            <strong>{s.pct}%</strong>
+                          </div>
+                          <div
+                            className="bar"
+                            role="img"
+                            aria-label={`${s.name} ${s.pct} percent`}
+                          >
+                            <i style={{ width: `${s.pct}%` }} />
+                          </div>
+                          <div className="meta">
+                            <span>{num(s.inspections)} inspections</span>
+                            <span>{num(s.defects)} defect</span>
+                            <span className="more" aria-hidden="true">
+                              Detail ›
+                            </span>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="sa-note">
+                    Green 90% above · Yellow 80–89% · Red below 80%
+                  </p>
+                </>
+              )}
 
-        {/* Defect terbanyak */}
-        {topDefects.length > 0 && (
-          <>
-            <h2 className="recent-title">Top Defects</h2>
-            <ul className="card sa-top">
-              {topDefects.map((d, i) => (
-                <li key={d.name}>
-                  <span className="rank">{i + 1}</span>
-                  <div className="grow">
-                    <div className="top">
-                      <span className="nm">{d.name}</span>
-                      <strong>{d.count}</strong>
-                    </div>
-                    <div className="bar red">
-                      <i style={{ width: `${(d.count / maxDefect) * 100}%` }} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+              </div>
+              {topDefects.length > 0 && (
+                <div className="sa-col">
+                  <h2 className="recent-title">Top Defects</h2>
+                  <ul className="card sa-top">
+                    {topDefects.map((d, i) => (
+                      <li key={d.name}>
+                        <span className="rank">{i + 1}</span>
+                        <div className="grow">
+                          <div className="top">
+                            <span className="nm">{d.name}</span>
+                            <strong>{d.count}</strong>
+                          </div>
+                          <div className="bar red">
+                            <i style={{ width: `${(d.count / maxDefect) * 100}%` }} />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           </>
         )}
 
@@ -353,50 +328,11 @@ export default function SuperAdminDashboard({
             onOpenBuyerStyle?.({ ...sel, date, section: bsSec })
           }
         />
-        <p className="perf-legend">
+        <p className="sa-note">
           Buyer &amp; Style covers Sewing, Washing, Finishing and Packing.
           Cutting and Final are not included.
         </p>
       </div>
-
-      {pick && (
-        <div
-          className="sa-pick"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Choose section"
-          onClick={() => setPick(null)}
-        >
-          <div className="sa-pick-box" onClick={(e) => e.stopPropagation()}>
-            <h3>{pick.name}</h3>
-            <p>Open data from which section?</p>
-            {[
-              ["sewing", "Sewing"],
-              ["washing", "Washing"],
-              ["finishing", "Finishing"],
-              ["packing", "Packing"],
-            ].map(([k, l]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => {
-                  onOpenBuyerStyle?.({ ...pick, section: k });
-                  setPick(null);
-                }}
-              >
-                {l}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => setPick(null)}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
 
       <MenuDrawer
         open={menuOpen}

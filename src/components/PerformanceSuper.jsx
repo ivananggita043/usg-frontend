@@ -164,7 +164,6 @@ export default function PerformanceSuper({ onBack }) {
   const withData = secs.filter((s) => s.rate != null);
   const onTarget = withData.filter((s) => s.rate >= ON_TARGET).length;
   const offTarget = withData.length - onTarget;
-  const noData = secs.length - withData.length;
 
   const sorted = useMemo(() => {
     const l = [...secs];
@@ -218,10 +217,6 @@ export default function PerformanceSuper({ onBack }) {
                 <span>Not on target</span>
               </div>
             </div>
-            <p className="pf-foot">
-              Avg perf. = output of Sewing, Washing and Finishing ÷ target of all four sections (Packing target included).
-              Not on target = below {ON_TARGET}%.{noData > 0 ? ` ${noData} section${noData > 1 ? "s have" : " has"} no data.` : ""}
-            </p>
 
             <section className="pf-chart" aria-label={mode === "daily" ? "Performance per section" : "Performance trend per section"}>
               <h2 className="pf-h">{mode === "daily" ? "Performance per section" : "Performance trend per section"}</h2>
@@ -290,9 +285,6 @@ export default function PerformanceSuper({ onBack }) {
                         <div><dt>Operators</dt><dd>{s.operators}</dd></div>
                         <div><dt>Completed days</dt><dd>{s.operatorDays}</dd></div>
                       </dl>
-                    )}
-                    {isOpen && s.key === "packing" && (
-                      <p className="pf-detail-note">Packing output is not counted in Avg perf., but its target is in the divisor.</p>
                     )}
                   </li>
                 );

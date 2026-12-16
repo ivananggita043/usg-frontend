@@ -1,0 +1,20 @@
+/* Performance super admin: tambahan di atas Performance.css */
+.pf-stat.off { color: #8e1b1b; background: #fff5f4; border-color: #e00000; }
+.pf-stat.off.zero { color: #444; background: #f1f1f4; border-color: #d0cfcf; }
+.pf-stat span { line-height: 1.25; }
+.pf-foot { margin: -6px 0 14px; font-size: 13px; line-height: 1.4; color: #686868; }
+
+/* batang per section: hanya 4 batang, jadi lebih lebar */
+.pf-bars.sec { gap: 14px; }
+.pf-bars.sec .pf-col { flex: 1 1 0; }
+.pf-bars.sec .pf-track { max-width: 64px; }
+.pf-bars.sec .pf-n { font-size: 13px; }
+
+/* grafik garis per section */
+.pf-gtarget { stroke: #c62828; stroke-width: 1; stroke-dasharray: 1.5 3; }
+.pf-sline { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.pf-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 4px; padding: 0; list-style: none; font-size: 14px; color: #262323; }
+.pf-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pf-legend .pf-legend-t { color: #686868; }
+
+.pf-detail-note { margin: 6px 2px 0; font-size: 13px; color: #686868; }

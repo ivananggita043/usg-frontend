@@ -8,11 +8,25 @@ export const MENU_ADMIN = [
   { key: "profile", label: "PROFILE", icon: "profile" },
 ];
 
+const PERFORMANCE = { key: "performance", label: "PERFORMANCE", icon: "performance" };
+const LINES = { key: "lines", label: "LINES", icon: "line" };
+
 export const MENU_ADMIN_SEWING = [
   ...MENU_ADMIN.slice(0, 4),
-  { key: "lines", label: "LINES", icon:"line" },
+  LINES,
   ...MENU_ADMIN.slice(4),
 ];
+
+// section yang punya data performa per line (Cutting dan Final tidak ada)
+const PERF_SECTIONS = ["sewing", "washing", "finishing", "packing"];
+
+// menu hamburger admin per section
+export const menuAdminFor = (section) => {
+  const base = section === "sewing" ? MENU_ADMIN_SEWING : MENU_ADMIN;
+  if (!PERF_SECTIONS.includes(section)) return base;
+  const at = base.findIndex((m) => m.key === "attendance");
+  return [...base.slice(0, at), PERFORMANCE, ...base.slice(at)];
+};
 
 export const MENU_SUPER = [
   { key: "home", label: "HOME", icon: "home" },
@@ -21,7 +35,8 @@ export const MENU_SUPER = [
   { key: "users", label: "USERS", icon: "users" },
   { key: "buyers", label: "BUYERS", icon: "buyer" },
   { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
-  { key: "lines", label: "LINES", icon: "line" },
+  PERFORMANCE,
+  LINES,
   { key: "reports", label: "REPORT", icon: "report" },
   { key: "profile", label: "PROFILE", icon: "profile" },
 ];
@@ -35,4 +50,3 @@ export const PAGE_TITLE = {
   finalnext: "Final Inspection (next step)",
   inlinenext: "In Line Inspection (next step)",
 };
-

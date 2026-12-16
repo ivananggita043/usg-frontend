@@ -34,6 +34,8 @@ import VisitorDemo from "./components/VisitorDemo.jsx";
 import Lines from "./components/Lines.jsx";
 import AttendanceHistory from "./components/AttendanceHistory.jsx";
 import AttendanceAdmin from "./components/AttendanceAdmin.jsx";
+import Performance from "./components/Performance.jsx";
+import PerformanceSuper from "./components/PerformanceSuper.jsx";
 import Buyers from "./components/Buyers.jsx";
 import {
   fetchInlineAccessories,
@@ -67,6 +69,7 @@ const PROTECTED = [
   "washingtype",
   "lines",
   "attendance",
+  "performance",
   "adminattendance",
   "inlineaccessories",
   "inlinedefects",
@@ -352,6 +355,7 @@ export default function App() {
     if (key === "reports") return setScreen("reports");
     if (key === "users") return setScreen("users");
     if (key === "buyers") return setScreen("buyers");
+    if (key === "performance") return setScreen("performance");
     if (key === "lines") return setScreen("lines");
     if (key === "attendance") return setScreen("adminattendance");
     if (
@@ -436,6 +440,14 @@ export default function App() {
           isSuper={isSuper}
           onBack={() => setScreen("dashboard")}
         />
+      );
+    }
+
+    if (current === "performance") {
+      return isSuper ? (
+        <PerformanceSuper onBack={() => setScreen("dashboard")} />
+      ) : (
+        <Performance onBack={() => setScreen("dashboard")} />
       );
     }
 

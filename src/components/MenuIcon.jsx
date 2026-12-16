@@ -68,6 +68,17 @@ export default function MenuIcon({ name, size = 24 }) {
         </svg>
       );
 
+    case "performance": // Performance (speedometer)
+      return (
+        <svg {...p}>
+          <path {...SOFT} d="M3.5 17a8.5 8.5 0 0 1 17 0z" />
+          <path d="M3.5 17a8.5 8.5 0 1 1 17 0" />
+          <path d="M12 17l4-5" />
+          <circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none" />
+          <path d="M6.2 11.2l1.2 1M12 7.5v1.5M17.8 11.2l-1.2 1" />
+        </svg>
+      );
+
     case "line": // Sewing lines
       return (
         <svg {...p}>

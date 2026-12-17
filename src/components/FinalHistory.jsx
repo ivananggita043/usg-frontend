@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRemembered } from "../hooks/useRemembered.js";
 import StatusBar from "./StatusBar.jsx";
 import Pager from "./Pager.jsx";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
@@ -13,19 +14,24 @@ const dateLabel = (iso) => {
 
 // onOpen(row) -> App mengambil detail lengkap lalu membuka halaman Detail
 export default function FinalHistory({ onBack, onOpen, initialTab = "pre" }) {
-  const [tab, setTab] = useState(initialTab);
-  const [page, setPage] = useState(1);
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [word, setWord] = useState("");
-  const [kw, setKw] = useState("");
+  // diingat supaya saat kembali dari halaman Detail, tab, halaman, tanggal, dan pencarian tetap
+  const [tab, setTab] = useRemembered("fh.tab", initialTab);
+  const [page, setPage] = useRemembered("fh.page", 1);
+  const [start, setStart] = useRemembered("fh.start", "");
+  const [end, setEnd] = useRemembered("fh.end", "");
+  const [word, setWord] = useRemembered("fh.word", "");
+  const [kw, setKw] = useRemembered("fh.kw", "");
   const [st, setSt] = useState({ rows: [], total: 0, loading: true, error: "" });
 
   // jeda singkat saat mengetik pencarian
   useEffect(() => {
-    const t = setTimeout(() => { setKw(word.trim()); setPage(1); }, 400);
+    const t = setTimeout(() => {
+      const next = word.trim();
+      // hanya kalau kata kunci benar-benar berubah; saat halaman dibuka lagi, halaman tetap diingat
+      if (next !== kw) { setKw(next); setPage(1); }
+    }, 400);
     return () => clearTimeout(t);
-  }, [word]);
+  }, [word]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const ctrl = new AbortController();

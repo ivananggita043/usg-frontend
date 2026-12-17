@@ -46,16 +46,23 @@ const periods = (section) => ({
   // yearly: belum ada di backend
 });
 
+// Final: backend hanya punya export per rentang tanggal (PRE & FINAL), jadi daily/weekly/monthly
+// semuanya dikirim sebagai startDate-endDate. p.start dan p.end dihitung di halaman Report.
+const finalRange = (p) => `/final/inspections/reports/export?startDate=${p.start}&endDate=${p.end}`;
+
 const EXCEL = {
   cutting: periods("cutting"),
   sewing: periods("sewing"),
   washing: periods("washing"),
   finishing: periods("finishing"),
   packing: periods("packing"),
-  // final: belum ada di backend
+  final: { daily: finalRange, weekly: finalRange, monthly: finalRange }, // yearly belum ada
 };
+
+// endpoint Final tidak memakai /admin/excel atau /super-admin/excel
+const NO_PREFIX = new Set(["final"]);
 
 export const canDownload = (section, period) => Boolean(EXCEL[section]?.[period]);
 
 export const downloadReport = (section, period, params, signal) =>
-  apiDownload(`${prefix()}${EXCEL[section][period](params)}`, { signal });
+  apiDownload(`${NO_PREFIX.has(section) ? "" : prefix()}${EXCEL[section][period](params)}`, { signal });

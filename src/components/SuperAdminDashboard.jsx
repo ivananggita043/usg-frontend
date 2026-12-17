@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useRemembered } from "../hooks/useRemembered.js";
 import { MENU_SUPER } from "../config/menus.js";
 import { superDay } from "../mock/dashboardData.js";
 import StatusBar from "./StatusBar";
@@ -58,14 +59,14 @@ export default function SuperAdminDashboard({
   onOpenBuyerStyle,
   onLogout,
 }) {
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useRemembered("sad.date", TODAY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("home");
   const dateRef = useRef(null);
   const mock = useMemo(() => superDay(date), [date]);
   const live = useSuperDay(date, mock);
   const { kpi, sections } = live.data ?? { kpi: null, sections: [] };
-  const [bsSec, setBsSec] = useState("sewing");
+  const [bsSec, setBsSec] = useRemembered("sad.bs", "sewing");
   const buyerStyle = useBuyerStyleDay(bsSec, date, true, live.refreshKey);
   const topDefects = live.data?.topDefects ?? [];
   const isToday = date === TODAY;

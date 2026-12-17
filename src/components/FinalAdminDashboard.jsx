@@ -4,6 +4,7 @@ import StatusBar from "./StatusBar.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
 import { useFinalAdmin } from "../api/finalAdmin.js";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
+import { useRemembered } from "../hooks/useRemembered.js";
 import "./DashboardUser.css";
 import "./FinalAdminDashboard.css";
 
@@ -23,7 +24,7 @@ const greeting = () => {
 };
 
 export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout, onOpen, onHistory }) {
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useRemembered("fad.date", TODAY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("home");
   const dateRef = useRef(null);
@@ -196,9 +197,9 @@ function Stat({ value, label, tone }) {
 const SIZE = 6;
 
 function FinalList({ range, ready, onOpen, onViewAll }) {
-  const [tab, setTab] = useState("pre");
-  const [word, setWord] = useState("");
-  const [kw, setKw] = useState("");
+  const [tab, setTab] = useRemembered("fad.tab", "pre");
+  const [word, setWord] = useRemembered("fad.word", "");
+  const [kw, setKw] = useRemembered("fad.kw", "");
   const [st, setSt] = useState({ rows: [], total: 0, loading: true, error: "" });
   const [start, end] = range;
 

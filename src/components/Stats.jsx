@@ -488,8 +488,8 @@ function TodayCompare({ series, prevSeries, totals, prevTotals }) {
 
 /* ---------- halaman ---------- */
 export default function Stats({ isSuper, section = "sewing", onBack }) {
-  const [days, setDays] = useState(30);
-  const [scope, setScope] = useState(isSuper ? "all" : section);
+  const [days, setDays] = useState(7);
+  const [scope, setScope] = useState(isSuper ? "sewing" : section);
   const [table, setTable] = useState(false);
   
 
@@ -726,7 +726,7 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
 
           {isSuper && (
             <div className="st-chips" role="tablist" aria-label="Section">
-              {["all", ...ALL].map((k) => (
+              {ALL.map((k) => (
                 <button
                   key={k}
                   type="button"

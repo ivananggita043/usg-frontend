@@ -80,6 +80,11 @@ const SECTION_OPTIONS = [
   ...Object.entries(SECTIONS).map(([key, s]) => ({ key, label: s.label })),
 ];
 
+// export Final dari backend = satu sheet daftar inspeksi PRE & FINAL pada rentang tanggal
+const FINAL_SHEETS = [
+  { name: "Final Inspection", desc: "PRE & FINAL inspections in the period: buyer, style, PO, color, quantities and result. IN LINE is not included" },
+];
+
 const SHEETS = [
   { name: "Summary", desc: "Total inspections, defects, pass rate" },
   { name: "Per Line", desc: "Performance per line" },
@@ -117,9 +122,12 @@ export default function Report({ user, isSuper, onBack }) {
     ? user.process
     : SECTION_OPTIONS.find((s) => s.key === sectionKey)?.label;
 
-  const sheets = SHEETS.filter(
-    (s) => !s.only || activeSection === "all" || s.only.includes(activeSection),
-  );
+  const sheets =
+    activeSection === "final"
+      ? FINAL_SHEETS
+      : SHEETS.filter(
+          (s) => !s.only || activeSection === "all" || s.only.includes(activeSection),
+        );
   const groupings = groupingsFor(activeSection, period);
   // kalau pilihan yang aktif tidak ada untuk section/periode ini, pakai DATEWISE
   const activeGrouping = groupings.some((g) => g.key === grouping)
@@ -132,18 +140,22 @@ export default function Report({ user, isSuper, onBack }) {
   // label periode dan bagian nama file
   let periodLabel = "";
   let filePart = "";
+  let range = [date, date]; // rentang tanggal (dipakai Final)
   if (period === "daily") {
     const d = fromISO(date);
     periodLabel = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     filePart = date;
+    range = [date, date];
   } else if (period === "weekly") {
     const [s, e] = weekRange(week);
     periodLabel = `${fmt(s)} – ${fmt(e)}`;
     filePart = `${toISO(s)}_${toISO(e)}`;
+    range = [toISO(s), toISO(e)];
   } else if (period === "monthly") {
     const [y, m] = month.split("-").map(Number);
     periodLabel = `${MONTHS[m - 1]} ${y}`;
     filePart = month;
+    range = [`${month}-01`, toISO(new Date(y, m, 0))];
   } else {
     periodLabel = `Tahun ${year}`;
     filePart = year;
@@ -161,7 +173,7 @@ export default function Report({ user, isSuper, onBack }) {
       setNotice(
         period === "yearly"
           ? "Yearly report is not available in the backend yet."
-          : activeSection === "all" || activeSection === "final"
+          : activeSection === "all"
             ? "Please select a single section. Report for this one is not available yet."
             : "This report is not available yet.",
       );
@@ -177,6 +189,8 @@ export default function Report({ user, isSuper, onBack }) {
         date,
         week,
         month,
+        start: range[0],
+        end: range[1],
         grouping: activeGrouping,
         buyer,
         style,

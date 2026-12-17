@@ -271,6 +271,7 @@ export default function App() {
   };
 
   const handleLogout = useCallback((message = "") => {
+    forgetRemembered("");
     clearSession();
     setSession(null);
     setJob(null);
@@ -366,6 +367,7 @@ export default function App() {
       key === "history" &&
       (LIVE_HISTORY.includes(section) || section === "final")
     ) {
+      forgetRemembered("fh.");
       setHistoryFocus(null);
       setHistSec(null);
       return setScreen("history");

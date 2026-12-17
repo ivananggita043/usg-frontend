@@ -7,7 +7,7 @@ export default defineConfig({
     proxy: {
       // /api/auth/login di frontend diteruskan ke http://localhost:8080/auth/login
       "/api": {
-        target: "http://localhost:8080",
+        target: "https://usg-dress2-qc.duckdns.org",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
       },

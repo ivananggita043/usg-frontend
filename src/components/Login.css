@@ -1,102 +1,402 @@
 .login {
   position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: center;
+  align-items: center;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 56px 20px 32px;
-  background: #fff;
+  padding: 40px 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 10% 10%,
+      rgba(55, 72, 161, 0.16),
+      transparent 35%),
+    radial-gradient(circle at 90% 85%,
+      rgba(255, 145, 77, 0.18),
+      transparent 35%),
+    linear-gradient(135deg,
+      #f1f3fa 0%,
+      #f8f9fc 50%,
+      #eef1f8 100%);
+  background-size: 160% 160%, 160% 160%, 100% 100%;
+  animation: bgShift 12s ease-in-out infinite;
 }
+
+/* =========================================
+   BACKGROUND DECORATIONS (2 bulatan utama)
+========================================= */
+
+.login::before,
+.login::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.login::before {
+  width: 340px;
+  height: 340px;
+  top: -150px;
+  left: -100px;
+  background: rgba(55, 72, 161, 0.16);
+  animation: floatOne 16s ease-in-out infinite;
+}
+
+.login::after {
+  width: 420px;
+  height: 420px;
+  right: -180px;
+  bottom: -200px;
+  background: rgba(255, 145, 77, 0.18);
+  animation: floatTwo 20s ease-in-out infinite;
+}
+
+/* =========================================
+   BULATAN TAMBAHAN (opsional)
+   Butuh HTML: <span class="blob blob-1"></span>
+   <span class="blob blob-2"></span>
+   <span class="blob blob-3"></span>
+   taruh di dalam <div class="login"> sebelum .login-inner
+========================================= */
+
+.blob {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.blob-1 {
+  width: 160px;
+  height: 160px;
+  top: 12%;
+  right: 14%;
+  background: rgba(55, 72, 161, 0.14);
+  animation: drift1 12s ease-in-out infinite;
+}
+
+.blob-2 {
+  width: 120px;
+  height: 120px;
+  bottom: 14%;
+  left: 10%;
+  background: rgba(255, 145, 77, 0.2);
+  animation: drift2 14s ease-in-out infinite;
+}
+
+.blob-3 {
+  width: 70px;
+  height: 70px;
+  top: 55%;
+  left: 46%;
+  background: rgba(82, 102, 194, 0.18);
+  animation: drift3 10s ease-in-out infinite;
+}
+
+/* =========================================
+   KEYFRAMES BACKGROUND
+========================================= */
+
+@keyframes bgShift {
+
+  0%,
+  100% {
+    background-position: 0% 0%, 100% 100%, 0 0;
+  }
+
+  50% {
+    background-position: 40% 30%, 60% 70%, 0 0;
+  }
+}
+
+@keyframes floatOne {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(110px, 120px) scale(1.1);
+  }
+}
+
+@keyframes floatTwo {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-120px, -110px) scale(1.08);
+  }
+}
+
+@keyframes drift1 {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(-50px, 60px);
+  }
+}
+
+@keyframes drift2 {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(60px, -50px);
+  }
+}
+
+@keyframes drift3 {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(40px, -45px);
+  }
+}
+
+/* =========================================
+   MAIN LOGIN CARD
+========================================= */
 
 .login-inner {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 380px;
+  max-width: 420px;
+  padding: 38px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 20px 60px rgba(35, 47, 100, 0.09),
+    0 4px 12px rgba(35, 47, 100, 0.04);
+  backdrop-filter: blur(14px);
+  animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Logo + brand name */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================
+   BRAND & LOGO
+========================================= */
+
 .login-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
+
 .login-logo {
   display: block;
   width: auto;
-  height: 110px;
+  height: 100px;
   max-width: 100%;
   object-fit: contain;
+  animation: logoFloat 4s ease-in-out infinite;
 }
 
-/* Heading */
-.login-head { margin-top: 28px; text-align: center; }
+@keyframes logoFloat {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* =========================================
+   LOGIN HEADING
+========================================= */
+
+.login-head {
+  margin-top: 22px;
+  text-align: center;
+  animation: fadeUp 0.6s 0.15s ease-out both;
+}
+
 .login-title {
   margin: 0;
-  font-weight: 700;
+  font-weight: 750;
   font-size: 28px;
   line-height: 1.3;
-  color: #000;
-}
-.login-title .welcome { color: var(--indigo); }
-.login-title .back { color: var(--orange); }
-.login-subtitle {
-  margin: 4px 0 0;
-  font-size: 16px;
-  line-height: 1.4;
-  color: rgba(0, 0, 0, 0.6);
+  color: #202744;
 }
 
-/* Form */
-.login-form { margin-top: 28px; }
+.login-title .welcome {
+  color: var(--indigo);
+}
+
+.login-title .back {
+  color: var(--orange);
+}
+
+.login-subtitle {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #777f94;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   LOGIN FORM
+========================================= */
+
+.login-form {
+  margin-top: 28px;
+}
 
 .field {
   display: block;
   margin-bottom: 18px;
+  animation: fadeUp 0.6s ease-out both;
 }
+
+.login-form .field:nth-of-type(1) {
+  animation-delay: 0.25s;
+}
+
+.login-form .field:nth-of-type(2) {
+  animation-delay: 0.35s;
+}
+
 .field-label {
   display: block;
-  margin-bottom: 6px;
-  font-size: 15px;
-  font-weight: 500;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.4;
-  color: rgba(0, 0, 0, 0.7);
+  color: #424b65;
 }
+
 .field input {
   width: 100%;
-  height: 56px;
+  height: 54px;
   padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid #e0e4ee;
+  border-radius: 12px;
+  background: #f9faff;
   font: inherit;
-  font-size: 16px;
-  color: #000;
+  font-size: 15px;
+  color: #202744;
+  transition: all 0.25s ease;
 }
-.field input::placeholder { color: rgba(0, 0, 0, 0.4); }
+
+.field input::placeholder {
+  color: #a4aabd;
+}
+
+.field input:hover {
+  border-color: #c5cce2;
+}
+
 .field input:focus {
   outline: none;
   border-color: var(--indigo);
-  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.18);
+  background: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px rgba(55, 72, 161, 0.10);
 }
 
-/* Password + show/hide */
-.pw-wrap { position: relative; display: block; }
-.pw-wrap input { padding-right: 76px; }
+/* =========================================
+   PASSWORD VISIBILITY TOGGLE
+========================================= */
+
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+
+.pw-wrap input {
+  padding-right: 58px;
+}
+
 .pw-toggle {
   position: absolute;
   top: 0;
   right: 0;
-  width: 72px;
-  height: 56px;
+  width: 52px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
-  background: none;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--indigo);
+  border-radius: 12px;
+  background: transparent;
+  color: #8991a7;
   cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
-.pw-toggle:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; border-radius: 14px; }
+
+.pw-toggle:hover {
+  color: var(--indigo);
+  transform: scale(1.12);
+}
+
+.pw-toggle:active {
+  transform: scale(0.9);
+}
+
+.pw-toggle:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -3px;
+}
+
+.pw-toggle svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+/* =========================================
+   FORGOT PASSWORD
+========================================= */
 
 .forgot {
   display: block;
@@ -106,39 +406,132 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 15px;
-  color: #0070a8;
+  font-size: 14px;
+  color: #4260b5;
   cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
-.forgot:hover { text-decoration: underline; }
-.forgot:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.forgot:hover {
+  text-decoration: underline;
+  transform: translateX(-3px);
+}
+
+.forgot:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   SIGN IN BUTTON
+========================================= */
 
 .signin {
+  position: relative;
+  overflow: hidden;
   display: block;
   width: 100%;
-  height: 58px;
+  height: 54px;
   margin-top: 12px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--indigo);
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg,
+      var(--indigo),
+      #5266c2,
+      var(--indigo));
+  background-size: 200% 200%;
   font: inherit;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 650;
   color: #fff;
   cursor: pointer;
-  transition: filter 0.15s ease;
+  box-shadow: 0 6px 16px rgba(55, 72, 161, 0.20);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  animation:
+    fadeUp 0.6s 0.45s ease-out both,
+    btnGradient 5s ease-in-out 1s infinite;
 }
-.signin:hover { filter: brightness(1.08); }
-.signin:active { filter: brightness(0.95); }
-.signin:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-.signin:disabled { opacity: 0.7; cursor: wait; filter: none; }
+
+/* kilau cahaya yang lewat di atas tombol */
+.signin::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(105deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  animation: shine 4s ease-in-out 1.5s infinite;
+}
+
+.signin:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(55, 72, 161, 0.30);
+  filter: brightness(1.05);
+}
+
+.signin:active {
+  transform: translateY(0) scale(0.98);
+  filter: brightness(0.95);
+}
+
+.signin:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.signin:disabled {
+  opacity: 0.7;
+  cursor: wait;
+  filter: none;
+  transform: none;
+}
+
+.signin:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes btnGradient {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes shine {
+
+  0%,
+  60% {
+    left: -80%;
+  }
+
+  100% {
+    left: 150%;
+  }
+}
+
+/* =========================================
+   CONTACT
+========================================= */
 
 .contact {
-  margin: 18px 0 0;
+  margin: 20px 0 0;
   text-align: center;
-  font-size: 15px;
-  line-height: 1.5;
-  color: #5f5f5f;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #858b9b;
+  animation: fadeUp 0.6s 0.55s ease-out both;
 }
 
 .contact-link {
@@ -147,53 +540,116 @@
   border: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
-  color: #0070a8;
+  font-weight: 650;
+  color: #4260b5;
   cursor: pointer;
 }
-.contact-link:hover { text-decoration: underline; }
-.contact-link:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.contact-link:hover {
+  text-decoration: underline;
+}
+
+.contact-link:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   VISITOR BUTTON
+========================================= */
 
 .visitor-btn {
   display: block;
   width: 100%;
   min-height: 50px;
-  margin-top: 10px;
-  border: 1px solid var(--indigo);
-  border-radius: 14px;
+  margin-top: 12px;
+  border: 1px solid #dce1f0;
+  border-radius: 12px;
   background: #fff;
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--indigo);
   cursor: pointer;
+  transition: all 0.25s ease;
+  animation: fadeUp 0.6s 0.5s ease-out both;
 }
-.visitor-btn:hover { background: rgba(55, 72, 161, 0.06); }
-.visitor-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 
-/* Messages */
+.visitor-btn:hover {
+  background: #f3f5ff;
+  border-color: var(--indigo);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(55, 72, 161, 0.12);
+}
+
+.visitor-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.visitor-btn:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   ERROR & NOTICE MESSAGES
+========================================= */
+
 .login-error,
 .login-notice {
   margin: 14px 0 0;
   padding: 12px 14px;
   border-radius: 12px;
-  font-size: 15px;
-  line-height: 1.4;
-}
-.login-error { background: #fdecea; border: 1px solid #f5c2bd; color: #b42318; }
-.login-notice { background: #eef1fb; border: 1px solid #d6dcf3; color: var(--indigo); }
-
-/* Desktop: centered vertically */
-@media (min-width: 768px) {
-  .login { align-items: center; padding-top: 32px; }
-  .login-inner { max-width: 400px; }
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-/* Short screens */
-@media (max-height: 700px) and (max-width: 767px) {
-  .login { padding-top: 48px; }
+.login-error {
+  background: #fdecea;
+  border: 1px solid #f5c2bd;
+  color: #b42318;
+  animation: shake 0.5s ease-in-out;
 }
 
-/* pop-up */
+.login-notice {
+  background: #eef1fb;
+  border: 1px solid #d6dcf3;
+  color: var(--indigo);
+  animation: fadeUp 0.4s ease-out;
+}
+
+@keyframes shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15% {
+    transform: translateX(-8px);
+  }
+
+  30% {
+    transform: translateX(7px);
+  }
+
+  45% {
+    transform: translateX(-5px);
+  }
+
+  60% {
+    transform: translateX(4px);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+/* =========================================
+   POPUP / MODAL
+========================================= */
+
 .lg-overlay {
   position: fixed;
   inset: 0;
@@ -203,28 +659,215 @@
   justify-content: center;
   padding: 20px;
   background: rgba(20, 22, 40, 0.55);
+  backdrop-filter: blur(4px);
+  animation: overlayIn 0.25s ease-out;
 }
+
 .lg-modal {
   width: 100%;
   max-width: 400px;
-  padding: 26px 22px 22px;
-  border-radius: 18px;
+  padding: 28px 24px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
   background: #fff;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
   text-align: center;
+  animation: modalAppear 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.lg-modal-title { margin: 0 0 10px; font-size: 22px; font-weight: 600; color: var(--indigo); }
-.lg-modal-text { margin: 0 0 22px; font-size: 17px; line-height: 1.5; color: #262323; }
+
+.lg-modal-title {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 650;
+  color: var(--indigo);
+}
+
+.lg-modal-text {
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #424b65;
+}
+
 .lg-modal-btn {
   width: 100%;
-  min-height: 56px;
+  min-height: 54px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--indigo);
   color: #fff;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
-.lg-modal-btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+.lg-modal-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+}
+
+.lg-modal-btn:active {
+  transform: scale(0.98);
+}
+
+.lg-modal-btn:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   MODAL ANIMATION
+========================================= */
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 767px) {
+  .login {
+    padding: 28px 18px;
+  }
+
+  .login-inner {
+    max-width: 400px;
+    padding: 32px 26px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 480px) {
+  .login {
+    padding: 20px 16px;
+  }
+
+  .login-inner {
+    padding: 28px 22px;
+    border-radius: 22px;
+  }
+
+  .login-logo {
+    height: 85px;
+  }
+
+  .login-head {
+    margin-top: 18px;
+  }
+
+  .login-title {
+    font-size: 25px;
+  }
+
+  .login-subtitle {
+    font-size: 13px;
+  }
+
+  .login-form {
+    margin-top: 24px;
+  }
+
+  .field input {
+    height: 52px;
+  }
+
+  .pw-toggle {
+    height: 52px;
+  }
+
+  .signin {
+    height: 52px;
+  }
+
+  .login::before {
+    width: 240px;
+    height: 240px;
+  }
+
+  .login::after {
+    width: 280px;
+    height: 280px;
+  }
+
+  /* gerakan bulatan dikecilkan supaya pas di layar HP */
+  .blob-1 {
+    width: 110px;
+    height: 110px;
+  }
+
+  .blob-2 {
+    width: 90px;
+    height: 90px;
+  }
+}
+
+/* =========================================
+   SHORT SCREENS
+========================================= */
+
+@media (max-height: 700px) {
+  .login {
+    align-items: flex-start;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .login-inner {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .login-logo {
+    height: 75px;
+  }
+
+  .login-head {
+    margin-top: 14px;
+  }
+
+  .login-form {
+    margin-top: 20px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}

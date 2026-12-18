@@ -8,8 +8,8 @@ export default function Login({ notice = "", onLogin, onVisitor }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [help, setHelp] = useState(null); // null | "forgot" | "contact"
   const [showPw, setShowPw] = useState(false);
+  const [help, setHelp] = useState(null);
 
   useEffect(() => {
     if (!help) return;
@@ -35,7 +35,7 @@ export default function Login({ notice = "", onLogin, onVisitor }) {
     }
   };
 
-    return (
+  return (
     <main className="login">
       <StatusBar />
 
@@ -84,14 +84,31 @@ export default function Login({ notice = "", onLogin, onVisitor }) {
                 disabled={loading}
                 required
               />
+
               <button
                 type="button"
                 className="pw-toggle"
+                aria-label={showPw ? "Hide password" : "Show password"}
                 aria-pressed={showPw}
                 onClick={() => setShowPw((v) => !v)}
               >
-                {showPw ? "Hide" : "Show"}
+                {showPw ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A11 11 0 0 1 12 5c5 0 9 7 9 7a15 15 0 0 1-3.1 3.8" />
+                    <path d="M6.6 6.6C4.3 8.1 3 12 3 12s4 7 9 7a9 9 0 0 0 3.1-.6" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
               </button>
+
             </span>
           </label>
 

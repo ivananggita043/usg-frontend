@@ -291,6 +291,12 @@
   margin-top: 28px;
 }
 
+.required-star {
+  color: #e53935;
+  margin-left: 2px;
+  font-weight: 700;
+}
+
 .field {
   display: block;
   margin-bottom: 18px;

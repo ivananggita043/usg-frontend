@@ -1,522 +1,473 @@
-import { useMemo, useState } from "react";
-import { userDay, buyerOfStyle } from "../mock/dashboardData.js";
+
+import { useEffect, useState } from "react";
+import { apiFetch } from "../api/client.js";
 import "./History.css";
 import Pager from "./Pager.jsx";
 
-const SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sept",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const pad = (n) => String(n).padStart(2, "0");
-const toISO = (d) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/* =====================================================
+   SECTION CONFIGURATION
+===================================================== */
 
-const DAYS = 14;
+const SECTIONS = [
+  { value: "SEWING", label: "Sewing" },
+  { value: "FINISHING", label: "Finishing" },
+  { value: "WASHING", label: "Washing" },
+  { value: "PACKING", label: "Packing" },
+];
 
-/* ---------- field form per section (mengikuti DTO backend) ---------- */
-const PROCESS = [
-  "MARKER",
-  "FABRIC",
-  "SPREADING",
-  "CUTTING",
-  "FUSE",
-  "BUNDLE_AND_NUMBERING",
-];
-const PANELS = [
-  "FRONT",
-  "BACK",
-  "SLEEVE",
-  "BKYK",
-  "COLLAR",
-  "CUFF",
-  "PCT",
-  "PLT",
-  "TAB",
-];
-// TODO: ganti dengan daftar defect type dari API (defectTypeId)
-const DEFECT_TYPES = {
-  sewing: [
-    "Skip stitch",
-    "Open seam",
-    "Broken stitch",
-    "Puckering",
-    "Uneven hem",
-  ],
-  washing: ["Stain", "Color shading", "Uneven wash", "Hole"],
-  finishing: ["Loose thread", "Stain", "Missing label", "Wrong measurement"],
-  packing: ["Wrong carton label", "Missing polybag", "Wrong qty"],
+const PAGE_SIZE_BACKEND = 100;
+
+/* =====================================================
+   HELPERS
+===================================================== */
+
+const formatDate = (value) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
-const BASIC = [
-  { k: "buyer", label: "Buyer", type: "text", required: true },
-  { k: "style", label: "Style", type: "text", required: true },
-  { k: "color", label: "Color", type: "text", required: true },
-];
+const getTimestamp = (item) => {
+  const value = item.createdAt || item.updatedAt;
 
-function fieldsFor(section) {
-  if (section === "cutting") {
-    return [
-      {
-        k: "process",
-        label: "Process check",
-        type: "select",
-        options: PROCESS,
-        required: true,
-      },
-      ...BASIC,
-      { k: "lot", label: "Lot", type: "text", required: true },
-      { k: "operator", label: "Operator name", type: "text", required: true },
-      {
-        k: "qty",
-        label: "Inspected qty (pcs)",
-        type: "number",
-        min: 1,
-        required: true,
-      },
-      {
-        k: "panel",
-        label: "Panel defect",
-        type: "select",
-        options: PANELS,
-        required: true,
-      },
-      {
-        k: "defectQty",
-        label: "Defect qty (pcs)",
-        type: "number",
-        min: 1,
-        required: true,
-      },
-      { k: "comment", label: "Comment", type: "textarea" },
-    ];
-  }
-  return [
-    ...BASIC,
-    {
-      k: "qty",
-      label: "Inspected qty (pcs)",
-      type: "number",
-      min: 1,
-      required: true,
-    },
-    {
-      k: "defectType",
-      label: "Defect type",
-      type: "select",
-      options: DEFECT_TYPES[section] ?? [],
-      optional: true,
-    },
-    { k: "defectQty", label: "Defect qty (pcs)", type: "number", min: 0 },
-    { k: "transfer", label: "Transfer (pcs)", type: "number", min: 0 },
-    { k: "comment", label: "Notes", type: "textarea" },
-  ];
-}
+  if (!value) return 0;
 
-// Dipakai saat sudah terhubung ke backend: bentuk body PUT sesuai DTO.
-// cutting -> PUT /cutting-inspections/{id}, lainnya -> PUT /inspections/{id}
-export function toPayload(section, v, lineId, defectTypeIdOf = (x) => x) {
-  if (section === "cutting") {
-    return {
-      processCheck: v.process,
-      lineId,
-      comment: v.comment || null,
-      items: [
-        {
-          buyerName: v.buyer,
-          styleCode: v.style,
-          colorName: v.color,
-          defectTypeId: defectTypeIdOf(v.panel),
-          lot: v.lot,
-          operatorName: v.operator,
-          quantityInspect: Number(v.qty),
-          defects: [{ panel: v.panel, quantity: Number(v.defectQty) }],
-        },
-      ],
-    };
-  }
-  return {
-    buyerName: v.buyer,
-    styleCode: v.style,
-    colorName: v.color,
-    lineId,
-    inspectedQuantity: Number(v.qty),
-    transferQuantity: Number(v.transfer || 0),
-    comment: v.comment || null,
-    defects:
-      Number(v.defectQty) > 0
-        ? [
-            {
-              defectTypeId: defectTypeIdOf(v.defectType),
-              quantity: Number(v.defectQty),
-            },
-          ]
-        : [],
-  };
-}
+  const timestamp = new Date(value).getTime();
 
-/* ---------- data contoh ---------- */
-const COLORS = ["Navy", "Black", "White", "Olive", "Grey"];
-const OPERATORS = ["Dewi", "Rina", "Agus", "Sari", "Budi"];
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+};
 
-function buildHistory(section) {
-  const out = [];
-  for (let i = 0; i < DAYS; i++) {
-    const d = new Date(Date.now() - i * 864e5);
-    const { checks } = userDay(section, toISO(d));
-    checks.forEach((c, j) => {
-      const s = i * 7 + j;
-      const defectQty =
-        String(c.status).toLowerCase() === "pass" ? 0 : 1 + (s % 3);
-      const types =
-        section === "cutting" ? PANELS : (DEFECT_TYPES[section] ?? []);
-      out.push({
-        ...c,
-        key: `${toISO(d)}-${j}-${c.id}`,
-        label: `${d.getDate()} ${SHORT[d.getMonth()]}`,
-        edited: s % 9 === 0,
-        buyer: buyerOfStyle(c.style),
-        color: COLORS[s % COLORS.length],
-        lot: `LOT-${100 + (s % 40)}`,
-        operator: OPERATORS[s % OPERATORS.length],
-        process: PROCESS[s % PROCESS.length],
-        panel: PANELS[s % PANELS.length],
-        defectType: types[s % Math.max(1, types.length)] ?? "",
-        defectQty,
-        transfer: Math.max(0, c.qty - defectQty),
-        comment: "",
-      });
-    });
-  }
-  return out;
-}
+/* =====================================================
+   FETCH HISTORY BY SECTION
+===================================================== */
 
-/* ---------- lembar edit ---------- */
-function EditSheet({ section, item, onClose, onSave }) {
-  const fields = useMemo(() => fieldsFor(section), [section]);
-  const [v, setV] = useState(() =>
-    Object.fromEntries(fields.map((f) => [f.k, String(item[f.k] ?? "")])),
-  );
-  const [err, setErr] = useState("");
+const fetchSectionHistory = async (section, filters, signal) => {
+  const records = [];
 
-  const set = (k, val) => {
-    setV((o) => ({ ...o, [k]: val }));
-    setErr("");
-  };
+  let currentPage = 0;
+  let totalPages = 1;
 
-  const save = () => {
-    for (const f of fields) {
-      const val = String(v[f.k] ?? "").trim();
-      if (f.required && !val) return setErr(`${f.label} is required.`);
-      if (f.type === "number" && val !== "") {
-        const n = Number(val);
-        if (!Number.isInteger(n) || n < (f.min ?? 0))
-          return setErr(
-            `${f.label} must be a whole number, minimum ${f.min ?? 0}.`,
-          );
-      }
+  do {
+    if (signal.aborted) {
+      throw new DOMException("Request aborted", "AbortError");
     }
-    const qty = Number(v.qty);
-    const defectQty = Number(v.defectQty || 0);
-    if (defectQty > qty)
-      return setErr(
-        "Defect quantity cannot be greater than inspected quantity.",
-      );
-    if (section !== "cutting" && Number(v.transfer || 0) > qty)
-      return setErr(
-        "Transfer quantity cannot be greater than inspected quantity.",
-      );
-    if (section !== "cutting" && defectQty > 0 && !v.defectType)
-      return setErr("Please select a defect type.");
 
-    const patch = Object.fromEntries(
-      fields.map((f) => [
-        f.k,
-        f.type === "number" ? Number(v[f.k] || 0) : String(v[f.k] ?? "").trim(),
-      ]),
+    const params = new URLSearchParams();
+
+    // Backend requires a valid section.
+    params.set("section", section);
+    params.set("page", String(currentPage));
+    params.set("size", String(PAGE_SIZE_BACKEND));
+    params.set("sortDirection", "DESC");
+
+    if (filters.buyer !== "all") {
+      params.set("buyer", filters.buyer);
+    }
+
+    if (filters.query.trim()) {
+      params.set("style", filters.query.trim());
+    }
+
+    const result = await apiFetch(
+      `/super-admin/inspections/paginated?${params.toString()}`,
+      { signal }
     );
-    patch.status = defectQty > 0 ? "Defect" : "Pass";
-    onSave(patch);
-  };
 
-  return (
-    <div className="hs-overlay" onClick={onClose}>
-      <div
-        className="hs-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Edit check"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="hs-sheet-title">Edit {item.id}</h2>
-        <p className="hs-sheet-sub">
-          {section.toUpperCase()} - {item.label} - {item.time}
-        </p>
+    if (Array.isArray(result?.content)) {
+      records.push(...result.content);
+    }
 
-        {fields.map((f) => (
-          <label key={f.k} className="hs-field">
-            <span>
-              {f.label}
-              {f.required ? " *" : ""}
-            </span>
-            {f.type === "select" ? (
-              <select value={v[f.k]} onChange={(e) => set(f.k, e.target.value)}>
-                {f.optional && <option value="">- pilih -</option>}
-                {f.options.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
-            ) : f.type === "textarea" ? (
-              <textarea
-                rows={3}
-                value={v[f.k]}
-                onChange={(e) => set(f.k, e.target.value)}
-              />
-            ) : (
-              <input
-                type={f.type}
-                inputMode={f.type === "number" ? "numeric" : undefined}
-                min={f.min}
-                value={v[f.k]}
-                onChange={(e) => set(f.k, e.target.value)}
-              />
-            )}
-          </label>
-        ))}
+    totalPages = Math.max(
+      1,
+      Number(result?.totalPages ?? 1)
+    );
 
-        {err && (
-          <p className="hs-err" role="alert">
-            {err}
-          </p>
-        )}
+    currentPage++;
+  } while (currentPage < totalPages);
 
-        <div className="hs-actions">
-          <button type="button" className="hs-btn ghost" onClick={onClose}>
-            Batal
-          </button>
-          <button type="button" className="hs-btn" onClick={save}>
-            Simpan
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+  return records;
+};
 
-export default function History({ user, section = "sewing", onBack }) {
+/* =====================================================
+   MAIN HISTORY COMPONENT
+===================================================== */
+
+export default function History({ user, onMenu }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("recent");
   const [buyer, setBuyer] = useState("all");
+
+  // Section selector.
+  const [selectedSection, setSelectedSection] = useState("all");
+
+  // Frontend pagination.
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
-  const [edits, setEdits] = useState({});
-  const [editing, setEditing] = useState(null);
-  const [toast, setToast] = useState("");
 
-  const base = useMemo(() => buildHistory(section), [section]);
-  const all = useMemo(
-    () =>
-      base.map((c) =>
-        edits[c.key] ? { ...c, ...edits[c.key], edited: true } : c,
-      ),
-    [base, edits],
-  );
-  const buyers = useMemo(
-    () => [...new Set(all.map((c) => c.buyer))].sort(),
-    [all],
-  );
+  // Data.
+  const [allData, setAllData] = useState([]);
+  const [buyers, setBuyers] = useState([]);
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let list = all.filter(
-      (c) =>
-        (buyer === "all" || c.buyer === buyer) &&
-        (!q ||
-          `${c.id} ${c.buyer} ${c.style} ${c.color} ${c.label} ${c.time} ${c.status} ${c.edited ? "edited" : ""}`
-            .toLowerCase()
-            .includes(q)),
-    );
-    if (sort === "oldest") list = [...list].reverse();
-    return list;
-  }, [all, query, buyer, sort]);
+  // Request state.
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const saveEdit = (patch) => {
-    // TODO: await apiFetch(PUT, toPayload(section, patch, lineId)) lalu update state jika sukses
-    setEdits((m) => ({ ...m, [editing.key]: patch }));
-    setEditing(null);
-    setToast("Changes saved.");
-    setTimeout(() => setToast(""), 2200);
+  /* =====================================================
+     FETCH DATA
+  ===================================================== */
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadHistory = async () => {
+      setLoading(true);
+      setError("");
+      setAllData([]);
+      setBuyers([]);
+
+      try {
+        // All Sections means four separate valid backend requests.
+        const sectionsToFetch =
+          selectedSection === "all"
+            ? SECTIONS.map((item) => item.value)
+            : [selectedSection];
+
+        const results = await Promise.all(
+          sectionsToFetch.map((section) =>
+            fetchSectionHistory(
+              section,
+              { buyer, query },
+              controller.signal
+            )
+          )
+        );
+
+        if (controller.signal.aborted) return;
+
+        // Combine section results.
+        const mergedRecords = results.flat();
+
+        // Remove duplicate records.
+        const uniqueRecords = Array.from(
+          new Map(
+            mergedRecords.map((item) => [item.id, item])
+          ).values()
+        );
+
+        // Sort by inspection date.
+        uniqueRecords.sort((a, b) => {
+          const difference =
+            getTimestamp(b) - getTimestamp(a);
+
+          return sort === "oldest"
+            ? -difference
+            : difference;
+        });
+
+        setAllData(uniqueRecords);
+
+        // Generate buyer filter options.
+        const buyerNames = [
+          ...new Set(
+            uniqueRecords
+              .map((item) => item.buyer)
+              .filter(Boolean)
+          ),
+        ].sort((a, b) => a.localeCompare(b));
+
+        setBuyers(buyerNames);
+      } catch (err) {
+        if (
+          err?.name === "AbortError" ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
+
+        setAllData([]);
+        setBuyers([]);
+
+        setError(
+          err?.message ||
+          "Failed to load inspection history."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadHistory();
+
+    return () => controller.abort();
+  }, [selectedSection, query, buyer, sort]);
+
+  /* =====================================================
+     FILTER HANDLERS
+  ===================================================== */
+
+  const handleSearch = (value) => {
+    setQuery(value);
+    setPage(1);
   };
 
-  const title = user?.area ?? `${section.toUpperCase()}`;
+  const handleSection = (value) => {
+    setSelectedSection(value);
+    setBuyer("all");
+    setPage(1);
+  };
+
+  const handleBuyer = (value) => {
+    setBuyer(value);
+    setPage(1);
+  };
+
+  const handleSort = (value) => {
+    setSort(value);
+    setPage(1);
+  };
+
+  const handleSize = (value) => {
+    setSize(value);
+    setPage(1);
+  };
+
+  /* =====================================================
+     FRONTEND PAGINATION
+  ===================================================== */
+
+  const total = allData.length;
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(total / size)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const startIndex = (currentPage - 1) * size;
+
+  const data = allData.slice(
+    startIndex,
+    startIndex + size
+  );
+
+  /* =====================================================
+     DISPLAY TITLE
+  ===================================================== */
+
+  const sectionTitle =
+    selectedSection === "all"
+      ? "ALL SECTIONS"
+      : selectedSection;
+
+  const title = sectionTitle;
+
+  /* =====================================================
+     RENDER
+  ===================================================== */
 
   return (
-    <main className="hs">
-      <header className="hs-head">
-        <button
-          type="button"
-          className="hs-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <h1 className="hs-title">{title}</h1>
-      </header>
+    <main className="dash">
+      <div className="dash-inner">
+        <div className="hs">
 
-      <div className="hs-tools">
-        <label className="hs-search">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            placeholder="Search by buyer, style, or color..."
-            aria-label="Search history"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
+          {/* HEADER */}
+          <header className="hs-head">
+            <div>
+              <h1 className="hs-title">History</h1>
+              <p className="dash-area">{title}</p>
+            </div>
 
-        <div className="hs-filters">
-          <select
-            className="hs-select"
-            value={sort}
-            aria-label="sort"
-            onChange={(e) => {
-              setSort(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="recent">Recent</option>
-            <option value="oldest">Oldest</option>
-          </select>
-          <select
-            className="hs-select"
-            value={buyer}
-            aria-label="Filter buyer"
-            onChange={(e) => {
-              setBuyer(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Buyers</option>
-            {buyers.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              onClick={onMenu}
+            >
+              <span />
+            </button>
+          </header>
+
+          {/* SEARCH AND FILTERS */}
+          <div className="hs-tools">
+
+            {/* SEARCH */}
+            <label className="hs-search">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+
+              <input
+                type="search"
+                value={query}
+                placeholder="Search by style..."
+                aria-label="Search history"
+                onChange={(e) =>
+                  handleSearch(e.target.value)
+                }
+              />
+            </label>
+
+            {/* FILTERS */}
+            <div className="hs-filters">
+
+              {/* SECTION FILTER */}
+              <select
+                className="hs-select"
+                value={selectedSection}
+                aria-label="Filter by section"
+                onChange={(e) =>
+                  handleSection(e.target.value)
+                }
+              >
+                <option value="all">All Sections</option>
+
+                {SECTIONS.map((section) => (
+                  <option
+                    key={section.value}
+                    value={section.value}
+                  >
+                    {section.label}
+                  </option>
+                ))}
+              </select>
+
+              {/* SORT FILTER */}
+              <select
+                className="hs-select"
+                value={sort}
+                aria-label="Sort history"
+                onChange={(e) =>
+                  handleSort(e.target.value)
+                }
+              >
+                <option value="recent">Recent</option>
+                <option value="oldest">Oldest</option>
+              </select>
+
+              {/* BUYER FILTER */}
+              <select
+                className="hs-select"
+                value={buyer}
+                aria-label="Filter by buyer"
+                onChange={(e) =>
+                  handleBuyer(e.target.value)
+                }
+              >
+                <option value="all">All Buyers</option>
+
+                {buyers.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+
+            </div>
+          </div>
+
+          {/* LOADING */}
+          {loading && (
+            <p className="hs-empty">
+              Loading history...
+            </p>
+          )}
+
+          {/* ERROR */}
+          {!loading && error && (
+            <p className="hs-empty" role="alert">
+              {error}
+            </p>
+          )}
+
+          {/* EMPTY STATE */}
+          {!loading && !error && data.length === 0 && (
+            <p className="hs-empty">
+              No matching history found.
+            </p>
+          )}
+
+          {/* HISTORY RECORDS */}
+          {!loading && !error && data.length > 0 && (
+            <>
+              <ul className="hs-list">
+                {data.map((item) => (
+                  <li
+                    key={item.id}
+                    className="hs-card"
+                  >
+                    <span className="hs-id">
+                      {item.id}
+                    </span>
+
+                    <span className="hs-badges">
+                      <span className="hs-badge buyer">
+                        {item.buyer || "-"}
+                      </span>
+                    </span>
+
+                    <span className="hs-meta">
+                      {formatDate(item.createdAt)}
+                    </span>
+
+                    <span className="hs-meta">
+                      {item.section || "-"}
+                      {" - "}
+                      {item.lineName || "-"}
+                    </span>
+
+                    <span className="hs-meta r">
+                      {item.styleCode || "-"}
+                      {" - "}
+                      {item.colorName || "-"}
+                    </span>
+
+                    <span className="hs-meta">
+                      {item.inspectQuantity ?? 0} pcs inspected
+                      {" | "}
+                      {item.totalDefect ?? 0} defects
+                      {" | "}
+                      {item.goodQc ?? 0} good QC
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {/* PAGINATION */}
+              <Pager
+                total={total}
+                page={currentPage}
+                size={size}
+                onPage={setPage}
+                onSize={handleSize}
+              />
+            </>
+          )}
+
         </div>
       </div>
-
-      {rows.length === 0 ? (
-        <p className="hs-empty">No matching history found.</p>
-      ) : (
-        <>
-          <ul className="hs-list">
-            {rows.slice((page - 1) * size, page * size).map((c) => (
-              <li key={c.key} className="hs-card">
-                <span className="hs-id">{c.id}</span>
-                <span className="hs-badges">
-                  {c.edited && <span className="hs-badge edited">Edited</span>}
-                  <span className="hs-badge buyer">{c.buyer}</span>
-                </span>
-                <span className="hs-meta">
-                  {c.label} - {c.time}
-                </span>
-                <span className="hs-meta r">
-                  {c.style} - {c.qty} pcs
-                </span>
-                <button
-                  type="button"
-                  className="hs-edit"
-                  onClick={() => setEditing(c)}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                  Edit
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          <Pager
-            total={rows.length}
-            page={page}
-            size={size}
-            onPage={setPage}
-            onSize={(n) => {
-              setSize(n);
-              setPage(1);
-            }}
-          />
-        </>
-      )}
-
-      {editing && (
-        <EditSheet
-          section={section}
-          item={editing}
-          onClose={() => setEditing(null)}
-          onSave={saveEdit}
-        />
-      )}
-      {toast && (
-        <div className="hs-toast" role="status">
-          {toast}
-        </div>
-      )}
     </main>
   );
 }

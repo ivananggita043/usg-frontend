@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   PREFIX,
@@ -15,27 +16,28 @@ import Pager from "./Pager.jsx";
 import { useGenie } from "./useGenie.js";
 import { usePagedList } from "../api/paged.js";
 import { useBuyers } from "../api/buyers.js";
+import StatusBar from "./StatusBar.jsx";
+import MenuDrawer from "./MenuDrawer.jsx";
+import "./DashboardUser.css";
 
 const SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sept",
-  "Oct",
-  "Nov",
-  "Dec",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
 ];
+
 const pad = (n) => String(n).padStart(2, "0");
-// tanggal lokal "YYYY-MM-DD" dari timestamp
+
 const isoOf = (ts) => {
   const d = new Date(ts);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+
+const MENU = [
+  { key: "home", label: "HOME", icon: "home" },
+  { key: "history", label: "HISTORY", icon: "history" },
+  { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
+  { key: "profile", label: "PROFILE", icon: "profile" },
+];
 
 /* ---------- field yang bisa diedit per section ---------- */
 const BASIC = [
@@ -53,7 +55,8 @@ const BASIC = [
 
 function fieldsFor(section) {
   const f = [...BASIC];
-  if (section === "sewing" || section === "finishing")
+
+  if (section === "sewing" || section === "finishing") {
     f.push({
       k: "transfer",
       label: "Transfer (pcs)",
@@ -61,7 +64,9 @@ function fieldsFor(section) {
       min: 0,
       required: true,
     });
-  if (section === "washing")
+  }
+
+  if (section === "washing") {
     f.push(
       {
         k: "washingType",
@@ -73,14 +78,18 @@ function fieldsFor(section) {
       { k: "handfeel", label: "Handfeel", type: "text", required: true },
       { k: "grade", label: "Grade", type: "text", required: true },
     );
-  if (section === "finishing")
+  }
+
+  if (section === "finishing") {
     f.push({
       k: "process",
       label: "Process",
       type: "select",
       options: ["WASH", "NON_WASH"],
     });
-  if (section === "packing")
+  }
+
+  if (section === "packing") {
     f.push({
       k: "cartons",
       label: "Cartons checked today",
@@ -88,6 +97,8 @@ function fieldsFor(section) {
       min: 0,
       required: true,
     });
+  }
+
   f.push({ k: "comment", label: "Notes", type: "textarea" });
   return f;
 }
@@ -95,6 +106,7 @@ function fieldsFor(section) {
 // satu data backend -> satu baris daftar
 function toRow(section, x) {
   const t = new Date(x.createdAt);
+
   return {
     key: x.id,
     raw: x,
@@ -117,9 +129,9 @@ function toRow(section, x) {
     edited: Boolean(x.updatedAt) && new Date(x.updatedAt) - t > 1000,
     by: x.submittedByName ?? "",
     lineName: x.lineName ?? "",
-
     totalDefect:
-      x.totalDefect ?? (x.defects ?? []).reduce((a, d) => a + d.quantity, 0),
+      x.totalDefect ??
+      (x.defects ?? []).reduce((a, d) => a + d.quantity, 0),
   };
 }
 
@@ -127,10 +139,11 @@ const niceCat = (c) =>
   String(c ?? "")
     .replace(/^DEFECT_/, "")
     .replace(/_/g, " ");
+
 const defectLabel = (t) =>
   t ? `${t.areaName || niceCat(t.category)} · ${t.name}` : "Defect";
 
-// nilai form -> body PUT (defect dikirim ulang apa adanya)
+// nilai form -> body PUT
 function toBody(section, row, v, lineId, defects) {
   const body = {
     buyerName: v.buyer,
@@ -148,14 +161,18 @@ function toBody(section, row, v, lineId, defects) {
       quantity: Number(d.quantity),
     })),
   };
+
   if (row.slot) body.inspectionTimeSlot = row.slot;
+
   if (section === "washing") {
     body.washingType = v.washingType;
     body.handfeel = v.handfeel;
     body.grade = v.grade;
   }
+
   if (section === "finishing") body.process = v.process || undefined;
   if (section === "packing") body.qtyCheckCartonToday = Number(v.cartons);
+
   return body;
 }
 
@@ -172,41 +189,54 @@ function EditSheet({
 }) {
   const g = useGenie(closeNow);
   const { buyers } = useBuyers();
-  const onClose = () => g.close(); // Esc, klik latar, dan tombol Cancel ikut beranimasi
+  const onClose = () => g.close();
+
   const fields = useMemo(() => fieldsFor(section), [section]);
+
   const [v, setV] = useState(() =>
     Object.fromEntries(fields.map((f) => [f.k, String(item[f.k] ?? "")])),
   );
+
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && !busy && onClose();
+
     document.addEventListener("keydown", onKey);
+
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
   }, [busy, onClose]);
+
   const [defs, setDefs] = useState(() =>
     (item.raw.defects ?? []).map((d) => ({
       defectTypeId: d.defectTypeId,
       quantity: String(d.quantity),
     })),
   );
+
   const [dq, setDq] = useState("");
 
   const setQty = (id, val) =>
     setDefs((l) =>
       l.map((d) =>
-        d.defectTypeId === id ? { ...d, quantity: val.replace(/\D/g, "") } : d,
+        d.defectTypeId === id
+          ? { ...d, quantity: val.replace(/\D/g, "") }
+          : d,
       ),
     );
+
   const removeDef = (id) => {
     setDefs((l) => l.filter((d) => d.defectTypeId !== id));
     setErr("");
   };
+
   const addDef = (id) => {
     if (!id) return;
     setDefs((l) => [...l, { defectTypeId: id, quantity: "1" }]);
@@ -214,20 +244,23 @@ function EditSheet({
     setErr("");
   };
 
-  // defect yang masih bisa ditambahkan, dikelompokkan per area/kategori
   const groups = useMemo(() => {
     const used = new Set(defs.map((d) => d.defectTypeId));
     const sec = SECTION_ENUM[section];
     const q = dq.trim().toLowerCase();
     const m = new Map();
+
     Object.values(defectTypes ?? {})
       .filter((t) => t.section === sec && !used.has(t.id))
       .forEach((t) => {
         const g = t.areaName || niceCat(t.category);
+
         if (q && !`${t.name} ${g}`.toLowerCase().includes(q)) return;
+
         if (!m.has(g)) m.set(g, []);
         m.get(g).push(t);
       });
+
     return [...m.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, list]) => ({
@@ -244,43 +277,63 @@ function EditSheet({
   const save = async () => {
     for (const f of fields) {
       const val = String(v[f.k] ?? "").trim();
-      if (f.required && !val) return setErr(`${f.label} is required.`);
+
+      if (f.required && !val) {
+        return setErr(`${f.label} is required.`);
+      }
+
       if (f.type === "number" && val !== "") {
         const n = Number(val);
-        if (!Number.isInteger(n) || n < (f.min ?? 0))
+
+        if (!Number.isInteger(n) || n < (f.min ?? 0)) {
           return setErr(
             `${f.label} must be a whole number, minimum ${f.min ?? 0}.`,
           );
+        }
       }
     }
+
     const qty = Number(v.qty);
+
     for (const d of defs) {
-      if (!(Number(d.quantity) >= 1))
+      if (!(Number(d.quantity) >= 1)) {
         return setErr(
           `${defectLabel(defectTypes?.[d.defectTypeId])}: quantity must be at least 1.`,
         );
+      }
     }
+
     const totalDefect = defs.reduce((s, d) => s + Number(d.quantity), 0);
-    if (totalDefect > qty)
+
+    if (totalDefect > qty) {
       return setErr(
         `Total defects (${totalDefect}) cannot be greater than inspected qty (${qty}).`,
       );
+    }
+
     if (
       (section === "sewing" || section === "finishing") &&
       Number(v.transfer) > qty
-    )
+    ) {
       return setErr(
         "Transfer quantity cannot be greater than inspected quantity.",
       );
+    }
+
     const lineId = lineIdOf ? lineIdOf(item) : lineIds[0];
-    if (!lineId)
+
+    if (!lineId) {
       return setErr(
         "This record cannot be edited here because its line is unknown. Please contact your admin.",
       );
+    }
+
     const clean = Object.fromEntries(
       Object.entries(v).map(([k, val]) => [k, String(val).trim()]),
     );
+
     setBusy(true);
+
     try {
       await onSave(toBody(section, item, clean, lineId, defs));
     } catch (e) {
@@ -306,6 +359,7 @@ function EditSheet({
               {section.toUpperCase()} - {item.label} - {item.time}
             </p>
           </div>
+
           <button
             type="button"
             className="hs-x"
@@ -326,9 +380,14 @@ function EditSheet({
               {f.label}
               {f.required ? " *" : ""}
             </span>
+
             {f.type === "select" ? (
-              <select value={v[f.k]} onChange={(e) => set(f.k, e.target.value)}>
+              <select
+                value={v[f.k]}
+                onChange={(e) => set(f.k, e.target.value)}
+              >
                 <option value="">- select -</option>
+
                 {(f.k === "buyer"
                   ? [...new Set([v.buyer, ...buyers.map((b) => b.name)].filter(Boolean))]
                   : f.options
@@ -355,12 +414,12 @@ function EditSheet({
                     f.type === "number"
                       ? e.target.value.replace(/\D/g, "")
                       : [
-                            "buyer",
-                            "style",
-                            "color",
-                            "handfeel",
-                            "grade",
-                          ].includes(f.k)
+                        "buyer",
+                        "style",
+                        "color",
+                        "handfeel",
+                        "grade",
+                      ].includes(f.k)
                         ? e.target.value.toUpperCase()
                         : e.target.value,
                   )
@@ -385,10 +444,11 @@ function EditSheet({
               <li key={d.defectTypeId} className="hs-def">
                 <span className="hs-def-name">
                   {defectLabel(defectTypes?.[d.defectTypeId]) === "Defect" &&
-                  defectNames[d.defectTypeId]
+                    defectNames[d.defectTypeId]
                     ? defectNames[d.defectTypeId]
                     : defectLabel(defectTypes?.[d.defectTypeId])}
                 </span>
+
                 <input
                   className="hs-def-qty"
                   inputMode="numeric"
@@ -396,6 +456,7 @@ function EditSheet({
                   value={d.quantity}
                   onChange={(e) => setQty(d.defectTypeId, e.target.value)}
                 />
+
                 <button
                   type="button"
                   className="hs-def-del"
@@ -430,6 +491,7 @@ function EditSheet({
                 {groups.map((g) => (
                   <div key={g.name}>
                     <p className="hs-def-group">{g.name}</p>
+
                     {g.list.map((t) => (
                       <button
                         key={t.id}
@@ -462,6 +524,7 @@ function EditSheet({
           >
             Cancel
           </button>
+
           <button
             type="button"
             className="hs-btn"
@@ -482,11 +545,11 @@ export default function InspectionHistory({
   section = "washing",
   lineIds = [],
   isAdmin = false,
-  onBack,
+  onNavigate,
   focus,
   sectionTabs,
 }) {
-  const [defectTypes, setDefectTypes] = useState({}); // id -> {id,name,category,areaName}
+  const [defectTypes, setDefectTypes] = useState({});
   const [adminLines, setAdminLines] = useState([]);
   const [detailKey, setDetailKey] = useState(null);
   const [sort, setSort] = useState("recent");
@@ -498,7 +561,8 @@ export default function InspectionHistory({
   const [size, setSize] = useState(10);
   const [editing, setEditing] = useState(null);
   const [toast, setToast] = useState("");
-  const [lines, setLines] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState("history");
 
   const data = usePagedList({
     resetKey: section,
@@ -510,28 +574,32 @@ export default function InspectionHistory({
 
   useEffect(() => {
     if (focus) data.loadFull();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
-  // filter di browser butuh seluruh data
   const filtering =
     query.trim() !== "" ||
     buyer !== "all" ||
     from !== "" ||
     to !== "" ||
     sort === "oldest";
+
   const waitingAll = filtering && !data.isFull;
 
   useEffect(() => {
     const ctrl = new AbortController();
+
     loadDefectTypes()
       .then((all) =>
         setDefectTypes(Object.fromEntries(all.map((t) => [t.id, t]))),
       )
-      .catch(() => {});
-    if (isAdmin)
+      .catch(() => { });
+
+    if (isAdmin) {
       fetchLines(ctrl.signal)
         .then(setAdminLines)
-        .catch(() => {});
+        .catch(() => { });
+    }
+
     return () => ctrl.abort();
   }, [section, isAdmin]);
 
@@ -542,6 +610,7 @@ export default function InspectionHistory({
         .sort((a, b) => b.ts - a.ts),
     [data.items, section],
   );
+
   const buyers = useMemo(
     () => [...new Set(all.map((c) => c.buyer))].sort(),
     [all],
@@ -549,8 +618,10 @@ export default function InspectionHistory({
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
+
     let list = all.filter((c) => {
       const day = isoOf(c.ts);
+
       return (
         (buyer === "all" || c.buyer === buyer) &&
         (!from || day >= from) &&
@@ -561,18 +632,22 @@ export default function InspectionHistory({
             .includes(q))
       );
     });
+
     if (sort === "oldest") list = [...list].reverse();
+
     return list;
   }, [all, query, buyer, sort, from, to]);
 
   const detail = detailKey ? all.find((c) => c.key === detailKey) : null;
+
   const defectNames = useMemo(
     () =>
-      Object.fromEntries(Object.values(defectTypes).map((t) => [t.id, t.name])),
+      Object.fromEntries(
+        Object.values(defectTypes).map((t) => [t.id, t.name]),
+      ),
     [defectTypes],
   );
 
-  // admin boleh edit semua; user hanya boleh melihat (sewing, washing, finishing, packing)
   const canEdit = isAdmin;
 
   const norm = (s) =>
@@ -581,12 +656,12 @@ export default function InspectionHistory({
       .toLowerCase()
       .replace(/\s+/g, " ");
 
-  // admin: cari ID dari nama line. QC: hanya aman bila akun punya satu line.
   const lineIdOf = (item) => {
     if (isAdmin) {
       const n = norm(item.lineName);
       return adminLines.find((l) => norm(l.name) === n)?.id;
     }
+
     return lineIds.length === 1 ? lineIds[0] : undefined;
   };
 
@@ -594,21 +669,28 @@ export default function InspectionHistory({
     setToast(msg);
     setTimeout(() => setToast(""), 2200);
   };
+
   const replaceItem = (saved) => data.replace(saved);
 
   const saveNotes = async (row, note) => {
     const lineId = lineIdOf(row);
-    if (!lineId)
+
+    if (!lineId) {
       throw new Error(
         "Line is unknown, so notes cannot be saved. Please contact your admin.",
       );
+    }
+
     const v = Object.fromEntries(
       fieldsFor(section).map((f) => [f.k, String(row[f.k] ?? "")]),
     );
+
     v.comment = note.trim();
+
     replaceItem(
       await updateInspection(row.key, toBody(section, row, v, lineId)),
     );
+
     flash("Notes saved.");
   };
 
@@ -626,7 +708,8 @@ export default function InspectionHistory({
     flash("Changes saved.");
   };
 
-  if (detail)
+  // Halaman detail tetap menggunakan tampilan detail yang sudah ada.
+  if (detail) {
     return (
       <>
         <InspectionDetail
@@ -640,6 +723,7 @@ export default function InspectionHistory({
           onSaveNotes={saveNotes}
           canEdit={canEdit}
         />
+
         {editing && (
           <EditSheet
             section={section}
@@ -651,6 +735,7 @@ export default function InspectionHistory({
             defectTypes={defectTypes}
           />
         )}
+
         {toast && (
           <div className="hs-toast" role="status">
             {toast}
@@ -658,200 +743,224 @@ export default function InspectionHistory({
         )}
       </>
     );
+  }
 
   return (
-    <main className="hs">
-      <header className="hs-head">
-        <button
-          type="button"
-          className="hs-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <h1 className="hs-title">{user?.area ?? section.toUpperCase()}</h1>
-      </header>
-    
-      {sectionTabs}
+    <main className="dash">
+      <StatusBar />
 
-      <div className="hs-tools">
-        <label className="hs-search">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
+      <div className="dash-inner">
+        <header className="dash-head">
+          <div>
+            <h1 className="dash-greeting">History</h1>
+            <p className="dash-area">
+              {user?.area ?? section.toUpperCase()}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="burger"
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            placeholder="Search by buyer, style, or color..."
-            aria-label="Search history"
-            onFocus={data.loadFull}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <div className="hs-filters">
-          <select
-            className="hs-select"
-            value={sort}
-            aria-label="sort"
-            onFocus={data.loadFull}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value="recent">Recent</option>
-            <option value="oldest">Oldest</option>
-          </select>
-          <select
-            className="hs-select"
-            value={buyer}
-            aria-label="Filter buyer"
-            onFocus={data.loadFull}
-            onChange={(e) => {
-              setBuyer(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Buyers</option>
-            {buyers.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
+            <span />
+            <span />
+            <span />
+          </button>
+        </header>
+
+        {sectionTabs}
+
+        <div className="hs-tools">
+          <label className="hs-search">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+
+            <input
+              type="search"
+              value={query}
+              placeholder="Search by buyer, style, or color..."
+              aria-label="Search history"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+
+          <div className="hs-filters">
+            <select
+              className="hs-select"
+              value={sort}
+              aria-label="sort"
+              onFocus={data.loadFull}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="recent">Recent</option>
+              <option value="oldest">Oldest</option>
+            </select>
+
+            <select
+              className="hs-select"
+              value={buyer}
+              aria-label="Filter buyer"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setBuyer(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Buyers</option>
+
+              {buyers.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {isAdmin && (
+            <div className="hs-dates">
+              <label className="hs-date">
+                <span>From</span>
+                <input
+                  type="date"
+                  value={from}
+                  max={to || undefined}
+                  onFocus={data.loadFull}
+                  onChange={(e) => {
+                    setFrom(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+
+              <label className="hs-date">
+                <span>To</span>
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onFocus={data.loadFull}
+                  onChange={(e) => {
+                    setTo(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+
+              {(from || to) && (
+                <button
+                  type="button"
+                  className="hs-date-clear"
+                  onClick={() => {
+                    setFrom("");
+                    setTo("");
+                    setPage(1);
+                  }}
+                >
+                  Clear dates
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        {isAdmin && (
-          <div className="hs-dates">
-            <label className="hs-date">
-              <span>From</span>
-              <input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onFocus={data.loadFull}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label className="hs-date">
-              <span>To</span>
-              <input
-                type="date"
-                value={to}
-                onFocus={data.loadFull}
-                min={from || undefined}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            {(from || to) && (
-              <button
-                type="button"
-                className="hs-date-clear"
-                onClick={() => {
-                  setFrom("");
-                  setTo("");
-                  setPage(1);
-                }}
-              >
-                Clear dates
-              </button>
-            )}
+
+        {data.error || data.fullError ? (
+          <p className="hs-empty" role="alert">
+            {data.error || data.fullError}
+          </p>
+        ) : (data.loading && all.length === 0) || waitingAll ? (
+          <p className="hs-empty" role="status">
+            Loading…
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="hs-empty">No matching history found.</p>
+        ) : (
+          <>
+            <ul className="hs-list">
+              {(data.isFull
+                ? rows.slice((page - 1) * size, page * size)
+                : rows
+              ).map((c) => (
+                <li
+                  key={c.key}
+                  className="hs-card click"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open detail ${c.id}`}
+                  onClick={() => setDetailKey(c.key)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setDetailKey(c.key);
+                    }
+                  }}
+                >
+                  <span className="hs-id">{c.id}</span>
+
+                  <span className="hs-badges">
+                    <span className="hs-badge buyer">{c.buyer}</span>
+                  </span>
+
+                  <span className="hs-meta">
+                    {c.label} - {c.time}
+                  </span>
+
+                  <span className="hs-meta r">
+                    {c.style} - {c.qty} pcs
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <Pager
+              total={data.isFull ? rows.length : data.total}
+              page={page}
+              size={size}
+              onPage={setPage}
+              onSize={(n) => {
+                setSize(n);
+                setPage(1);
+              }}
+            />
+          </>
+        )}
+
+        {toast && (
+          <div className="hs-toast" role="status">
+            {toast}
           </div>
         )}
       </div>
 
-      {data.error || data.fullError ? (
-        <p className="hs-empty" role="alert">
-          {data.error || data.fullError}
-        </p>
-      ) : (data.loading && all.length === 0) || waitingAll ? (
-        <p className="hs-empty" role="status">
-          Loading…
-        </p>
-      ) : rows.length === 0 ? (
-        <p className="hs-empty">No matching history found.</p>
-      ) : (
-        <>
-          <ul className="hs-list">
-            {(data.isFull
-              ? rows.slice((page - 1) * size, page * size)
-              : rows
-            ).map((c) => (
-              <li
-                key={c.key}
-                className="hs-card click"
-                role="button"
-                tabIndex={0}
-                aria-label={`Open detail ${c.id}`}
-                onClick={() => setDetailKey(c.key)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setDetailKey(c.key);
-                  }
-                }}
-              >
-                <span className="hs-id">{c.id}</span>
-                <span className="hs-badges">
-                  <span className="hs-badge buyer">{c.buyer}</span>
-                </span>
-                <span className="hs-meta">
-                  {c.label} - {c.time}
-                </span>
-                <span className="hs-meta r">
-                  {c.style} - {c.qty} pcs
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Pager
-            total={data.isFull ? rows.length : data.total}
-            page={page}
-            size={size}
-            onPage={setPage}
-            onSize={(n) => {
-              setSize(n);
-              setPage(1);
-            }}
-          />
-        </>
-      )}
-
-      {toast && (
-        <div className="hs-toast" role="status">
-          {toast}
-        </div>
-      )}
+      <MenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        user={user}
+        items={MENU}
+        active={activeMenu}
+        onSelect={(key) => {
+          setActiveMenu(key);
+          setMenuOpen(false);
+          onNavigate?.(key);
+        }}
+      />
     </main>
   );
 }

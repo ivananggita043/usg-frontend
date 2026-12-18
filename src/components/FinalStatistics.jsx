@@ -72,7 +72,12 @@ function TrendChart({ trend, days }) {
   );
 }
 
-export default function FinalStatistics({ onBack, onViewAll, scopeBar }) {
+export default function FinalStatistics({
+  onViewAll,
+  scopeBar,
+  menu,
+  onOpenMenu,
+}) {
   const [days, setDays] = useRemembered("fx.days", 30);
   const [type, setType] = useRemembered("fx.type", "all");
   const [tab, setTab] = useState("aql");
@@ -133,16 +138,26 @@ export default function FinalStatistics({ onBack, onViewAll, scopeBar }) {
     <main className="st">
       <div className="st-wrap">
         <header className="st-head">
-          <button type="button" className="st-back" aria-label="Back" onClick={onBack}>
-            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-              <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <div>
+          <div className="st-heading">
             <h1 className="st-title">Statistics</h1>
-            <p className="st-sub">Final QC{" · "}{days === 1 ? "Today" : `Last ${days} days`}</p>
+            <p className="st-sub">
+              Final QC{" · "}{days === 1 ? "Today" : `Last ${days} days`}
+            </p>
           </div>
+
+          <button
+            type="button"
+            className="burger"
+            aria-label="Open menu"
+            onClick={onOpenMenu}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
         </header>
+
+        {menu}
 
         <div className="st-filters">
           <div className="st-periods" role="tablist" aria-label="Period">

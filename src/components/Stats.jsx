@@ -20,6 +20,8 @@ import {
 } from "../api/inspectionStats.js";
 import { buildCuttingProcessDefects } from "../api/cutting.js";
 import FinalStatistics from "./FinalStatistics.jsx";
+import { MENU_SUPER } from "../config/menus.js";
+import MenuDrawer from "./MenuDrawer";
 
 const ALL = Object.keys(SECTIONS);
 const NAMES = Object.fromEntries(
@@ -487,11 +489,20 @@ function TodayCompare({ series, prevSeries, totals, prevTotals }) {
 }
 
 /* ---------- halaman ---------- */
-export default function Stats({ isSuper, section = "sewing", onBack }) {
+export default function Stats({
+  isSuper,
+  section = "sewing",
+  onBack,
+  user,
+  onNavigate,
+  onLogout,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [page, setPage] = useState("stats");
   const [days, setDays] = useState(7);
   const [scope, setScope] = useState(isSuper ? "sewing" : section);
   const [table, setTable] = useState(false);
-  
+
 
   const secs = isSuper ? (scope === "all" ? ALL : [scope]) : [section];
   const key = secs.join();
@@ -594,26 +605,73 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
       <main className="st">
         <div className="st-wrap">
           <header className="st-head">
-            <button
-              type="button"
-              className="st-back"
-              aria-label="Back"
-              onClick={onBack}
-            >
-              ‹
-            </button>
-            <div>
+            {!isSuper && (
+              <button
+                type="button"
+                className="st-back"
+                onClick={onBack}
+                aria-label="Kembali"
+              >
+                <svg
+                  width="12"
+                  height="20"
+                  viewBox="0 0 12 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M10 2 2 10l8 8"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
+
+            <div className="st-heading">
+              <span className="st-eyebrow">QUALITY CONTROL</span>
               <h1 className="st-title">Statistics</h1>
-              <p className="st-sub">{NAMES[secs[0]]} QC</p>
+              <p className="st-sub">Section Analytics Dashboard</p>
             </div>
+
+            {isSuper && (
+              <button
+                type="button"
+                className="burger"
+                aria-label="Open menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+              >
+                <span />
+                <span />
+                <span />
+              </button>
+            )}
           </header>
+
           <p className="st-empty" role={waiting.error ? "alert" : "status"}>
             {waiting.error || `Loading ${NAMES[secs[0]]} statistics…`}
           </p>
         </div>
+
+        {isSuper && (
+          <MenuDrawer
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            user={user}
+            items={MENU_SUPER}
+            active={page}
+            onSelect={(key) => {
+              setPage(key);
+              onNavigate?.(key);
+            }}
+            onLogout={onLogout}
+          />
+        )}
       </main>
     );
-
   const series = trend.series.map((s) => ({ ...s, color: COLORS[s.section] }));
   const diff = +(trend.totals.rate - prev.totals.rate).toFixed(1);
   const ref = days === 1 ? "yesterday" : "the previous period";
@@ -652,17 +710,37 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
   if (isSuper && scope === "final") {
     return (
       <FinalStatistics
-        onBack={onBack}
         scopeBar={
           <div className="st-chips" role="tablist" aria-label="Section">
             {ALL.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={scope === k}
-                className={`st-chip ${scope === k ? "on" : ""}`} onClick={() => setScope(k)}>
-                {k === "all" ? "All" : NAMES[k]}
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={scope === k}
+                className={`st-chip ${scope === k ? "on" : ""}`}
+                onClick={() => setScope(k)}
+              >
+                {NAMES[k]}
               </button>
             ))}
           </div>
         }
+        menu={
+          <MenuDrawer
+            open={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            user={user}
+            items={MENU_SUPER}
+            active={page}
+            onSelect={(key) => {
+              setPage(key);
+              onNavigate?.(key);
+            }}
+            onLogout={onLogout}
+          />
+        }
+        onOpenMenu={() => setMenuOpen(true)}
       />
     );
   }
@@ -671,29 +749,33 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
     <main className="st">
       <div className="st-wrap">
         <header className="st-head">
-          <button
-            type="button"
-            className="st-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
-            <svg
-              width="12"
-              height="20"
-              viewBox="0 0 12 20"
-              fill="none"
-              aria-hidden="true"
+          {!isSuper && (
+            <button
+              type="button"
+              className="st-back"
+              aria-label="Back"
+              onClick={onBack}
             >
-              <path
-                d="M10 2 2 10l8 8"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <div>
+              <svg
+                width="12"
+                height="20"
+                viewBox="0 0 12 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 2 2 10l8 8"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )}
+
+          <div className="st-heading">
+            <span className="st-eyebrow">QUALITY CONTROL</span>
             <h1 className="st-title">Statistics</h1>
             <p className="st-sub">
               {isSuper
@@ -705,7 +787,20 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
               {days === 1 ? "Today" : `Last ${days} days`}
             </p>
           </div>
-          <Manpower data={manpower} showBreakdown={secs.length > 1} />
+
+          {isSuper && (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
         </header>
 
         <div className="st-filters">
@@ -810,7 +905,7 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
                 noun="Defect rate"
                 ariaLabel="Defect rate per hour"
               />
-              
+
             ) : (
               <p className="st-empty">
                 This section is checked daily, so there is no hourly data.
@@ -933,6 +1028,21 @@ export default function Stats({ isSuper, section = "sewing", onBack }) {
           </section>
         </div>
       </div>
+
+      {isSuper && (
+        <MenuDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          user={user}
+          items={MENU_SUPER}
+          active={page}
+          onSelect={(key) => {
+            setPage(key);
+            onNavigate?.(key);
+          }}
+          onLogout={onLogout}
+        />
+      )}
     </main>
   );
 }

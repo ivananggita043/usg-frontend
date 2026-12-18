@@ -1,6 +1,6 @@
 import { getToken } from "../auth/session.js";
 
-const BASE = import.meta.env.VITE_API_URL ?? "/api";
+const BASE = import.meta.env.VITE_API_URL || "/api";
 
 export class ApiError extends Error {
   constructor(message, status = 0, data = null) {

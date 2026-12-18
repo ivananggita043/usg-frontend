@@ -79,7 +79,7 @@ export default function SuperAdminDashboard({
   };
 
   return (
-    <main className="dash">
+    <main className="dash sad">
       <StatusBar />
 
       <div className="dash-inner">
@@ -184,7 +184,7 @@ export default function SuperAdminDashboard({
                 upIsGood
               />
             </div>
-            <p className="sa-note">Totals exclude Final (sample data).</p>
+            <p className="sa-note">Totals exclude Final</p>
 
             <div className="sa-two">
               <div className="sa-col">

@@ -63,7 +63,7 @@ export default function BuyerPerformance({
   };
 
   return (
-    <section className="card bp">
+    <section className="bp">
       <h2 className="bp-title">Buyer performance &amp; Style</h2>
       <p className="bp-sub">Ranking based on defect rate</p>
 
@@ -150,11 +150,11 @@ export default function BuyerPerformance({
                     onGo={
                       tab === "style" && onSelect
                         ? () =>
-                            onSelect({
-                              kind: "style",
-                              buyer: r.buyer,
-                              name: r.name,
-                            })
+                          onSelect({
+                            kind: "style",
+                            buyer: r.buyer,
+                            name: r.name,
+                          })
                         : undefined
                     }
                   />

@@ -26,6 +26,7 @@ export const PREFIX = { sewing: "SEW", washing: "WSH", finishing: "FIN", packing
 // label kategori di form -> enum backend
 const CATEGORY_ENUM = {
   "BACK TO LINE": "DEFECT_BACK_TO_LINE",
+  "DEFECT SEWING": "DEFECT_BACK_TO_LINE", // nama tampilan di finishing
   TRIMMING: "DEFECT_TRIMMING",
   STAIN: "DEFECT_STAIN",
   "FABRIC DEF": "DEFECT_FABRIC",

@@ -3,7 +3,7 @@ import StatusBar from "./StatusBar.jsx";
 import { login } from "../api/auth.js";
 import "./Login.css";
 
-export default function Login({ notice = "", onLogin, onVisitor }) {
+export default function Login({ notice = "", onLogin, onVisitor, onLive }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -123,6 +123,13 @@ export default function Login({ notice = "", onLogin, onVisitor }) {
             {loading ? "Processing…" : "Sign in"}
           </button>
         </form>
+        
+        {onLive && (
+          <button type="button" className="live-btn" onClick={onLive}>
+            <span className="live-dot" aria-hidden="true" />
+            Live Monitoring
+          </button>
+        )}
 
         <p className="contact">
           Don’t have an account?{" "}

@@ -94,9 +94,10 @@ export function categoriesFor(section) {
   ];
 
   if (section === "finishing") {
-    // finishing mencakup defect semua section
+    // finishing mencakup defect semua section.
+    // Kategori umum "BACK TO LINE" ditampilkan sebagai "DEFECT SEWING" (key tetap, jadi data tidak berubah).
     return [
-      ...base,
+      ...base.map((c) => (c.key === "BACK TO LINE" ? { ...c, label: "DEFECT SEWING" } : c)),
       { key: "WASHING", label: "WASHING", kind: "type", types: SECTION_EXTRA.washing.types },
       ...FINISHING_CATEGORIES.map((c) => ({
         key: c.label, label: c.label, kind: "type", types: c.types,

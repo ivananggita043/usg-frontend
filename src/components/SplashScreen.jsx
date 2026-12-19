@@ -7,16 +7,16 @@ export default function SplashScreen({ onContinue }) {
       type="button"
       className="screen"
       onClick={onContinue}
-      aria-label="Sigma – Quality Control Management System"
+      aria-label="Sigma – Smart Integrated Garment Monitoring & Analytics"
     >
       <StatusBar />
 
       <div className="logo-block">
         <img className="logo-img" src="/logo.png" alt="Sigma logo" />
         <p className="tagline">
-          System Inspection 
+          Smart Integrated
           <br />
-          Garment Monitoring and Analysis
+          Garment Monitoring &amp; Analytics
         </p>
       </div>
     </button>

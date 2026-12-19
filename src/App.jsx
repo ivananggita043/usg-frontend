@@ -71,6 +71,8 @@ import { forgetRemembered } from "./hooks/useRemembered.js";
 
 import FinalStatistics from "./components/FinalStatistics.jsx";
 
+import LiveDashboard from "./components/LiveDashboard.jsx";
+
 const PROTECTED = [
   "dashboard",
   "profile",
@@ -591,6 +593,10 @@ export default function App() {
           onBack={() => setScreen(detailBack)}
         />
       );
+    }
+
+    if (current === "live") {
+      return <LiveDashboard onExit={() => setScreen("login")} />;
     }
 
     if (current === "visitor") {
@@ -1235,6 +1241,7 @@ export default function App() {
       return (
         <Login
           notice={notice}
+          onLive={() => setScreen("live")}
           onLogin={(newSession) => {
             setSession(newSession);
             setNotice("");

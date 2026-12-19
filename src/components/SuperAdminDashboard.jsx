@@ -249,7 +249,7 @@ export default function SuperAdminDashboard({
               </div>
               {topDefects.length > 0 && (
                 <div className="sa-col">
-                  <h2 className="recent-title">Top Defects</h2>
+                  <h2 className="recent-title">Top Defects End to End</h2>
                   <ul className="card sa-top">
                     {topDefects.map((d, i) => (
                       <li key={d.name}>

@@ -545,6 +545,58 @@
   outline-offset: 3px;
 }
 
+.live-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 14px;
+  border: 1.5px solid var(--indigo);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--indigo);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  animation: fadeUp 0.6s 0.5s ease-out both;
+}
+
+.live-btn:hover {
+  background: #f3f5ff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(55, 72, 161, 0.12);
+}
+
+.live-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.live-btn:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1a8f4a;
+  animation: liveBlink 1.6s ease-in-out infinite;
+}
+
+@keyframes liveBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
+
 .login-error,
 .login-notice {
   margin: 14px 0 0;

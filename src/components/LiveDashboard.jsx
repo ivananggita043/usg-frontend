@@ -499,10 +499,6 @@ export default function LiveDashboard({ onExit }) {
                 <Gauge key={g.key} g={g} selected={focus === g.key} dim={focus != null && focus !== g.key} onPick={pickGauge} />
               ))}
             </div>
-            <p className="lv-legend">
-              Pass rate = 100% − defect rate. The tick on each ring is the target. <span className="good">Green</span>: defect at or below target ·{" "}
-              <span className="warn">Yellow</span>: up to the limit ({["cutting", "sewing", "washing", "finishing", "final"].map((k) => `${nameOf(k)} ${pct(TARGETS[k].warnTo)}`).join(", ")}) · <span className="bad">Red</span>: above the limit. Packing target is 0%, any defect is red.
-            </p>
           </div>
         </section>
 

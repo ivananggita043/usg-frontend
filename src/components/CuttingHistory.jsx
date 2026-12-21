@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   PROCESS_ENUM,
@@ -31,6 +32,7 @@ const SHORT = [
   "Nov",
   "Dec",
 ];
+
 const pad = (n) => String(n).padStart(2, "0");
 
 const LABEL = {
@@ -41,6 +43,7 @@ const LABEL = {
   FUSE: "Fuse",
   BUNDLE_AND_NUMBERING: "Bundle & Numbering",
 };
+
 const KEY_OF = Object.fromEntries(
   Object.entries(PROCESS_ENUM).map(([k, v]) => [v, k]),
 );
@@ -54,6 +57,7 @@ function toRow(x) {
   const first = items[0];
   const process = LABEL[x.processCheck] ?? x.processCheck;
   const id = `CUT-${String(x.id).slice(0, 4).toUpperCase()}`;
+
   return {
     key: x.id,
     raw: x,
@@ -87,7 +91,9 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
   const g = useGenie(closeNow);
   const onClose = g.close;
   const raw = row.raw;
+
   const [comment, setComment] = useState(raw.comment ?? "");
+
   const [items, setItems] = useState(() =>
     (raw.items ?? []).map((i) => ({
       buyer: i.buyerName ?? "",
@@ -100,20 +106,27 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
       typeName: i.defectTypeName ?? "",
     })),
   );
+
   const { buyers } = useBuyers();
-  const buyerNames = (cur) => [...new Set([cur, ...buyers.map((b) => b.name)].filter(Boolean))];
+
+  const buyerNames = (cur) =>
+    [...new Set([cur, ...buyers.map((b) => b.name)].filter(Boolean))];
+
   const [types, setTypes] = useState([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
+
     fetchDefectTypes(KEY_OF[raw.processCheck], ctrl.signal)
       .then(setTypes)
       .catch((e) => {
-        if (e?.name !== "AbortError")
+        if (e?.name !== "AbortError") {
           setErr(e.message || "Failed to load defect types.");
+        }
       });
+
     return () => ctrl.abort();
   }, [raw.processCheck]);
 
@@ -124,38 +137,51 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
   const save = async () => {
     setErr("");
-    if (items.length === 0) return setErr("At least one style is required.");
-    const seen = new Set();
+
+    if (items.length === 0) {
+      return setErr("At least one style is required.");
+    }
+
     for (let n = 0; n < items.length; n++) {
       const it = items[n];
       const tag = `Style ${n + 1}`;
+
       for (const [k, label] of [
         ["buyer", "Buyer"],
         ["style", "Style"],
         ["lot", "Lot"],
         ["operator", "Operator name"],
-      ])
-        if (!it[k].trim()) return setErr(`${tag}: ${label} is required.`);
-      const key = [it.buyer, it.style, it.lot]
-        .map((x) => x.trim().toLowerCase())
-        .join("|");
-      if (seen.has(key))
-        return setErr(`${tag}: same Buyer, Style and LOT is already used.`);
-      seen.add(key);
+      ]) {
+        if (!it[k].trim()) {
+          return setErr(`${tag}: ${label} is required.`);
+        }
+      }
+
       const insp = Number(it.inspect);
-      if (!Number.isInteger(insp) || insp < 1)
-        return setErr(`${tag}: QTY INSP must be a whole number, minimum 1.`);
-      if (it.defect === "")
+
+      if (!Number.isInteger(insp) || insp < 1) {
+        return setErr(
+          `${tag}: QTY INSP must be a whole number, minimum 1.`,
+        );
+      }
+
+      if (it.defect === "") {
         return setErr(
           `${tag}: QTY DEFF is required (enter 0 if there is none).`,
         );
-      if (Number(it.defect) > insp)
+      }
+
+      if (Number(it.defect) > insp) {
         return setErr(`${tag}: QTY DEFF is greater than QTY INSP.`);
-      if (Number(it.defect) > 0 && !it.typeId)
+      }
+
+      if (Number(it.defect) > 0 && !it.typeId) {
         return setErr(`${tag}: select a defect type.`);
+      }
     }
 
     setBusy(true);
+
     try {
       await onSave({
         processCheck: raw.processCheck,
@@ -197,6 +223,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
               CUTTING - {row.label} - {row.time}
             </p>
           </div>
+
           <button
             type="button"
             className="hs-x"
@@ -218,19 +245,23 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
             ? types
             : it.typeId
               ? [
-                  { id: it.typeId, name: it.typeName || "Current type" },
-                  ...types,
-                ]
+                { id: it.typeId, name: it.typeName || "Current type" },
+                ...types,
+              ]
               : types;
+
           return (
             <section key={n} className="hs-item">
               <div className="hs-item-head">
                 <span>Style {n + 1}</span>
+
                 {items.length > 1 && (
                   <button
                     type="button"
                     className="hs-item-remove"
-                    onClick={() => setItems((l) => l.filter((_, i) => i !== n))}
+                    onClick={() =>
+                      setItems((l) => l.filter((_, i) => i !== n))
+                    }
                   >
                     Remove
                   </button>
@@ -238,70 +269,89 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
               </div>
 
               <div className="hs-grid">
-              <label className="hs-field full">
-                <span>Buyer *</span>
-                <select value={it.buyer} onChange={(e) => upd(n, { buyer: e.target.value })}>
-                  <option value="">Select buyer</option>
-                  {buyerNames(it.buyer).map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <label className="hs-field full">
+                  <span>Buyer *</span>
+                  <select
+                    value={it.buyer}
+                    onChange={(e) => upd(n, { buyer: e.target.value })}
+                  >
+                    <option value="">Select buyer</option>
 
-              {[
-                ["style", "Style"],
-                ["lot", "LOT"],
-                ["operator", "Operator name"],
-              ].map(([k, label]) => (
-                <label key={k} className={`hs-field${k === "operator" ? " full" : ""}`}>
-                  <span>{label} *</span>
+                    {buyerNames(it.buyer).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {[
+                  ["style", "Style"],
+                  ["lot", "LOT"],
+                  ["operator", "Operator name"],
+                ].map(([k, label]) => (
+                  <label
+                    key={k}
+                    className={`hs-field${k === "operator" ? " full" : ""}`}
+                  >
+                    <span>{label} *</span>
+                    <input
+                      value={it[k]}
+                      onChange={(e) =>
+                        upd(n, {
+                          [k]: e.target.value.toUpperCase(),
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+
+                <label className="hs-field">
+                  <span>QTY INSP (pcs) *</span>
                   <input
-                    value={it[k]}
-                    onChange={(e) => upd(n, { [k]: e.target.value.toUpperCase() })}
+                    inputMode="numeric"
+                    value={it.inspect}
+                    onChange={(e) =>
+                      upd(n, {
+                        inspect: e.target.value.replace(/\D/g, ""),
+                      })
+                    }
                   />
                 </label>
-              ))}
 
-              <label className="hs-field">
-                <span>QTY INSP (pcs) *</span>
-                <input
-                  inputMode="numeric"
-                  value={it.inspect}
-                  onChange={(e) =>
-                    upd(n, { inspect: e.target.value.replace(/\D/g, "") })
-                  }
-                />
-              </label>
+                <label className="hs-field">
+                  <span>QTY DEFF (pcs) *</span>
+                  <input
+                    inputMode="numeric"
+                    value={it.defect}
+                    onChange={(e) =>
+                      upd(n, {
+                        defect: e.target.value.replace(/\D/g, ""),
+                      })
+                    }
+                  />
+                </label>
 
-              <label className="hs-field">
-                <span>QTY DEFF (pcs) *</span>
-                <input
-                  inputMode="numeric"
-                  value={it.defect}
-                  onChange={(e) =>
-                    upd(n, { defect: e.target.value.replace(/\D/g, "") })
-                  }
-                />
-              </label>
+                <label className="hs-field full">
+                  <span>
+                    Defect type{Number(it.defect) > 0 ? " *" : ""}
+                  </span>
 
-              <label className="hs-field full">
-                <span>Defect type{Number(it.defect) > 0 ? " *" : ""}</span>
-                <select
-                  value={it.typeId}
-                  onChange={(e) => upd(n, { typeId: e.target.value })}
-                >
-                  <option value="">
-                    {Number(it.defect) > 0 ? "- select -" : "- none -"}
-                  </option>
-                  {options.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
+                  <select
+                    value={it.typeId}
+                    onChange={(e) => upd(n, { typeId: e.target.value })}
+                  >
+                    <option value="">
+                      {Number(it.defect) > 0 ? "- select -" : "- none -"}
                     </option>
-                  ))}
-                </select>
-              </label>
+
+                    {options.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </section>
           );
@@ -331,6 +381,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           >
             Cancel
           </button>
+
           <button
             type="button"
             className="hs-btn"
@@ -345,8 +396,17 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
   );
 }
 
-export default function CuttingHistory({ user, isAdmin = false, focus, sectionTabs, onBack }) {
-  const [query, setQuery] = useState(focus?.kind === "style" ? focus.name : "");
+export default function CuttingHistory({
+  user,
+  isAdmin = false,
+  focus,
+  sectionTabs,
+  onBack,
+}) {
+  const [query, setQuery] = useState(
+    focus?.kind === "style" ? focus.name : "",
+  );
+
   const [sort, setSort] = useState("recent");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
   const [page, setPage] = useState(1);
@@ -368,10 +428,16 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtering = query.trim() !== "" || buyer !== "all" || sort === "oldest";
+  const filtering =
+    query.trim() !== "" || buyer !== "all" || sort === "oldest";
+
   const waitingAll = filtering && !data.isFull;
 
-  const all = useMemo(() => (data.items ?? []).map(toRow), [data.items]);
+  const all = useMemo(
+    () => (data.items ?? []).map(toRow),
+    [data.items],
+  );
+
   const buyers = useMemo(
     () => [...new Set(all.flatMap((r) => r.buyers))].sort(),
     [all],
@@ -379,6 +445,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
+
     const list = all.filter(
       (r) =>
         (buyer === "all" || r.buyers.includes(buyer)) &&
@@ -387,10 +454,15 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             .toLowerCase()
             .includes(q)),
     );
-    return list.sort((a, b) => (sort === "recent" ? b.ts - a.ts : a.ts - b.ts));
+
+    return list.sort((a, b) =>
+      sort === "recent" ? b.ts - a.ts : a.ts - b.ts,
+    );
   }, [all, query, buyer, sort]);
 
-  const detail = detailKey ? all.find((r) => r.key === detailKey) : null;
+  const detail = detailKey
+    ? all.find((r) => r.key === detailKey)
+    : null;
 
   const flash = (msg) => {
     setToast(msg);
@@ -417,7 +489,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
     flash("Check deleted.");
   };
 
-  if (detail)
+  if (detail) {
     return (
       <>
         <CuttingDetail
@@ -429,6 +501,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
           onDelete={doDelete}
           onSaveNotes={saveNotes}
         />
+
         {editing && (
           <EditSheet
             row={editing}
@@ -436,6 +509,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             onSave={saveEdit}
           />
         )}
+
         {toast && (
           <div className="hs-toast" role="status">
             {toast}
@@ -443,6 +517,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
         )}
       </>
     );
+  }
 
   return (
     <main className="hs">
@@ -469,7 +544,9 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             />
           </svg>
         </button>
+
         <h1 className="hs-title">{user?.area ?? "CUTTING"}</h1>
+
         <span style={{ marginLeft: "auto" }}>
           <PageMenu active="history" />
         </span>
@@ -492,6 +569,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
+
           <input
             type="search"
             value={query}
@@ -516,6 +594,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             <option value="recent">Recent</option>
             <option value="oldest">Oldest</option>
           </select>
+
           <select
             className="hs-select"
             value={buyer}
@@ -527,6 +606,7 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
             }}
           >
             <option value="all">All Buyers</option>
+
             {buyers.map((b) => (
               <option key={b} value={b}>
                 {b}
@@ -568,18 +648,22 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
                 }}
               >
                 <span className="hs-id">{c.id}</span>
+
                 <span className="hs-badges">
                   <span className="hs-badge buyer">{c.buyer}</span>
                 </span>
+
                 <span className="hs-meta">
                   {c.label} - {c.time} - {c.process}
                 </span>
+
                 <span className="hs-meta r">
                   {c.summary} - {c.qty} pcs
                 </span>
               </li>
             ))}
           </ul>
+
           <Pager
             total={data.isFull ? rows.length : data.total}
             page={page}

@@ -14,6 +14,7 @@ const emptyStyle = () => ({
   buyer: "",
   style: "",
   lot: "",
+  color: "",
   inspect: "",
   defect: "",
   operator: "",
@@ -348,8 +349,6 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
       );
     }
 
-    const seen = new Set();
-
     for (let i = 0; i < d.styles.length; i++) {
       const s = d.styles[i];
 
@@ -366,18 +365,6 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
           return setError(`${tag}: ${label} is required.`);
         }
       }
-
-      const key = [s.buyer, s.style, s.lot]
-        .map((x) => x.trim().toLowerCase())
-        .join("|");
-
-      if (seen.has(key)) {
-        return setError(
-          `${tag}: same Buyer, Style and LOT already exists.`
-        );
-      }
-
-      seen.add(key);
 
       if (!Number(s.inspect)) {
         return setError(`${tag}: QTY INSP is required.`);
@@ -509,8 +496,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
             <li
               key={p.key}
               ref={(el) => (stepRefs.current[i] = el)}
-              className={`cc-step ${stepState(p)} ${i === step ? "current" : ""
-                }`}
+              className={`cc-step ${stepState(p)} ${i === step ? "current" : ""}`}
             >
               <button
                 type="button"

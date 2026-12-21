@@ -599,18 +599,27 @@
   color: var(--muted);
 }
 
+/* ---------- Checks per Hour: satu kotak per jam ---------- */
 .hours {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 
 .hour-group {
   min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow-card);
 }
 
-.hour-group .checks {
-  gap: 10px;
+.hour-group.empty {
+  padding: 10px 12px;
+  border: 1px dashed #ead4b1;
+  background: #fffaf2;
+  box-shadow: none;
 }
 
 .hour-head {
@@ -618,17 +627,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 36px;
   margin: 0 0 10px;
+}
+
+.hour-group.empty .hour-head {
+  margin: 0;
 }
 
 .hour-head span {
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 6px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--indigo-light);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 750;
   line-height: 1.2;
   white-space: nowrap;
@@ -636,73 +650,72 @@
 }
 
 .hour-head small {
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
-.hour-empty,
-.hour-row {
-  border: 1px dashed #ead4b1;
-  background: #fffaf2;
-}
-
-.hour-empty {
-  margin: 0;
-  padding: 13px 16px;
-  border-radius: 12px;
-  font-size: 13px;
-  color: #a66b17;
-}
-
-.hour-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 54px;
-  padding: 9px 16px 9px 10px;
-  border-radius: 14px;
-  color: #8a4d00;
-}
-
-.hour-row b {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  padding: 6px 12px;
+  padding: 4px 11px;
   border-radius: 999px;
-  background: #ffefd9;
+  background: #eaf8f0;
   font-size: 13px;
-  font-weight: 750;
-  line-height: 1.2;
+  font-weight: 700;
   white-space: nowrap;
+  color: var(--green);
+}
+
+.hour-group.empty .hour-head span {
+  background: #ffefd9;
   color: #9a5a12;
 }
 
-.hour-row small {
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
+.hour-group.empty .hour-head small {
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 650;
   color: #a66b17;
 }
 
+/* kartu check di dalam kotak jam: ringan, sejajar, tidak saling menumpuk */
+.hour-group .checks {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.hour-group .check {
+  min-height: 0;
+  padding: 11px 14px 11px 18px;
+  border-radius: 12px;
+  background: #f8f9ff;
+  box-shadow: none;
+}
+
+.hour-group .check::before {
+  width: 3px;
+}
+
+.hour-group .check:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(35, 47, 100, 0.08);
+}
+
+.hour-group .check-id {
+  font-size: 15px;
+}
+
+.hour-group .check-buyer {
+  max-width: 100%;
+  font-size: 14px;
+}
+
+.hour-group .check-meta {
+  font-size: 13px;
+}
+
 @media (max-width: 359px) {
-
-  .hour-head span,
-  .hour-row b {
-    padding: 5px 10px;
-    font-size: 12px;
+  .hour-head span {
+    padding: 5px 11px;
+    font-size: 14px;
   }
 
-  .hour-row {
-    padding-right: 12px;
-  }
-
-  .hour-head small,
-  .hour-row small {
-    font-size: 11px;
+  .hour-group .checks {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

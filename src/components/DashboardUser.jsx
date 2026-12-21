@@ -234,17 +234,19 @@ export default function DashboardUser({
                 const list = checks.filter((c) => c.hour === h);
                 if (list.length === 0) {
                   return (
-                    <div key={h} className="hour-row">
-                      <b>{hourLabel(h)}</b>
-                      <small>Not filled yet</small>
-                    </div>
+                    <section key={h} className="hour-group empty">
+                      <h3 className="hour-head">
+                        <span>{hourLabel(h)}</span>
+                        <small>Not filled yet</small>
+                      </h3>
+                    </section>
                   );
                 }
                 return (
                   <section key={h} className="hour-group">
                     <h3 className="hour-head">
                       <span>{hourLabel(h)}</span>
-                      <small>{list.length} check</small>
+                      <small>{list.length} {list.length === 1 ? "check" : "checks"}</small>
                     </h3>
                     <ul className="checks">
                       {list.map((c, i) => (

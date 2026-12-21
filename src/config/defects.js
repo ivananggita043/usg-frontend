@@ -1,6 +1,6 @@
 export const BACK_TO_LINE = {
   areas: [
-    "NECK/COLLAR", "SHOULDER", "ARMHOLE", "SLEEVE", "CUFF", "SLIT/VENT",
+    "NECK/COLLAR", "SHOULDER", "ARMHOLE", "ARMPIT", "SLEEVE", "SLEEVE CAP", "CUFF", "SLIT/VENT",
     "SLEEVE HEMMING", "BOTTOM HEMMING", "LINING", "FRONT/PLACKET", "OVERLOCK",
     "SIDE SEAM", "POCKET", "LABEL", "YOKE", "BACK BODY", "PLEAT/CUP NAT",
     "ZIPPER", "WAIST", "BLINSTITCH", "LOOP/RIBBON", "EMBROIDERY", "COMBO",
@@ -11,7 +11,7 @@ export const BACK_TO_LINE = {
   types: [
     "BROKEN STITCH", "DIMPLE", "EXPOSED", "FULLNESS", "GAPING OPEN", "HIGH-LOW",
     "HIKING", "LOOSE STITCH", "MISS PLACED", "MISSING", "NEEDLE CHEW", "NEEDLE HOLE",
-    "NOT CENTER", "PLEATED", "POOR SHAPE", "PUCKERING", "PULLING OUT", "RAW EDGE",
+    "NOT CENTER", "PLEATED", "POOR SAMPLE", "POOR SHAPE", "PUCKERING", "PULLING OUT", "RAW EDGE",
     "ROLLING OUT", "RUN OF STITCH", "SKIP STITCH", "SLANTED", "TWISTED",
     "UNBALANCE", "UNEVEN", "UNFULL STITCH", "UNKISSING", "UNMATCH",
     "UNREMOVED STITCH", "UNSTRAIGHT", "VISIBLE STITCH", "WRONG DIRECTION",
@@ -108,5 +108,7 @@ export function categoriesFor(section) {
 
   const extra = SECTION_EXTRA[section];
   if (extra) base.push({ key: extra.label, label: extra.label, kind: "type", types: extra.types });
+  // washing: "BACK TO LINE" juga tampil sebagai "DEFECT SEWING" (hanya kata-katanya; key tetap)
+  if (section === "washing") return base.map((c) => (c.key === "BACK TO LINE" ? { ...c, label: "DEFECT SEWING" } : c));
   return base;
 }

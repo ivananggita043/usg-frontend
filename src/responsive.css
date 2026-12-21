@@ -17,11 +17,9 @@
 
   /* daftar jadi dua kolom */
   .checks,
-  .hours .hour-group .checks,
   .hs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
   .us-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
   .rc-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hours { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
 
   /* KPI Super Admin memanjang satu baris */
   .sa-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }

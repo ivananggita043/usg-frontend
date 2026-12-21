@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   PREFIX,
@@ -18,6 +17,7 @@ import { usePagedList } from "../api/paged.js";
 import { useBuyers } from "../api/buyers.js";
 import StatusBar from "./StatusBar.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
+import PageMenu from "./PageMenu.jsx";
 import "./DashboardUser.css";
 
 const SHORT = [
@@ -546,6 +546,7 @@ export default function InspectionHistory({
   lineIds = [],
   isAdmin = false,
   onNavigate,
+  onLogout,
   focus,
   sectionTabs,
 }) {
@@ -758,17 +759,21 @@ export default function InspectionHistory({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          {isAdmin ? (
+            <PageMenu active="history" />
+          ) : (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
         </header>
 
         {sectionTabs}
@@ -949,18 +954,24 @@ export default function InspectionHistory({
         )}
       </div>
 
-      <MenuDrawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        user={user}
-        items={MENU}
-        active={activeMenu}
-        onSelect={(key) => {
-          setActiveMenu(key);
-          setMenuOpen(false);
-          onNavigate?.(key);
-        }}
-      />
+      {!isAdmin && (
+        <MenuDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          user={user}
+          items={MENU}
+          active={activeMenu}
+          onSelect={(key) => {
+            setActiveMenu(key);
+            setMenuOpen(false);
+            onNavigate?.(key);
+          }}
+          onLogout={() => {
+            setMenuOpen(false);
+            onLogout?.();
+          }}
+        />
+      )}
     </main>
   );
 }

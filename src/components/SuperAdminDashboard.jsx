@@ -198,11 +198,10 @@ export default function SuperAdminDashboard({
                   <ul className="card sa-sections">
                     {sections.map((s) => (
                       <li key={s.key}>
-                        <button
-                          type="button"
+                        <div
                           className={`sa-section ${level(s.pct)}`}
-                          onClick={() => onOpenSection?.(s.key)}
-                          aria-label={`View ${s.name} details, ${s.pct} percent`}
+                          role="group"
+                          aria-label={`${s.name}, ${s.pct} percent`}
                         >
                           <div className="top">
                             <span className="nm">
@@ -232,11 +231,8 @@ export default function SuperAdminDashboard({
                           <div className="meta">
                             <span>{num(s.inspections)} inspections</span>
                             <span>{num(s.defects)} defect</span>
-                            <span className="more" aria-hidden="true">
-                              Detail ›
-                            </span>
                           </div>
-                        </button>
+                        </div>
                       </li>
                     ))}
                   </ul>

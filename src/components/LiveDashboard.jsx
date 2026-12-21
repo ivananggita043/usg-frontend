@@ -4,14 +4,14 @@ import {
   SELECT_OPTIONS,
   HOURLY_OPTIONS,
   TARGETS,
-  getHourly,
-  getSewingLines,
-  getGauges,
   toneAt,
   toneFor,
-  getOverview,
-  getTrend,
-  getTopDefects,
+  useSummary,
+  useTrend,
+  useHourly,
+  useTop,
+  useSewingLines,
+  useLineTop,
   useLiveTick,
 } from "../api/liveDashboard.js";
 import "./LiveDashboard.css";
@@ -108,16 +108,18 @@ function Title({ children }) {
 }
 
 /* ---------- kartu angka ---------- */
-function Kpi({ label, note, value, decimals = 0, suffix = "", delta, unit = "%", upIsGood = true, tone }) {
-  const shown = useCountUp(value);
+function Kpi({ label, note, sub, value, decimals = 0, suffix = "", delta, unit = "%", upIsGood = true, tone }) {
+  const empty = value == null;
+  const shown = useCountUp(empty ? 0 : value);
   const flat = !delta;
   const good = delta > 0 === upIsGood;
   return (
     <div className="lv-kpi">
       <p className="lbl">{label}{note ? <em> ({note})</em> : null}</p>
-      <p className={`val ${tone ?? ""}`}>
-        {Number(shown).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}
+      <p className={`val ${empty ? "" : tone ?? ""}`}>
+        {empty ? "—" : <>{Number(shown).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}</>}
       </p>
+      {sub ? <p className="sub">{sub}</p> : null}
       <p className={`delta ${flat ? "flat" : good ? "good" : "bad"}`}>
         <span aria-hidden="true">{flat ? "–" : delta > 0 ? "↑" : "↓"}</span>{" "}
         {Math.abs(delta).toLocaleString("en-US")}{unit}
@@ -144,6 +146,22 @@ function Gauge({ g, selected, dim, onPick }) {
   }, []);
   const tick = g.target == null ? null : [arcPoint(100 - g.target, 40), arcPoint(100 - g.target, 56)];
   const targetText = g.target == null ? "No target set" : g.target === 0 ? "Target 0%" : `Target ≤${pct(g.target)}`;
+  if (g.noData) {
+    return (
+      <button type="button" className={`lv-gauge none nodata ${selected ? "on" : ""} ${dim ? "dim" : ""}`} aria-pressed={selected}
+        aria-label={`${g.name}: no inspections yet. ${selected ? "Tap to show all sections." : "Tap to show this section below."}`} onClick={() => onPick(g.key)}>
+        <span className="dial">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><path d={ARC} pathLength="100" className="trk" /></svg>
+          <span className="in"><b>—</b></span>
+        </span>
+        <span className="cap">
+          <span className="pcs">No inspections</span>
+          <span className="nm">{g.name}</span>
+          <span className="tg">{targetText}</span>
+        </span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -312,7 +330,25 @@ const LINE_SORTS = [
   ["low", "Lowest defect"],
   ["name", "By name"],
 ];
-function SewingLines({ rows: data }) {
+function LineTop({ date, line }) {
+  const { data, error, loading } = useLineTop(date, line.lineId);
+  if (loading) return <p className="lv-note" role="status">Loading top defects…</p>;
+  if (error) return <p className="lv-note err" role="alert">Top defects are unavailable.</p>;
+  if (!data.length) return <p className="lv-note">No defects recorded on this line.</p>;
+  return (
+    <ol className="td" aria-label={`Top 3 defects on ${line.name}`}>
+      {data.map((d, k) => (
+        <li key={d.name}>
+          <span className="n">{k + 1}</span>
+          <span className="dn">{d.name}</span>
+          <b>{num(d.count)} <small>· {pct(d.share)}</small></b>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function SewingLines({ rows: data, date }) {
   const [open, setOpen] = useState(null);
   const [sort, setSort] = useState("high");
   const rows = useMemo(() => {
@@ -351,17 +387,7 @@ function SewingLines({ rows: data }) {
               <span className="bar"><i style={{ width: `${Math.min(100, (l.rate / worst) * 100)}%` }} /></span>
               <span className="sub">{num(l.defects)} / {num(l.inspected)} pcs <span className="chev" aria-hidden="true" /></span>
             </button>
-            {isOpen && (
-              <ol className="td" aria-label={`Top 3 defects on ${l.name}`}>
-                {l.topDefects.map((d, k) => (
-                  <li key={d.name}>
-                    <span className="n">{k + 1}</span>
-                    <span className="dn">{d.name}</span>
-                    <b>{num(d.count)} <small>· {pct(d.share)}</small></b>
-                  </li>
-                ))}
-              </ol>
-            )}
+            {isOpen && <LineTop date={date} line={l} />}
           </li>
         );
       })}
@@ -391,6 +417,14 @@ function TopDefects({ rows }) {
   );
 }
 
+/* ---------- keadaan memuat / gagal / kosong untuk tiap bagian ---------- */
+function Slot({ res, empty, children }) {
+  if (res.error && !res.data) return <p className="lv-note err" role="alert">Data is unavailable right now. Retrying automatically…</p>;
+  if (res.loading) return <p className="lv-note" role="status">Loading…</p>;
+  if (empty && Array.isArray(res.data) && res.data.length === 0) return <p className="lv-note">{empty}</p>;
+  return children(res.data);
+}
+
 /* ---------- halaman ---------- */
 export default function LiveDashboard({ onExit }) {
   const TODAY = todayISO();
@@ -404,13 +438,15 @@ export default function LiveDashboard({ onExit }) {
   const dateRef = useRef(null);
   const isLive = date === TODAY;
 
-  const overview = useMemo(() => getOverview(date), [date, tick]);
-  const gauges = useMemo(() => getGauges(date), [date, tick]);
-  const trend = useMemo(() => getTrend(trendSec, date), [trendSec, date, tick]);
-  const nowHour = isLive ? Number(now.toLocaleTimeString("en-GB", { timeZone: TZ, hour12: false, hour: "2-digit" })) : null;
-  const hourly = useMemo(() => getHourly(hourSec, date, nowHour), [hourSec, date, nowHour, tick]);
-  const lines = useMemo(() => getSewingLines(date), [date, tick]);
-  const top = useMemo(() => getTopDefects(topSec, date), [topSec, date, tick]);
+  const sum = useSummary(date, tick);
+  const trend = useTrend(trendSec, date, tick);
+  const hourly = useHourly(hourSec, date, tick);
+  const lines = useSewingLines(date, tick);
+  const top = useTop(topSec, date, tick);
+  const overview = sum.data?.overview;
+  const gauges = sum.data?.gauges;
+  // semua permintaan gagal dan belum ada data: tampilkan satu pesan di atas
+  const offline = [sum, trend, hourly, lines, top].every((x) => x.error && !x.data);
 
   // tekan gauge: tiga bagian di bawah ikut menampilkan section itu; tekan lagi untuk kembali ke All
   const pickGauge = (key) => {
@@ -461,6 +497,8 @@ export default function LiveDashboard({ onExit }) {
           </div>
         </header>
 
+        {offline && <p className="lv-offline" role="alert">Live data cannot be reached right now. The page keeps retrying every 30 seconds.</p>}
+
         <div className="lv-bar">
           <div className="lv-datewrap">
             <button type="button" className="lv-datechip" onClick={openCalendar}>
@@ -480,9 +518,21 @@ export default function LiveDashboard({ onExit }) {
 
         <section aria-label="End to end inspection">
           <div className="lv-kpis">
-            <Kpi label="Pass Rate" value={overview.passRate.value} decimals={1} suffix="%" delta={overview.passRate.delta} unit=" pts" tone="green" />
-            <Kpi label="Defects" value={overview.defects.value} delta={overview.defects.delta} upIsGood={false} tone="red" />
-            <Kpi label="Active QC" note="sample" value={overview.activeQc.value} delta={overview.activeQc.delta} />
+            <Kpi label="Pass Rate" value={overview?.passRate.value ?? null} decimals={1} suffix="%" delta={overview?.passRate.delta ?? 0} unit=" pts" tone="green" />
+            <Kpi label="Defects" value={overview?.defects.value ?? null} delta={overview?.defects.delta ?? 0} upIsGood={false} tone="red" />
+            <Kpi label="Active QC" note="sample" value={overview?.activeQc.value ?? null} delta={overview?.activeQc.delta ?? 0} />
+            <Kpi
+              label="OQL"
+              note="Final"
+              sub={overview ? `${overview.oql.defects.toLocaleString("en-US")} defects / ${overview.oql.inspected.toLocaleString("en-US")} pcs` : undefined}
+              value={overview?.oql.value ?? null}
+              decimals={1}
+              suffix="%"
+              delta={overview?.oql.delta ?? 0}
+              upIsGood={false}
+              unit=" pts"
+              tone={{ good: "green", warn: "warn", bad: "red" }[overview?.oql.tone] ?? ""}
+            />
           </div>
         </section>
 
@@ -494,11 +544,15 @@ export default function LiveDashboard({ onExit }) {
             </span>
           </div>
           <div className="lv-card">
-            <div className="lv-gauges">
-              {gauges.map((g) => (
-                <Gauge key={g.key} g={g} selected={focus === g.key} dim={focus != null && focus !== g.key} onPick={pickGauge} />
-              ))}
-            </div>
+            <Slot res={sum}>
+              {() => (
+                <div className="lv-gauges">
+                  {gauges.map((g) => (
+                    <Gauge key={g.key} g={g} selected={focus === g.key} dim={focus != null && focus !== g.key} onPick={pickGauge} />
+                  ))}
+                </div>
+              )}
+            </Slot>
           </div>
         </section>
 
@@ -509,7 +563,7 @@ export default function LiveDashboard({ onExit }) {
               <SectionSelect value={trendSec} onChange={changeSel(setTrendSec)} label="Trend defect section" />
             </div>
             <div className="lv-card">
-              <TrendChart rows={trend} sectionKey={trendSec} />
+              <Slot res={trend}>{(rows) => <TrendChart rows={rows} sectionKey={trendSec} />}</Slot>
             </div>
           </section>
 
@@ -519,7 +573,7 @@ export default function LiveDashboard({ onExit }) {
               <SectionSelect value={hourSec} onChange={setHourSec} options={HOURLY_OPTIONS} label="Hourly defect rate section" />
             </div>
             <div className="lv-card">
-              <HourlyChart rows={hourly} sectionKey={hourSec + date} section={hourSec} />
+              <Slot res={hourly}>{(rows) => <HourlyChart rows={rows} sectionKey={hourSec + date} section={hourSec} />}</Slot>
             </div>
           </section>
         </div>
@@ -531,7 +585,7 @@ export default function LiveDashboard({ onExit }) {
               <SectionSelect value={topSec} onChange={changeSel(setTopSec)} label="Top defect section" />
             </div>
             <div className="lv-card">
-              <TopDefects key={topSec + date} rows={top} />
+              <Slot res={top} empty="No defects recorded for this date.">{(rows) => <TopDefects key={topSec + date} rows={rows} />}</Slot>
             </div>
           </section>
 
@@ -541,7 +595,7 @@ export default function LiveDashboard({ onExit }) {
               <span className="lv-hint">Tap a line for its top 3 defects</span>
             </div>
             <div className="lv-card">
-              <SewingLines key={date} rows={lines} />
+              <Slot res={lines} empty="No Sewing inspections recorded for this date.">{(rows) => <SewingLines key={date} date={date} rows={rows} />}</Slot>
               <p className="lv-legend">
                 <span className="good">Green ≤{pct(TARGETS.sewing.target)}</span> · <span className="warn">Yellow up to {pct(TARGETS.sewing.warnTo)}</span> · <span className="bad">Red above {pct(TARGETS.sewing.warnTo)}</span>
               </p>

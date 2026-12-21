@@ -72,7 +72,7 @@ import { forgetRemembered } from "./hooks/useRemembered.js";
 import FinalStatistics from "./components/FinalStatistics.jsx";
 
 import LiveDashboard from "./components/LiveDashboard.jsx";
-
+import { NavProvider } from "./components/PageMenu.jsx";
 const PROTECTED = [
   "dashboard",
   "profile",
@@ -779,6 +779,7 @@ export default function App() {
           isAdmin={isAdmin}
           onMenu={() => setScreen("dashboard")}
           onBack={() => setScreen("dashboard")}
+          onLogout={() => handleLogout()}
           onNavigate={(key) => {
             if (key === "home") {
               setScreen("dashboard");
@@ -1184,9 +1185,16 @@ export default function App() {
             }}
             onLogout={() => handleLogout()}
             onOpenBuyerStyle={(filter) => {
-              setViewSection(filter.section);
               setHistoryFocus(filter);
-              setHistSec(null);
+
+              if (filter.section === "cutting") {
+                // Cutting tidak ada di halaman semua data; tetap ke History Cutting
+                setViewSection("cutting");
+                setHistSec(null);
+              } else {
+                setHistSec("all");
+              }
+
               setScreen("history");
             }}
           />
@@ -1271,7 +1279,18 @@ export default function App() {
 
   return (
     <>
+      <NavProvider
+        value={{
+          user,
+          isSuper,
+          isAdmin,
+          section,
+          onNavigate: goAdminMenu,
+          onLogout: () => handleLogout(),
+        }}
+    >
       {renderScreen()}
+    </NavProvider>
 
       {import.meta.env.DEV && (
         <DevSectionSwitcher

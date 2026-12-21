@@ -1,8 +1,8 @@
-
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import "./History.css";
 import Pager from "./Pager.jsx";
+import PageMenu, { NavContext } from "./PageMenu.jsx";
 
 /* =====================================================
    SECTION CONFIGURATION
@@ -35,6 +35,14 @@ const formatDate = (value) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+// kode pendek seperti di History tiap section, mis. SEW-1A2B (sama dengan InspectionHistory)
+const PREFIX = { SEWING: "SEW", WASHING: "WSH", FINISHING: "FIN", PACKING: "PCK" };
+const shortId = (item) => {
+  const raw = String(item.id ?? "");
+  const pre = PREFIX[String(item.section ?? "").toUpperCase()];
+  return pre ? `${pre}-${raw.slice(0, 4).toUpperCase()}` : raw;
 };
 
 const getTimestamp = (item) => {
@@ -102,13 +110,18 @@ const fetchSectionHistory = async (section, filters, signal) => {
    MAIN HISTORY COMPONENT
 ===================================================== */
 
-export default function History({ user, onMenu }) {
-  const [query, setQuery] = useState("");
+export default function History({ user, onMenu, focus }) {
+  const nav = useContext(NavContext);
+  // focus: dibuka dari Buyer performance (super admin) -> section, buyer, style, dan tanggal sudah terisi
+  const [query, setQuery] = useState(focus?.kind === "style" ? focus.name : "");
   const [sort, setSort] = useState("recent");
-  const [buyer, setBuyer] = useState("all");
+  const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
+  const [onlyDate, setOnlyDate] = useState(focus?.date ?? "");
 
   // Section selector.
-  const [selectedSection, setSelectedSection] = useState("all");
+  const [selectedSection, setSelectedSection] = useState(
+    focus?.section ? String(focus.section).toUpperCase() : "all",
+  );
 
   // Frontend pagination.
   const [page, setPage] = useState(1);
@@ -247,7 +260,15 @@ export default function History({ user, onMenu }) {
      FRONTEND PAGINATION
   ===================================================== */
 
-  const total = allData.length;
+  // tanggal dari Buyer performance: tampilkan hanya hari itu (WIB)
+  const rows = onlyDate
+    ? allData.filter(
+        (item) =>
+          new Date(item.createdAt || item.updatedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }) === onlyDate,
+      )
+    : allData;
+
+  const total = rows.length;
 
   const totalPages = Math.max(
     1,
@@ -258,7 +279,7 @@ export default function History({ user, onMenu }) {
 
   const startIndex = (currentPage - 1) * size;
 
-  const data = allData.slice(
+  const data = rows.slice(
     startIndex,
     startIndex + size
   );
@@ -290,15 +311,32 @@ export default function History({ user, onMenu }) {
               <p className="dash-area">{title}</p>
             </div>
 
-            <button
-              type="button"
-              className="burger"
-              aria-label="Open menu"
-              onClick={onMenu}
-            >
-              <span />
-            </button>
+            {nav?.isAdmin ? (
+              <PageMenu active="history" />
+            ) : (
+              <button
+                type="button"
+                className="burger"
+                aria-label="Open menu"
+                onClick={onMenu}
+              >
+                <span />
+              </button>
+            )}
           </header>
+
+          {onlyDate && (
+            <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
+              Showing {onlyDate} only ·{" "}
+              <button
+                type="button"
+                onClick={() => { setOnlyDate(""); setPage(1); }}
+                style={{ minHeight: 44, padding: "0 6px", font: "inherit", fontWeight: 700, color: "var(--indigo)", background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }}
+              >
+                Show all dates
+              </button>
+            </p>
+          )}
 
           {/* SEARCH AND FILTERS */}
           <div className="hs-tools">
@@ -419,7 +457,7 @@ export default function History({ user, onMenu }) {
                     className="hs-card"
                   >
                     <span className="hs-id">
-                      {item.id}
+                      {shortId(item)}
                     </span>
 
                     <span className="hs-badges">

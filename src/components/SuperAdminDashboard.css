@@ -279,21 +279,8 @@ main.dash.sad>.dash-inner {
   text-align: left;
   color: var(--ink);
 
-  cursor: pointer;
-
-  transition:
-    background 0.2s ease,
-    padding 0.2s ease;
-}
-
-.sa-section:hover {
-  padding-left: 17px;
-  background: #f8f9ff;
-}
-
-.sa-section:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: -2px;
+  /* hanya tampilan: tidak bisa diklik */
+  cursor: default;
 }
 
 .sa-section .top,

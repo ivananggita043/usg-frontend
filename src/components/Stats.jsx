@@ -22,6 +22,7 @@ import { buildCuttingProcessDefects } from "../api/cutting.js";
 import FinalStatistics from "./FinalStatistics.jsx";
 import { MENU_SUPER } from "../config/menus.js";
 import MenuDrawer from "./MenuDrawer";
+import PageMenu from "./PageMenu.jsx";
 
 const ALL = Object.keys(SECTIONS);
 const NAMES = Object.fromEntries(
@@ -649,6 +650,7 @@ export default function Stats({
                 <span />
               </button>
             )}
+            {!isSuper && <PageMenu active="stats" />}
           </header>
 
           <p className="st-empty" role={waiting.error ? "alert" : "status"}>
@@ -801,6 +803,7 @@ export default function Stats({
               <span />
             </button>
           )}
+          {!isSuper && <PageMenu active="stats" />}
         </header>
 
         <div className="st-filters">

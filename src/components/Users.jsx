@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import UserForm from "./UserForm.jsx";
 import { fetchUsers, fetchLines } from "../api/users.js";
 import { SECTIONS } from "../config/sections.js";
@@ -199,6 +200,7 @@ export default function Users({ isSuper, mySection, meId, onBack }) {
             </svg>
             <span>{loading ? "Loading…" : "Reload"}</span>
           </button>
+        <PageMenu active="users" />
         </header>
 
         {toast && (

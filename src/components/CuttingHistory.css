@@ -1,0 +1,21 @@
+/* Lembar edit Cutting: header tetap + tombol tutup, kartu per style, kolom dua di layar lebar */
+.hs-proc { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0 0 16px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.hs-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; font-size: 13px; font-weight: 700; color: var(--indigo); background: var(--indigo-light); border-radius: 999px; }
+
+.hs-item { position: relative; margin: 0 0 16px; padding: 16px; border: 1px solid var(--line); border-left: 4px solid var(--indigo); border-radius: 16px; background: #fff; box-shadow: var(--shadow-card); }
+.hs-item-head { margin-bottom: 14px; font-size: 16px; font-weight: 750; color: var(--indigo); }
+.hs-item-remove { min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--red); background: #fff; border: 1px solid #f3c4c0; border-radius: 12px; cursor: pointer; transition: background 0.2s ease; }
+.hs-item-remove:hover { background: #fff0ef; }
+.hs-item-remove:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.hs-item .hs-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 16px; }
+.hs-item .hs-grid .hs-field { margin: 0; }
+.hs-item .hs-field > span { font-size: 14px; }
+.hs-item .hs-field input { height: 52px; font-size: 16px; }
+.hs-item .hs-field select { height: 52px; font-size: 16px; }
+.hs-comment textarea { font-size: 16px; }
+
+@media (min-width: 640px) {
+  .hs-item .hs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hs-item .hs-grid .hs-field.full { grid-column: 1 / -1; }
+}

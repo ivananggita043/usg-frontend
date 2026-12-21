@@ -25,8 +25,9 @@ export const PREFIX = { sewing: "SEW", washing: "WSH", finishing: "FIN", packing
 
 // label kategori di form -> enum backend
 const CATEGORY_ENUM = {
-  "BACK TO LINE": "DEFECT_BACK_TO_LINE",
-  "DEFECT SEWING": "DEFECT_BACK_TO_LINE", // nama tampilan di finishing
+  // di database kategori ini bernama DEFECT_SEWING (dulu DEFECT_BACK_TO_LINE); dua-duanya diterima
+  "BACK TO LINE": ["DEFECT_SEWING", "DEFECT_BACK_TO_LINE"],
+  "DEFECT SEWING": ["DEFECT_SEWING", "DEFECT_BACK_TO_LINE"], // nama tampilan di washing dan finishing
   TRIMMING: "DEFECT_TRIMMING",
   STAIN: "DEFECT_STAIN",
   "FABRIC DEF": "DEFECT_FABRIC",
@@ -36,6 +37,9 @@ const CATEGORY_ENUM = {
 };
 
 const norm = (s) => String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+// "NECK / COLLAR" (database) dan "NECK/COLLAR" (form) dianggap sama
+const normArea = (s) => norm(s).replace(/\s*\/\s*/g, "/");
+const catIs = (t, cat) => (cat == null ? t.category == null : [].concat(cat).includes(String(t.category ?? "").toUpperCase()));
 const pad2 = (n) => String(n).padStart(2, "0");
 const localISO = (d) =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -61,15 +65,15 @@ async function resolveDefects(section, defects) {
   defects.forEach((d) => {
     const cat = CATEGORY_ENUM[norm(d.category)];
     const name = norm(d.type);
-    const area = norm(d.area);
+    const area = normArea(d.area);
     const byName = all.filter((t) => norm(t.name) === name);
     const pick = (list) =>
       list.find((t) => t.section === sec) ?? list[0];
     const hit =
-      pick(byName.filter((t) => t.category === cat && norm(t.areaName) === area)) ??
-      pick(byName.filter((t) => norm(t.areaName) === norm(d.category))) ??
-      pick(byName.filter((t) => norm(t.areaName) === area)) ??
-      pick(byName.filter((t) => t.category === cat));
+      pick(byName.filter((t) => catIs(t, cat) && normArea(t.areaName) === area)) ??
+      pick(byName.filter((t) => normArea(t.areaName) === normArea(d.category))) ??
+      pick(byName.filter((t) => normArea(t.areaName) === area)) ??
+      pick(byName.filter((t) => catIs(t, cat)));
 
     if (!hit) {
       missing.push(d.area ? `${d.area} · ${d.type}` : d.type);

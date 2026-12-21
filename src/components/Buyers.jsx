@@ -1,139 +1,206 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import { listBuyers, addBuyer, renameBuyer, deleteBuyer } from "../api/buyersAdmin.js";
+import PageMenu from "./PageMenu.jsx";
+import UserForm from "./UserForm.jsx";
+import { fetchUsers, fetchLines } from "../api/users.js";
+import { SECTIONS } from "../config/sections.js";
 import "./DashboardUser.css";
 import "./Users.css";
-import "./Buyers.css";
+import { genieOrigin } from "./useGenie.js";
 
-const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const sectionLabel = (s) => SECTIONS[s]?.label ?? s ?? "";
 
-function friendly(e) {
-  const m = String(e?.message ?? "");
-  if (/sudah (terdaftar|digunakan)/i.test(m)) return "This buyer name already exists.";
-  if (/masih memiliki style|sudah digunakan.*tidak boleh/i.test(m))
-    return "This buyer cannot be deleted because it already has styles.";
-  if (/tidak ditemukan/i.test(m)) return "This buyer no longer exists. Please refresh the list.";
-  return m || "Something went wrong. Please try again.";
+function subtitle(u, lineName) {
+  if (u.role === "super_admin") return "Super Admin";
+  if (u.role === "admin") return `Admin · ${sectionLabel(u.section)}`;
+  const names = u.lineIds.map((id) => lineName[id]).filter(Boolean);
+  return `QC · ${sectionLabel(u.section)}${names.length ? ` · ${names.join(", ")}` : ""}`;
 }
 
-export default function Buyers({ onBack }) {
-  const [items, setItems] = useState([]);
+function Avatar() {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      width="100%"
+      height="100%"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="4"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="32" cy="32" r="29" />
+      <circle cx="32" cy="25" r="8" />
+      <path d="M14 50c3-9 10-13 18-13s15 4 18 13" />
+    </svg>
+  );
+}
+
+export default function Users({ isSuper, mySection, meId, onBack }) {
+  const [users, setUsers] = useState(null);
+  const [lines, setLines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [name, setName] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [formErr, setFormErr] = useState("");
   const [query, setQuery] = useState("");
-
-  const [editId, setEditId] = useState(null);
-  const [editName, setEditName] = useState("");
-  const [busyId, setBusyId] = useState(null);
-  const [rowErr, setRowErr] = useState("");
-  const [confirm, setConfirm] = useState(null);
+  const [filter, setFilter] = useState("all"); // all | admin | qc | inactive
+  const [form, setForm] = useState(null); // { mode: "create" | "edit", target }
   const [toast, setToast] = useState("");
+  const [leaving, setLeaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const calm = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // fromButton: true untuk tombol "+" (tumbuh dari tombol), false untuk kartu (geser dari kanan)
+  const openForm = (f, fromButton = false) => {
+    const o = genieOrigin();
+    setForm({ ...f, grow: fromButton && o ? { x: o.x, y: o.y } : null });
+  };
+
+  const closeForm = (after) => {
+    if (leaving) return;
+    if (calm()) {
+      setForm(null);
+      after?.();
+      return;
+    }
+    setLeaving(true);
+    setTimeout(() => {
+      setForm(null);
+      setLeaving(false);
+      after?.();
+    }, 240);
+  };
+
+  const load = useCallback(async (signal) => {
     setLoading(true);
     setError("");
     try {
-      setItems((await listBuyers()).sort(byName));
+      const [u, l] = await Promise.all([
+        fetchUsers(signal),
+        fetchLines(signal).catch(() => []),
+      ]);
+      setUsers(u);
+      setLines(l);
     } catch (e) {
-      setError(friendly(e));
+      if (e?.name !== "AbortError")
+        setError(e?.message || "Cannot load user data.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    load();
+    const c = new AbortController();
+    load(c.signal);
+    return () => c.abort();
   }, [load]);
 
   useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(() => setToast(""), 2500);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const exists = (n, exceptId) =>
-    items.some((b) => b.id !== exceptId && b.name.toLowerCase() === n.trim().toLowerCase());
+  const lineName = useMemo(
+    () => Object.fromEntries(lines.map((l) => [l.id, l.name])),
+    [lines],
+  );
 
-  const submit = async (e) => {
-    e.preventDefault();
-    const n = name.trim();
-    if (!n) return setFormErr("Enter a buyer name.");
-    if (exists(n)) return setFormErr("This buyer name already exists.");
-    setAdding(true);
-    setFormErr("");
-    try {
-      const b = await addBuyer(n);
-      setItems((l) => [...l, b].sort(byName));
-      setName("");
-      setToast(`"${b.name}" added.`);
-    } catch (err) {
-      setFormErr(friendly(err));
-    } finally {
-      setAdding(false);
-    }
-  };
-
-  const startEdit = (b) => {
-    setEditId(b.id);
-    setEditName(b.name);
-    setRowErr("");
-  };
-
-  const saveEdit = async (b) => {
-    const n = editName.trim();
-    if (!n) return setRowErr("Enter a buyer name.");
-    if (n === b.name) return setEditId(null);
-    if (exists(n, b.id)) return setRowErr("This buyer name already exists.");
-    setBusyId(b.id);
-    setRowErr("");
-    try {
-      const u = await renameBuyer(b.id, n);
-      setItems((l) => l.map((x) => (x.id === b.id ? u : x)).sort(byName));
-      setEditId(null);
-      setToast("Buyer renamed.");
-    } catch (err) {
-      setRowErr(friendly(err));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const doDelete = async () => {
-    const b = confirm;
-    setBusyId(b.id);
-    setRowErr("");
-    try {
-      await deleteBuyer(b.id);
-      setItems((l) => l.filter((x) => x.id !== b.id));
-      setToast(`"${b.name}" deleted.`);
-      setConfirm(null);
-    } catch (err) {
-      setConfirm(null);
-      setError("");
-      setRowErr(`${b.name}: ${friendly(err)}`);
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const counts = useMemo(() => {
+    const all = users ?? [];
+    const act = all.filter((u) => u.active);
+    return {
+      all: all.length,
+      super: act.filter((u) => u.role === "super_admin").length,
+      admin: act.filter((u) => u.role === "admin").length,
+      qc: act.filter((u) => u.role === "user").length,
+      inactive: all.filter((u) => !u.active).length,
+    };
+  }, [users]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? items.filter((b) => b.name.toLowerCase().includes(q)) : items;
-  }, [items, query]);
+    return (users ?? [])
+      .filter((u) => {
+        if (filter === "super" && !(u.active && u.role === "super_admin"))
+          return false;
+        if (filter === "admin" && !(u.active && u.role === "admin"))
+          return false;
+        if (filter === "qc" && !(u.active && u.role === "user")) return false;
+        if (filter === "inactive" && u.active) return false;
+        return (
+          !q ||
+          [u.nama, u.username, u.nik].some((v) =>
+            (v ?? "").toLowerCase().includes(q),
+          )
+        );
+      })
+      .sort((a, b) => a.nama.localeCompare(b.nama));
+  }, [users, query, filter]);
+
+  // siapa boleh mengubah siapa
+  const canManage = (u) =>
+    u.id !== meId &&
+    (isSuper
+      ? u.role !== "super_admin"
+      : u.role === "user" && u.section === mySection);
+
+
+  const CHIPS = [
+    { key: "all", label: "ALL" },
+    ...(isSuper
+      ? [
+          { key: "super", label: "SUPER ADMIN" },
+          { key: "admin", label: "ADMIN" },
+        ]
+      : []),
+    { key: "qc", label: "QC" },
+    { key: "inactive", label: "INACTIVE" },
+  ];
 
   return (
-    <main className="dash us-bg">
+    <>
+    <main
+      className={`dash us-bg${form && !leaving ? " dim" : ""}`}
+      inert={form ? "" : undefined}
+    >
       <StatusBar />
-      <div className="dash-inner us by">
+
+      <div className="dash-inner us">
         <header className="us-head">
-          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>
+          <button
+            type="button"
+            className="us-back"
+            aria-label="Back"
+            onClick={onBack}
+          >
             ‹
           </button>
-          <h1 className="us-title">Buyers</h1>
+          <h1 className="us-title">Users</h1>
+          <button
+            type="button"
+            className="us-refresh"
+            onClick={() => load()}
+            disabled={loading}
+            aria-label="reload user data"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+              <path d="M20 4v7h-7" />
+            </svg>
+            <span>{loading ? "Loading…" : "Reload"}</span>
+          </button>
+        <PageMenu active="users" />
         </header>
 
         {toast && (
@@ -142,137 +209,155 @@ export default function Buyers({ onBack }) {
           </p>
         )}
 
-        <form className="by-add" onSubmit={submit} noValidate>
-          <label className="by-label" htmlFor="by-name">
-            Add new buyer
-          </label>
-          <div className="by-row">
-            <input
-              id="by-name"
-              type="text"
-              value={name}
-              maxLength={100}
-              placeholder="Enter buyer name"
-              autoComplete="off"
-              disabled={adding}
-              onChange={(e) => {
-                setName(e.target.value);
-                setFormErr("");
-              }}
-            />
-            <button type="submit" className="by-btn primary" disabled={adding}>
-              {adding ? "Adding…" : "Add"}
-            </button>
-          </div>
-          {formErr && (
-            <p className="by-err" role="alert">
-              {formErr}
-            </p>
-          )}
-        </form>
-
-        {items.length > 8 && (
+        <label className="us-search">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
           <input
-            className="by-search"
             type="search"
+            placeholder="Search name, username, or NIK"
             value={query}
-            placeholder="Search buyer"
-            aria-label="Search buyer"
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search users"
           />
-        )}
+        </label>
 
-        <p className="by-count">
-          {loading ? "Loading…" : `${items.length} buyer${items.length === 1 ? "" : "s"}`}
+        <div className="us-chips" role="tablist" aria-label="Filter users">
+          {CHIPS.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === c.key}
+              className={filter === c.key ? "on" : ""}
+              onClick={() => setFilter(c.key)}
+            >
+              {c.label}
+              <span className="n">{counts[c.key]}</span>
+            </button>
+          ))}
+        </div>
+
+        <p className="us-note">
+          {isSuper
+            ? "You can manage admins and QC users."
+            : "You can manage QC users in your section."}
         </p>
 
-        {rowErr && (
-          <p className="by-err" role="alert">
-            {rowErr}
-          </p>
-        )}
-
-        {error ? (
-          <div className="us-banner" role="alert">
-            <p>{error}</p>
-            <button type="button" onClick={load}>
-              Retry
-            </button>
-          </div>
-        ) : (
-          <ul className="by-list" aria-busy={loading}>
-            {!loading && shown.length === 0 && (
-              <li className="us-empty">{items.length ? "No buyer matches your search." : "No buyers yet."}</li>
-            )}
-            {shown.map((b) => (
-              <li key={b.id} className="by-item">
-                {editId === b.id ? (
-                  <>
-                    <input
-                      className="by-edit"
-                      type="text"
-                      value={editName}
-                      maxLength={100}
-                      autoFocus
-                      aria-label="Buyer name"
-                      onChange={(e) => {
-                        setEditName(e.target.value);
-                        setRowErr("");
-                      }}
-                      onKeyDown={(e) => e.key === "Enter" && saveEdit(b)}
-                    />
-                    <div className="by-actions">
-                      <button type="button" className="by-btn primary" disabled={busyId === b.id} onClick={() => saveEdit(b)}>
-                        Save
-                      </button>
-                      <button type="button" className="by-btn" onClick={() => setEditId(null)}>
-                        Cancel
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <strong className="by-name">{b.name}</strong>
-                    <div className="by-actions">
-                      <button type="button" className="by-btn" onClick={() => startEdit(b)}>
-                        Rename
-                      </button>
-                      <button type="button" className="by-btn danger" onClick={() => setConfirm(b)}>
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
+        {loading && !users && (
+          <ul className="us-list" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="us-skel">
+                <span />
+                <div>
+                  <i />
+                  <i />
+                </div>
               </li>
             ))}
           </ul>
         )}
-      </div>
 
-      {confirm && (
-        <div className="by-overlay" onClick={() => setConfirm(null)}>
-          <div
-            className="by-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="by-del-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="by-del-title">Delete buyer?</h2>
-            <p>
-              “{confirm.name}” will be removed. A buyer that already has styles cannot be deleted.
-            </p>
-            <div className="by-modal-btns">
-              <button type="button" className="by-btn" onClick={() => setConfirm(null)}>
-                Cancel
-              </button>
-              <button type="button" className="by-btn danger-solid" disabled={busyId === confirm.id} onClick={doDelete}>
-                {busyId === confirm.id ? "Deleting…" : "Delete"}
-              </button>
-            </div>
+        {error && (
+          <div className="us-banner" role="alert">
+            <p>{error}</p>
+            <button type="button" onClick={() => load()}>
+              Try Again
+            </button>
           </div>
+        )}
+
+        {users && (
+          <ul className="us-list">
+            {shown.length === 0 && (
+              <li className="us-empty">No matching users found.</li>
+            )}
+            {shown.map((u) => {
+              const manage = canManage(u);
+              return (
+                <li key={u.id}>
+                  <button
+                    type="button"
+                    className="us-row"
+                    disabled={!manage}
+                    onClick={() => openForm({ mode: "edit", target: u })}
+                  >
+                    <span className="us-av">
+                      <Avatar />
+                    </span>
+                    <span className="us-info">
+                      <strong>
+                        {u.nama || u.username}
+                        {u.id === meId && <em> (You)</em>}
+                      </strong>
+                      <span className="us-sub">{subtitle(u, lineName)}</span>
+                      <span className="us-meta">
+                        <span className={`us-badge ${u.active ? "on" : "off"}`}>
+                          {u.active ? "Active" : "Inactive"}
+                        </span>
+                        <span className="us-uname">@{u.username}</span>
+                      </span>
+                    </span>
+                    {manage && (
+                      <span className="us-chev" aria-hidden="true">
+                        ›
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="us-fab-dock">
+          <button
+            type="button"
+            className="us-fab"
+            aria-label="Add user"
+            onClick={() => openForm({ mode: "create", target: null }, true)}
+          >
+            +
+          </button>
         </div>
-      )}
+      </div>
     </main>
+
+    {form && (
+      <div
+        className={`us-layer ${form.grow ? "grow" : "slide"}${leaving ? " out" : ""}`}
+        style={
+          form.grow
+            ? { transformOrigin: `${form.grow.x}px ${form.grow.y}px` }
+            : undefined
+        }
+      >
+        <UserForm
+          mode={form.mode}
+          target={form.target}
+          isSuper={isSuper}
+          mySection={mySection}
+          lines={lines}
+          onBack={() => closeForm()}
+          onDone={(msg) =>
+            closeForm(() => {
+              setToast(msg);
+              load();
+            })
+          }
+        />
+      </div>
+    )}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./InspectionDetail.css";
+import "./DetailTheme.css";
 
 const MONTHS = [
   "Jan",
@@ -145,7 +146,7 @@ export default function InspectionDetail({
   };
 
   return (
-    <main className="idt">
+    <main className="idt hst">
       <div className="idt-wrap">
         <header className="idt-head">
           <button
@@ -170,13 +171,20 @@ export default function InspectionDetail({
               />
             </svg>
           </button>
-          <h1 className="idt-title">Result Detail</h1>
+          <div className="cdt-titlebox">
+            <h1 className="idt-title">Result Detail</h1>
+            <p className="cdt-sub">{section.toUpperCase()} · {c.id}</p>
+          </div>
+          <div className="cdt-badges">
+            <span className={`cdt-pill ${defects > 0 ? "bad" : "good"}`}>{defects > 0 ? "Defect" : "Pass"}</span>
+            {c.edited && <span className="cdt-pill edited">Edited</span>}
+          </div>
         </header>
 
         <div className="idt-grid">
           {/* kolom kiri: data, tombol, angka */}
           <div className="idt-col">
-            <dl className="idt-info">
+            <dl className="idt-info cdt-card">
               {infoRows(section, c).map(([k, v]) => (
                 <div key={k} className="idt-row">
                   <dt>{k}</dt>
@@ -258,16 +266,16 @@ export default function InspectionDetail({
             </div>
 
             <div className="idt-stats">
-              <div className="idt-stat">
+              <div className="idt-stat bad">
                 <strong className="bad">{fmt(defects)}</strong>
                 <span>Defect Found</span>
               </div>
-              <div className="idt-stat">
+              <div className={`idt-stat ${lv}`}>
                 <strong className={lv}>{fmt(rate)}%</strong>
                 <span>% Defect</span>
                 <em className={lv}>{LEVEL_TEXT[lv]}</em>
               </div>
-              <div className="idt-stat">
+              <div className="idt-stat ink">
                 <strong className="ink">
                   {fmt(transferCard ? c.transfer : c.qty)}
                 </strong>
@@ -278,7 +286,7 @@ export default function InspectionDetail({
 
           {/* kolom kanan: defect dan catatan */}
           <div className="idt-col">
-            <section className="idt-card" aria-label="Most area defect">
+            <section className="idt-card cdt-card" aria-label="Most area defect">
               <h2>Most area defect</h2>
               {groups.length === 0 ? (
                 <p className="idt-muted">
@@ -337,7 +345,7 @@ export default function InspectionDetail({
               )}
             </section>
 
-            <section className="idt-card" aria-label="Notes">
+            <section className="idt-card cdt-card" aria-label="Notes">
               <div className="idt-cardhead">
                 <h2>Notes</h2>
                 {!editNote && canEdit && (

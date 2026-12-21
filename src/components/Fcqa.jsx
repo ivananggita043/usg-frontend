@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import Pager from "./Pager.jsx";
 import { fetchFcqa } from "../api/fcqa.js";
 import { useRemembered } from "../hooks/useRemembered.js";
@@ -121,6 +122,7 @@ export default function Fcqa({ onBack, onOpen }) {
         <header className="us-head">
           <button type="button" className="us-back" aria-label="Back" onClick={onBack}>‹</button>
           <h1 className="us-title">FCQA</h1>
+        <PageMenu active="fcqa" />
         </header>
 
         <div className="fq-grid">

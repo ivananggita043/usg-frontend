@@ -1,0 +1,71 @@
+/* Tema Result Detail (Cutting, Sewing, Washing, Finishing, Packing): tema sama dengan History (kartu putih, garis indigo-oranye, badge, tombol gradasi) */
+.idt.hst { --indigo: #3748a1; --indigo-light: #eef1ff; --orange: #f28c45; --ink: #29345f; --muted: #788099; --red: #e5312b; --green: #16834c; --warn: #c77700; background: linear-gradient(180deg, #f6f7fd, #fff 320px); font-family: "Poppins", system-ui, sans-serif; }
+.idt.hst .idt-head { gap: 10px; }
+.cdt-titlebox { min-width: 0; }
+.idt.hst .idt-title { font-size: 22px; font-weight: 750; letter-spacing: -0.3px; }
+.cdt-sub { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.cdt-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+.cdt-pill { padding: 4px 12px; font-size: 13px; font-weight: 750; line-height: 18px; white-space: nowrap; border-radius: 8px; }
+.cdt-pill.good { color: var(--green); background: #eaf8f0; }
+.cdt-pill.bad { color: var(--red); background: #fff0ef; }
+.cdt-pill.edited { color: var(--indigo); background: #fff; border: 1px solid var(--indigo); }
+
+/* kartu dasar seperti kartu history */
+.cdt-card { position: relative; overflow: hidden; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: 0 4px 12px rgba(35, 47, 100, 0.045); }
+.idt.hst .idt-card.cdt-card { padding: 18px 18px 18px 22px; }
+.cdt-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+.idt.hst .idt-card h2 { font-size: 17px; font-weight: 750; color: var(--indigo); }
+.idt.hst .idt-info.cdt-card { padding: 8px 18px 8px 22px; }
+.idt.hst .idt-row { grid-template-columns: 120px minmax(0, 1fr); padding: 11px 0; font-size: 15px; }
+.idt.hst .idt-row dt { font-weight: 600; color: var(--muted); }
+.idt.hst .idt-row dd { font-weight: 650; color: var(--ink); }
+
+/* tombol */
+.idt.hst .idt-btn { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 700; }
+.idt.hst .idt-btn.primary { background: linear-gradient(120deg, #3748a1, #596dc9); box-shadow: 0 5px 14px rgba(55, 72, 161, 0.18); }
+.idt.hst .idt-btn.danger { border: 1px solid #f3c4c0; }
+.idt.hst .idt-mini { border-radius: 12px; }
+
+/* tiga angka */
+.idt.hst .idt-stat { position: relative; overflow: hidden; min-height: 104px; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; box-shadow: 0 4px 12px rgba(35, 47, 100, 0.045); }
+.idt.hst .idt-stat::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--indigo); }
+.idt.hst .idt-stat.bad::before { background: var(--red); }
+.idt.hst .idt-stat.warn::before { background: var(--warn); }
+.idt.hst .idt-stat.good::before { background: var(--green); }
+.idt.hst .idt-stat strong { font-size: 28px; font-weight: 780; }
+.idt.hst .idt-stat span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.idt.hst .idt-stat em { font-size: 13px; font-weight: 700; }
+
+/* daftar style: satu kartu kecil per style */
+.cdt-styles { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.cdt-style { padding: 14px; border: 1px solid #e6e9f5; border-left: 4px solid var(--green); border-radius: 14px; background: #fff; }
+.cdt-style.bad { border-left-color: var(--red); }
+.cdt-style-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cdt-style-name { margin: 0; min-width: 0; font-size: 16px; font-weight: 750; color: var(--ink); overflow-wrap: anywhere; }
+.cdt-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 0; }
+.cdt-facts div { min-width: 0; }
+.cdt-facts .full { grid-column: 1 / -1; }
+.cdt-facts dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+.cdt-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.cdt-facts dd.bad { color: var(--red); }
+
+/* jenis defect dengan batang */
+.cdt-types { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.cdt-type-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.cdt-type-row b { font-size: 17px; font-weight: 780; color: var(--red); }
+.cdt-bar { display: block; height: 8px; margin-top: 6px; background: #eef0f6; border-radius: 99px; overflow: hidden; }
+.cdt-bar i { display: block; height: 100%; background: var(--red); border-radius: 99px; }
+
+@media (min-width: 640px) { .cdt-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Most area defect (Sewing, Washing, Finishing, Packing) */
+.idt.hst .idt-areas { margin-top: 12px; display: grid; gap: 10px; }
+.idt.hst .idt-areas > li { border: 1px solid #e6e9f5; border-left: 4px solid var(--red); border-radius: 14px; background: #fff; overflow: hidden; }
+.idt.hst .idt-areas > li:last-child { border-bottom: 1px solid #e6e9f5; }
+.idt.hst .idt-area { min-height: 52px; padding: 8px 14px; font-size: 15px; }
+.idt.hst .idt-area .nm { font-weight: 750; color: var(--ink); }
+.idt.hst .idt-area b { font-size: 18px; font-weight: 780; color: var(--red); }
+.idt.hst .idt-types { margin: 0; padding: 4px 14px 12px; border-radius: 0; background: #f8f9fe; border-top: 1px dashed #d5d9ea; }
+.idt.hst .idt-types li { font-size: 15px; font-weight: 600; color: var(--ink); }
+.idt.hst .idt-types b { font-weight: 780; color: var(--red); }
+.idt.hst .idt-hint { font-size: 14px; color: var(--muted); }

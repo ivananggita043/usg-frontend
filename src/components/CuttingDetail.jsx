@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./InspectionDetail.css";
+import "./DetailTheme.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -101,7 +102,7 @@ export default function CuttingDetail({
   );
 
   return (
-    <main className="idt">
+    <main className="idt hst">
       <div className="idt-wrap">
         <header className="idt-head">
           <button type="button" className="idt-back" aria-label="Back" onClick={onBack}>
@@ -110,12 +111,19 @@ export default function CuttingDetail({
                     strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <h1 className="idt-title">Result Detail</h1>
+          <div className="cdt-titlebox">
+            <h1 className="idt-title">Result Detail</h1>
+            <p className="cdt-sub">CUTTING · {c.id}</p>
+          </div>
+          <div className="cdt-badges">
+            <span className={`cdt-pill ${defects > 0 ? "bad" : "good"}`}>{defects > 0 ? "Defect" : "Pass"}</span>
+            {c.edited && <span className="cdt-pill edited">Edited</span>}
+          </div>
         </header>
 
         <div className="idt-grid">
           <div className="idt-col">
-            <dl className="idt-info">
+            <dl className="idt-info cdt-card">
               {rows.map(([k, v]) => (
                 <div key={k} className="idt-row">
                   <dt>{k}</dt>
@@ -152,16 +160,16 @@ export default function CuttingDetail({
             )}
 
             <div className="idt-stats">
-              <div className="idt-stat">
+              <div className="idt-stat bad">
                 <strong className="bad">{fmt(defects)}</strong>
                 <span>Defect Found</span>
               </div>
-              <div className="idt-stat">
+              <div className={`idt-stat ${lv}`}>
                 <strong className={lv}>{fmt(rate)}%</strong>
                 <span>% Defect</span>
                 <em className={lv}>{LEVEL_TEXT[lv]}</em>
               </div>
-              <div className="idt-stat">
+              <div className="idt-stat ink">
                 <strong className="ink">{fmt(inspect)}</strong>
                 <span>QTY Inspect</span>
               </div>
@@ -169,43 +177,53 @@ export default function CuttingDetail({
           </div>
 
           <div className="idt-col">
-            <section className="idt-card" aria-label="Styles">
+            <section className="idt-card cdt-card" aria-label="Styles">
               <h2>Styles checked</h2>
-              <ul className="idt-areas">
-                {items.map((i, n) => (
-                  <li key={i.id ?? n}>
-                    <div style={{ padding: "10px 2px" }}>
-                      <p style={{ margin: 0, fontSize: 16, fontWeight: 600, overflowWrap: "anywhere" }}>
-                        {i.buyerName} / {i.styleCode} 
-                      </p>
-                      <p className="idt-hint">LOT {i.lot} · Operator {i.operatorName}</p>
-                      <p className="idt-hint">
-                        Inspect {i.quantityInspect} · Defect {i.quantityDefect ?? 0}
-                        {i.quantityDefect > 0 && i.defectTypeName ? ` · ${i.defectTypeName}` : ""}
-                      </p>
-                    </div>
-                  </li>
-                ))}
+              <ul className="cdt-styles">
+                {items.map((i, n) => {
+                  const q = i.quantityInspect || 0;
+                  const d = i.quantityDefect || 0;
+                  const r = q ? (d / q) * 100 : 0;
+                  return (
+                    <li key={i.id ?? n} className={`cdt-style ${d > 0 ? "bad" : "good"}`}>
+                      <div className="cdt-style-top">
+                        <p className="cdt-style-name">{i.buyerName} / {i.styleCode}</p>
+                        <span className={`cdt-pill ${d > 0 ? "bad" : "good"}`}>{d > 0 ? "Defect" : "Pass"}</span>
+                      </div>
+                      <dl className="cdt-facts">
+                        <div><dt>LOT</dt><dd>{i.lot || "-"}</dd></div>
+                        <div><dt>Operator</dt><dd>{i.operatorName || "-"}</dd></div>
+                        <div><dt>QTY Inspect</dt><dd>{fmt(q)}</dd></div>
+                        <div><dt>QTY Defect</dt><dd className={d > 0 ? "bad" : ""}>{fmt(d)}</dd></div>
+                        <div><dt>% Defect</dt><dd>{fmt(r)}%</dd></div>
+                        {d > 0 && i.defectTypeName ? <div className="full"><dt>Defect type</dt><dd>{i.defectTypeName}</dd></div> : null}
+                      </dl>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
 
-            <section className="idt-card" aria-label="Defect types">
+            <section className="idt-card cdt-card" aria-label="Defect types">
               <h2>Defect types</h2>
               {types.length === 0 ? (
                 <p className="idt-muted">No defects recorded. This check passed.</p>
               ) : (
-                <ul className="idt-types" style={{ marginTop: 10 }}>
+                <ul className="cdt-types">
                   {types.map((t) => (
                     <li key={t.name}>
-                      <span>{t.name}</span>
-                      <b>{t.count}</b>
+                      <div className="cdt-type-row">
+                        <span>{t.name}</span>
+                        <b>{t.count}</b>
+                      </div>
+                      <span className="cdt-bar"><i style={{ width: `${(t.count / types[0].count) * 100}%` }} /></span>
                     </li>
                   ))}
                 </ul>
               )}
             </section>
 
-            <section className="idt-card" aria-label="Notes">
+            <section className="idt-card cdt-card" aria-label="Notes">
               <div className="idt-cardhead">
                 <h2>Notes</h2>
                 {!editNote && canEdit && (

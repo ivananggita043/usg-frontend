@@ -9,6 +9,7 @@ const OTHER = "OTHER"; // defect tanpa kategori
 
 // urutan kategori di halaman; yang tidak dikenal ditaruh di belakang
 const CATEGORY_ORDER = [
+  "DEFECT_SEWING",
   "DEFECT_BACK_TO_LINE",
   "DEFECT_TRIMMING",
   "DEFECT_STAIN",

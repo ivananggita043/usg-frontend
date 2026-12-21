@@ -18,6 +18,12 @@ import "./LiveDashboard.css";
 
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+const MAX_BACK_DAYS = 1; // tanggal yang bisa dipilih: hari ini sampai 1 hari ke belakang (kemarin)
+const backDate = (iso, n) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+};
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const num = (n) => Math.round(Number(n)).toLocaleString("en-US");
 const pct = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
@@ -428,6 +434,7 @@ function Slot({ res, empty, children }) {
 /* ---------- halaman ---------- */
 export default function LiveDashboard({ onExit }) {
   const TODAY = todayISO();
+  const EARLIEST = backDate(TODAY, MAX_BACK_DAYS);
   const now = useClock();
   const { tick, updatedAt } = useLiveTick();
   const [date, setDate] = useState(TODAY);
@@ -507,8 +514,8 @@ export default function LiveDashboard({ onExit }) {
               <span className="ds">{shortDay(date)} {date.slice(0, 4)}</span>
               <span className="chev" aria-hidden="true" />
             </button>
-            <input ref={dateRef} className="lv-datenative" type="date" value={date} max={TODAY} tabIndex={-1}
-              aria-label="Choose date" onChange={(e) => e.target.value && setDate(e.target.value)} />
+            <input ref={dateRef} className="lv-datenative" type="date" value={date} min={EARLIEST} max={TODAY} tabIndex={-1}
+              aria-label="Choose date" onChange={(e) => { const v = e.target.value; if (v && v >= EARLIEST && v <= TODAY) setDate(v); }} />
           </div>
           {!isLive && <button type="button" className="lv-btn" onClick={() => setDate(TODAY)}>Back to today</button>}
           <span className="lv-grow" />

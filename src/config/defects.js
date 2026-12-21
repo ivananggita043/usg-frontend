@@ -108,7 +108,6 @@ export function categoriesFor(section) {
 
   const extra = SECTION_EXTRA[section];
   if (extra) base.push({ key: extra.label, label: extra.label, kind: "type", types: extra.types });
-  // washing: "BACK TO LINE" juga tampil sebagai "DEFECT SEWING" (hanya kata-katanya; key tetap)
-  if (section === "washing") return base.map((c) => (c.key === "BACK TO LINE" ? { ...c, label: "DEFECT SEWING" } : c));
-  return base;
+  // sewing dan washing: "BACK TO LINE" juga tampil sebagai "DEFECT SEWING" (hanya kata-katanya; key tetap)
+  return base.map((c) => (c.key === "BACK TO LINE" ? { ...c, label: "DEFECT SEWING" } : c));
 }

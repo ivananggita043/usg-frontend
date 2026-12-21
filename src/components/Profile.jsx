@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import MenuIcon from "./MenuIcon.jsx";
+import MenuDrawer from "./MenuDrawer.jsx";
 import { fetchMe } from "../api/users.js";
 import "./DashboardUser.css";
 import "./Profile.css";
@@ -42,16 +42,16 @@ export default function Profile({
     return () => ac.abort();
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return;
+  // useEffect(() => {
+  //   if (!menuOpen) return;
 
-    const handleEscape = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
+  //   const handleEscape = (e) => {
+  //     if (e.key === "Escape") setMenuOpen(false);
+  //   };
 
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [menuOpen]);
+  //   window.addEventListener("keydown", handleEscape);
+  //   return () => window.removeEventListener("keydown", handleEscape);
+  // }, [menuOpen]);
 
   const data = {
     ...user,
@@ -148,64 +148,15 @@ export default function Profile({
           </section>
         </div>
       </div>
-
-      <div
-        className={`overlay ${menuOpen ? "show" : ""}`}
-        onClick={() => setMenuOpen(false)}
+      <MenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        user={user}
+        items={MENU}
+        active="profile"      // sebelumnya "attendance"
+        onSelect={handleNavigate}
+        onLogout={onLogout}
       />
-
-      <nav
-        className={`drawer ${menuOpen ? "open" : ""}`}
-        aria-hidden={!menuOpen}
-        aria-label="Main menu"
-      >
-        <div className="drawer-head">
-          <div className="avatar">
-            {(data.name || data.code || "U").charAt(0).toUpperCase()}
-          </div>
-
-          <div className="drawer-who">
-            <div className="drawer-name">{data.name || data.code || "User"}</div>
-            <div className="drawer-area">{data.area || data.role || "QC"}</div>
-          </div>
-
-          <button
-            type="button"
-            className="drawer-close"
-            aria-label="Close menu"
-            onClick={() => setMenuOpen(false)}
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="drawer-list">
-          {MENU.map((item) => (
-            <button
-              type="button"
-              key={item.key}
-              className={`drawer-item ${item.key === "profile" ? "active" : ""
-                }`}
-              onClick={() => handleNavigate(item.key)}
-            >
-              <MenuIcon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="logout"
-          onClick={() => {
-            setMenuOpen(false);
-            onLogout?.();
-          }}
-        >
-          <span>↪</span>
-          LOG OUT
-        </button>
-      </nav>
     </main>
   );
 }

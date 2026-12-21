@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import { hourLabel } from "../config/sections.js";
 import { categoriesFor } from "../config/defects.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import "./QcStandard.css";
+import "./QcDefect.css";
 
 const lineLabel = (l) => (/^\d$/.test(String(l)) ? `0${l}` : l);
 const keyOf = (cat, area, type) => [cat.key, area ?? "", type].join("|");
@@ -70,6 +72,18 @@ export default function QcStandard({
       .reduce((s, [, e]) => s + e.count, 0);
   const countOf = (a, type) => counts[keyOf(cat, a, type)]?.count ?? 0;
 
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const dirty = Object.keys(counts).length > 0;
+
+  const handleBack = () => {
+    if (dirty) {
+      setConfirmOpen(true);
+    } else {
+      onBack?.();
+    }
+  };
+
   // setelah area dipilih, geser layar ke daftar defect type
   useEffect(() => {
     if (area)
@@ -131,8 +145,8 @@ export default function QcStandard({
       const msg = e?.message || "";
       setError(
         /sudah pernah diinput/i.test(msg)
-        ? "This hour slot has already been submitted for this line today. Please choose another hour or edit the existing entry in All Data."
-        : msg || "Failed to submit. Please try again.",
+          ? "This hour slot has already been submitted for this line today. Please choose another hour or edit the existing entry in All Data."
+          : msg || "Failed to submit. Please try again.",
       );
     }
   };

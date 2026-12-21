@@ -627,12 +627,17 @@ export default function App() {
             if (key === "home") setScreen("dashboard");
             if (key === "profile") setScreen("profile");
             if (key === "records") setScreen("records");
+            if (key === "history") {
+              forgetRemembered("fh.");
+              setHistoryFocus(null);
+              setHistSec(null);
+              setScreen("history");
+            }
           }}
           onLogout={() => handleLogout()}
         />
       );
     }
-
     if (current === "adminattendance") {
       return (
         <AttendanceAdmin
@@ -815,19 +820,21 @@ export default function App() {
         />
       );
     }
-
     if (current === "profile") {
       return (
         <Profile
           user={user}
           onBack={() => setScreen("dashboard")}
           onNavigate={(key) => {
-            if (key === "home") {
-              setScreen("dashboard");
-            }
-
+            if (key === "home") setScreen("dashboard");
             if (key === "attendance") {
-              setScreen("attendance");
+              setScreen(isAdmin ? "adminattendance" : "attendance");
+            }
+            if (key === "history") {
+              forgetRemembered("fh.");
+              setHistoryFocus(null);
+              setHistSec(null);
+              setScreen("history");
             }
           }}
           onLogout={() => handleLogout()}

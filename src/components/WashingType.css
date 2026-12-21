@@ -1,11 +1,122 @@
-.wt { display: grid; gap: 16px; padding: 24px 20px; max-width: 560px; margin: 0 auto; }
-.wt-sub { margin: 0; font-size: 18px; font-weight: 600; }
-.wt-card {
-  display: grid; gap: 6px; min-height: 110px; padding: 20px;
-  text-align: left; background: #fff; color: inherit;
-  border: 2px solid var(--indigo); border-radius: 16px; cursor: pointer;
+.wt {
+  display: grid;
+  gap: 16px;
+  padding: 24px 20px;
+  max-width: 560px;
+  margin: 0 auto;
 }
-.wt-card strong { font-size: 24px; color: var(--indigo); }
-.wt-card span { font-size: 16px; }
-.wt-card:active { background: #eef0ff; }
-.wt-card:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
+
+.wt-sub {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.wt-card {
+  display: grid;
+  gap: 6px;
+  min-height: 110px;
+  padding: 20px;
+  text-align: left;
+  background: #fff;
+  color: inherit;
+  border: 2px solid var(--indigo);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.wt-card strong {
+  font-size: 24px;
+  color: var(--indigo);
+}
+
+.wt-card span {
+  font-size: 16px;
+}
+
+.wt-card:active {
+  background: #eef0ff;
+}
+
+.wt-card:focus-visible {
+  outline: 3px solid var(--indigo);
+  outline-offset: 3px;
+}
+
+.newqc .newqc-frame .wt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+.newqc .wt-sub {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #788099;
+}
+
+.newqc .wt-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 18px 20px 18px 24px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(55, 72, 161, 0.09);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff, #fafbff);
+  box-shadow: 0 4px 12px rgba(35, 47, 100, 0.045);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.newqc .wt-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #3748a1, #f28c45);
+}
+
+.newqc .wt-card strong {
+  font-size: 17px;
+  font-weight: 750;
+  color: #3748a1;
+}
+
+.newqc .wt-card span {
+  font-size: 13px;
+  color: #788099;
+}
+
+.newqc .wt-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(55, 72, 161, 0.18);
+  box-shadow: 0 12px 28px rgba(35, 47, 100, 0.11);
+}
+
+.newqc .wt-card:active {
+  transform: scale(0.98);
+}
+
+.newqc .wt-card:focus-visible {
+  outline: 3px solid #f28c45;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .newqc .newqc-frame .wt {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+}

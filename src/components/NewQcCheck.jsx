@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import { hourLabel, openHours, nextSlot, GRACE_MINUTES } from "../config/sections.js";
-import { useBuyers } from "../api/buyers.js"
+import { useBuyers } from "../api/buyers.js";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 import "./NewQcCheck.css";
 
 const FIELDS = [
@@ -14,7 +15,6 @@ const FIELDS = [
     numeric: true,
   },
 ];
-
 
 export default function NewQcCheck({
   hourly = false,
@@ -31,30 +31,51 @@ export default function NewQcCheck({
   const [proc, setProc] = useState("");
   const [hours, setHours] = useState(() => openHours().reverse());
   const [hour, setHour] = useState(() => String(openHours()[0] ?? ""));
+
   useEffect(() => {
     if (!hourly) return undefined;
     const tick = () => {
       const open = openHours().reverse();
       setHours(open);
-      setHour((cur) => (open.map(String).includes(cur) ? cur : String(open[0] ?? "")));
+      setHour((cur) =>
+        open.map(String).includes(cur) ? cur : String(open[0] ?? ""),
+      );
     };
     tick();
     const t = setInterval(tick, 20000);
     return () => clearInterval(t);
   }, [hourly]);
+
   const [lineId, setLineId] = useState(lineIds[0] ?? "");
   const [error, setError] = useState("");
-  const { buyers, loading: buyersLoading, error: buyersError, reload: reloadBuyers } = useBuyers();
+  const {
+    buyers,
+    loading: buyersLoading,
+    error: buyersError,
+    reload: reloadBuyers,
+  } = useBuyers();
   const [values, setValues] = useState({
     buyer: "",
     style: "",
     color: "",
     inspect: "",
-    transfer: "",
+    transfer: "0",
     cartons: "",
   });
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const UPPER = ["buyer", "style", "color"];
+
+  // true kalau sudah ada isian yang akan hilang saat keluar
+  const dirty = Boolean(
+    ["buyer", "style", "color", "inspect", "cartons"].some((k) => values[k]) ||
+      (values.transfer && values.transfer !== "0") ||
+      wash.handfeel ||
+      wash.grade ||
+      proc,
+  );
+
+  const handleCancel = () => (dirty ? setConfirmOpen(true) : onBack?.());
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -76,8 +97,10 @@ export default function NewQcCheck({
         "This account has no line assigned. Please contact your admin.",
       );
     if (hourly && !hour)
-      return setError("No hourly slot is open right now. Please try again when the slot opens.");
-    if (!values.buyer) return setError("Please chose buyer.")
+      return setError(
+        "No hourly slot is open right now. Please try again when the slot opens.",
+      );
+    if (!values.buyer) return setError("Please choose a buyer.");
     const inspect = Number(values.inspect);
     const transfer = Number(values.transfer);
     if (inspect < 1) return setError("Inspect must be at least 1.");
@@ -109,214 +132,268 @@ export default function NewQcCheck({
 
   return (
     <main className="newqc">
-      <StatusBar />
+      <div className="newqc-frame">
+        <StatusBar />
 
-      <header className="newqc-head">
-        <button
-          type="button"
-          className="newqc-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <h1 className="newqc-title">New QC Check</h1>
-      </header>
+        <header className="newqc-head">
+          <div className="newqc-heading">
+            <h1 className="newqc-title">New QC Check</h1>
+            <p className="newqc-sub">Fill in the details to start</p>
+          </div>
+        </header>
 
-      <form className="newqc-form" onSubmit={handleSubmit}>
-        {error && (
-          <p
-            role="alert"
-            style={{ color: "#c62828", fontSize: 16, fontWeight: 600 }}
-          >
-            {error}
-          </p>
-        )}
+        <form className="newqc-form" onSubmit={handleSubmit}>
+          {error && (
+            <p
+              role="alert"
+              style={{ color: "#c62828", fontSize: 16, fontWeight: 600 }}
+            >
+              {error}
+            </p>
+          )}
 
-        {hourly && (
-          <label className="nq-field">
-            <span className="nq-label">Hours</span>
-            {hours.length > 0 ? (
-              <select name="hour" value={hour} onChange={(e) => setHour(e.target.value)}>
-                {hours.map((h) => (
-                  <option key={h} value={h}>
-                    {hourLabel(h)}
+          {hourly && (
+            <div className="nq-field nq-hours">
+              <label className="nq-label" htmlFor="nq-hour">
+                Hours
+              </label>
+
+              {hours.length > 0 ? (
+                <select
+                  id="nq-hour"
+                  name="hour"
+                  value={hour}
+                  onChange={(e) => setHour(e.target.value)}
+                  required
+                >
+                  {hours.map((h) => (
+                    <option key={h} value={h}>
+                      {hourLabel(h)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="nq-closed" role="status">
+                  <div className="nq-closed-icon" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </div>
+                  <div className="nq-closed-text">
+                    <strong>No slot is open right now</strong>
+                    <span>
+                      The {hourLabel(nextSlot().hour)} slot opens at{" "}
+                      {String(nextSlot().opensAt).padStart(2, "0")}.00.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <p className="nq-rule">
+                A slot opens when its hour ends and stays open for{" "}
+                {GRACE_MINUTES} minutes.
+              </p>
+            </div>
+          )}
+
+          {withProcess && (
+            <label className="nq-field">
+              <span className="nq-label">Process</span>
+              <select
+                value={proc}
+                onChange={(e) => setProc(e.target.value)}
+                required
+              >
+                <option value="">Select process</option>
+                <option value="WASH">Wash</option>
+                <option value="NON_WASH">Non-Wash</option>
+              </select>
+            </label>
+          )}
+
+          {withWashing && (
+            <>
+              <label className="nq-field">
+                <span className="nq-label">Handfeel</span>
+                <input
+                  type="text"
+                  placeholder="e.g. Soft"
+                  maxLength={50}
+                  value={wash.handfeel}
+                  onChange={(e) =>
+                    setWash((w) => ({
+                      ...w,
+                      handfeel: e.target.value.toUpperCase(),
+                    }))
+                  }
+                  autoComplete="off"
+                  required
+                />
+              </label>
+              <label className="nq-field">
+                <span className="nq-label">Grade</span>
+                <input
+                  type="text"
+                  placeholder="e.g. 3-4 Darker"
+                  maxLength={50}
+                  value={wash.grade}
+                  onChange={(e) =>
+                    setWash((w) => ({
+                      ...w,
+                      grade: e.target.value.toUpperCase(),
+                    }))
+                  }
+                  autoComplete="off"
+                  required
+                />
+              </label>
+            </>
+          )}
+
+          {lineIds.length > 1 && (
+            <label className="nq-field">
+              <span className="nq-label">Line</span>
+              <select
+                value={lineId}
+                onChange={(e) => setLineId(e.target.value)}
+                required
+              >
+                {lineIds.map((id, i) => (
+                  <option key={id} value={id}>
+                    {lineNames[i] || `Line ${i + 1}`}
                   </option>
                 ))}
               </select>
-            ) : (
-              <span className="nq-hint" role="status" style={{ color: "#9a5b00", fontWeight: 600, fontSize: 16 }}>
-                No slot is open now. The {hourLabel(nextSlot().hour)} slot opens at{" "}
-                {String(nextSlot().opensAt).padStart(2, "0")}.00.
-              </span>
-            )}
-            <span className="nq-hint">
-              A slot opens when its hour ends and stays open for {GRACE_MINUTES} minutes.
-            </span>
-          </label>
-        )}
+            </label>
+          )}
 
-        {withProcess && (
           <label className="nq-field">
-            <span className="nq-label">Process</span>
+            <span className="nq-label">Buyer</span>
             <select
-              value={proc}
-              onChange={(e) => setProc(e.target.value)}
+              name="buyer"
+              value={values.buyer}
+              onChange={handleChange}
+              disabled={buyersLoading || !!buyersError}
               required
             >
-              <option value="">Select process</option>
-              <option value="WASH">Wash</option>
-              <option value="NON_WASH">Non-Wash</option>
-            </select>
-          </label>
-        )}
-
-        {withWashing && (
-          <>
-            <label className="nq-field">
-              <span className="nq-label">Handfeel</span>
-              <input
-                type="text"
-                placeholder="e.g. Soft"
-                maxLength={50}
-                value={wash.handfeel}
-                onChange={(e) =>
-                  setWash((w) => ({
-                    ...w,
-                    handfeel: e.target.value.toUpperCase(),
-                  }))
-                }
-                autoComplete="off"
-                required
-              />
-            </label>
-            <label className="nq-field">
-              <span className="nq-label">Grade</span>
-              <input
-                type="text"
-                placeholder="e.g. 3-4 Darker"
-                maxLength={50}
-                value={wash.grade}
-                onChange={(e) =>
-                  setWash((w) => ({
-                    ...w,
-                    grade: e.target.value.toUpperCase(),
-                  }))
-                }
-                autoComplete="off"
-                required
-              />
-            </label>
-          </>
-        )}
-
-        {lineIds.length > 1 && (
-          <label className="nq-field">
-            <span className="nq-label">Line</span>
-            <select value={lineId} onChange={(e) => setLineId(e.target.value)}>
-              {lineIds.map((id, i) => (
-                <option key={id} value={id}>
-                  {lineNames[i] || `Line ${i + 1}`}
+              <option value="">
+                {buyersLoading ? "Loading buyers..." : "Select buyer"}
+              </option>
+              {buyers.map((b) => (
+                <option key={b.id} value={b.name}>
+                  {b.name}
                 </option>
               ))}
             </select>
+            {buyersError && (
+              <span
+                className="nq-hint"
+                role="alert"
+                style={{ color: "#c62828", fontWeight: 600 }}
+              >
+                {buyersError}{" "}
+                <button
+                  type="button"
+                  onClick={reloadBuyers}
+                  style={{
+                    minHeight: 44,
+                    font: "inherit",
+                    textDecoration: "underline",
+                    background: "none",
+                    border: 0,
+                    color: "#3748a1",
+                    cursor: "pointer",
+                  }}
+                >
+                  Retry
+                </button>
+              </span>
+            )}
           </label>
-        )}
 
-        <label className="nq-field">
-          <span className="nq-label">Buyer</span>
-          <select 
-          name="buyer" 
-          value={values.buyer}
-          onChange={handleChange}
-          disabled={buyersLoading || !!buyersError}
-          required
-          >
-            <option value="">
-              {buyersLoading ? "Loading buyers..." : "Select buyer"}
-            </option>
-            {buyers.map((b) => (
-              <option key={b.id} value={b.name}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          {buyersError && (
-            <span className="nq-hint" role="alert" style={{ color: "#c62828", fontWeight: 600 }}>
-              {buyersError}{" "}
-              <button type="button" onClick={reloadBuyers} style={{ minHeight: 44, font: "inherit", textDecoration: "underline", background: "none", border: 0, color: "#3748a1", cursor: "pointer" }}>
-                Retry
-              </button>
-            </span>
+          {FIELDS.map((f) => (
+            <label key={f.name} className="nq-field">
+              <span className="nq-label">{f.label}</span>
+              <input
+                name={f.name}
+                type="text"
+                inputMode={f.numeric ? "numeric" : "text"}
+                placeholder={f.placeholder}
+                value={values[f.name]}
+                onChange={handleChange}
+                autoComplete="off"
+                required
+              />
+            </label>
+          ))}
+
+          {withTransfer && (
+            <label className="nq-field">
+              <span className="nq-label">Transfer</span>
+              <input
+                name="transfer"
+                type="text"
+                inputMode="numeric"
+                placeholder="Quantity to transfer"
+                value={values.transfer}
+                onChange={handleChange}
+                onFocus={(e) => e.target.select()}
+                autoComplete="off"
+                required
+              />
+            </label>
           )}
-        </label>
 
-        {FIELDS.map((f) => (
-          <label key={f.name} className="nq-field">
-            <span className="nq-label">{f.label}</span>
-            <input
-              name={f.name}
-              type="text"
-              inputMode={f.numeric ? "numeric" : "text"}
-              placeholder={f.placeholder}
-              value={values[f.name]}
-              onChange={handleChange}
-              autoComplete="off"
-              required
-            />
-          </label>
-        ))}
+          {withCartons && (
+            <label className="nq-field">
+              <span className="nq-label">Cartons checked today</span>
+              <input
+                name="cartons"
+                type="text"
+                inputMode="numeric"
+                placeholder="Number of cartons"
+                value={values.cartons}
+                onChange={handleChange}
+                autoComplete="off"
+                required
+              />
+            </label>
+          )}
 
-        {withTransfer && (
-          <label className="nq-field">
-            <span className="nq-label">Transfer</span>
-            <input
-              name="transfer"
-              type="text"
-              inputMode="numeric"
-              placeholder="Quantity to transfer"
-              value={values.transfer}
-              onChange={handleChange}
-              autoComplete="off"
-              required
-            />
-          </label>
-        )}
+          <div className="nq-actions">
+            <button
+              type="submit"
+              className="nq-submit"
+              disabled={hourly && hours.length === 0}
+            >
+              Start QC Check
+            </button>
+            <button type="button" className="nq-cancel" onClick={handleCancel}>
+              Cancel
+            </button>
+          </div>
+        </form>
 
-        {withCartons && (
-          <label className="nq-field">
-            <span className="nq-label">Cartons checked today</span>
-            <input
-              name="cartons"
-              type="text"
-              inputMode="numeric"
-              placeholder="Number of cartons"
-              value={values.cartons}
-              onChange={handleChange}
-              autoComplete="off"
-              required
-            />
-          </label>
-        )}
-
-        <button type="submit" className="nq-submit" disabled={hourly && hours.length === 0}> 
-          Start QC Check
-        </button>
-      </form>
+        <ConfirmDialog
+          open={confirmOpen}
+          message="The data you entered will be lost."
+          onConfirm={() => {
+            setConfirmOpen(false);
+            onBack?.();
+          }}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      </div>
     </main>
   );
 }

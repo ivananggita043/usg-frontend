@@ -30,6 +30,13 @@
   box-sizing: border-box;
 }
 
+main.dash .hs-tools,
+main.dash .hs-tools *,
+main.dash .hs-tools *::before,
+main.dash .hs-tools *::after {
+  box-sizing: border-box;
+}
+
 .hs {
   display: block;
   width: 100%;
@@ -214,6 +221,17 @@ main.dash:has(.hs) .hs {
   color: #a4a9bf;
 }
 
+main.dash .hs-filters,
+main.dash .hs-dates {
+  width: 100%;
+  max-width: 100%;
+}
+
+main.dash .hs-filters>*,
+main.dash .hs-dates>* {
+  min-width: 0;
+}
+
 .hs-filters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -227,7 +245,10 @@ main.dash:has(.hs) .hs {
   width: 100%;
   min-width: 0;
   height: 48px;
-  padding: 0 40px 0 14px;
+  padding: 0 34px 0 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
   border: 1px solid #dfe3f3;
   border-radius: 14px;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='m1 1.5 6 6 6-6' stroke='%233748a1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;
@@ -238,6 +259,7 @@ main.dash:has(.hs) .hs {
   color: var(--ink);
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background-position: right 12px center;
 }
 
 .hs-select:hover {
@@ -314,7 +336,7 @@ main.dash .hs-tools {
   width: 100%;
   max-width: none;
   min-width: 0;
-  margin: 0 0 24px;
+  margin: 20px 0 24px;
 }
 
 main.dash .hs-tools,
@@ -1287,5 +1309,37 @@ main.dash .hs-empty {
   .hs-card:hover,
   .hs-more:hover {
     transform: none !important;
+  }
+}
+
+main.dash .hs-tools,
+main.dash .hs-filters {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+main.dash .hs-filters {
+  display: flex !important;
+  gap: 12px !important;
+  justify-content: space-between !important;
+}
+
+main.dash .hs-filters select.hs-select {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 520px) {
+  main.dash .hs-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  main.dash .hs-filters .hs-select:last-child {
+    grid-column: 1 / -1;
   }
 }

@@ -353,6 +353,86 @@
   }
 }
 
+
+/* ===== ANIMATION ===== */
+
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pf-pulse {
+  0%   { box-shadow: 0 0 0 0 currentColor; }
+  70%  { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.pf-head {
+  animation: pf-rise 0.5s var(--ease-soft) both;
+}
+
+.pf-hero {
+  animation: pf-rise 0.5s var(--ease-soft) 0.08s both;
+}
+
+.pf-card {
+  animation: pf-rise 0.5s var(--ease-soft) 0.16s both;
+}
+
+.pf-avatar {
+  animation: pf-pop 0.5s var(--ease-soft) 0.2s both;
+}
+
+.pf-hero,
+.pf-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.pf-hero:hover,
+.pf-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(55, 72, 161, 0.18);
+  box-shadow: var(--shadow-hover);
+}
+
+.pf-avatar {
+  transition: transform 0.3s var(--ease-soft), background 0.2s ease;
+}
+
+.pf-hero:hover .pf-avatar {
+  transform: scale(1.06) rotate(-4deg);
+  background: #e0e4fa;
+}
+
+.pf-status.on i {
+  animation: pf-pulse 1.8s ease-out infinite;
+}
+
+.pf-row dd {
+  transition: color 0.2s ease;
+}
+
+.pf-row:hover dd {
+  color: var(--indigo);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .profile *,

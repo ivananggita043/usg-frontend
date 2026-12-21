@@ -1,7 +1,6 @@
-
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import MenuIcon from "./MenuIcon.jsx";
+import MenuDrawer from "./MenuDrawer.jsx";
 import { SECTIONS } from "../config/sections.js";
 import {
   useMyAttendance,
@@ -106,16 +105,12 @@ export default function AttendanceHistory({
   const [mode, setMode] = useState("daily");
   const [anchor, setAnchor] = useState(todayISO());
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activePage, setActivePage] = useState("attendance");
 
-  const {
-    range,
-    recs,
-    perf,
-    loading,
-    error,
-    reload,
-    mock,
-  } = useMyAttendance(mode, anchor);
+  const { range, recs, perf, loading, error, reload, mock } = useMyAttendance(
+    mode,
+    anchor,
+  );
 
   const [page, setPage] = useState(1);
   const size = 10;
@@ -123,17 +118,6 @@ export default function AttendanceHistory({
   useEffect(() => {
     setPage(1);
   }, [mode, anchor]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const onKey = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
 
   const pageRecs = recs.slice((page - 1) * size, page * size);
 
@@ -147,6 +131,7 @@ export default function AttendanceHistory({
   );
 
   const handleNavigate = (key) => {
+    setActivePage(key); // item yang ditekan ikut menyala
     setMenuOpen(false);
 
     if (key === "home" && !onNavigate) {
@@ -270,7 +255,7 @@ export default function AttendanceHistory({
           </section>
         )}
 
-        {/* ERROR */}
+        {/* ERROR / RECORDS */}
         {error ? (
           <div className="us-banner" role="alert">
             <p>{error}</p>
@@ -316,11 +301,7 @@ export default function AttendanceHistory({
                         ? "…"
                         : "Present";
 
-                  const t = st
-                    ? st[1]
-                    : r != null
-                      ? tone(r)
-                      : "info";
+                  const t = st ? st[1] : r != null ? tone(r) : "info";
 
                   return (
                     <li key={a.id} className="aa-card ah-card">
@@ -388,60 +369,15 @@ export default function AttendanceHistory({
         )}
       </div>
 
-      {/* DRAWER MENU */}
-      <div
-        className={`overlay ${menuOpen ? "show" : ""}`}
-        onClick={() => setMenuOpen(false)}
+      <MenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        user={user}
+        items={MENU}
+        active={activePage}
+        onSelect={handleNavigate}
+        onLogout={onLogout}
       />
-
-      <nav
-        className={`drawer ${menuOpen ? "open" : ""}`}
-        aria-hidden={!menuOpen}
-        aria-label="Main menu"
-      >
-        <div className="drawer-head">
-          <div className="avatar">
-            <MenuIcon name="profile" size={32} />
-          </div>
-
-          <div className="drawer-who">
-            <p className="drawer-name">{user.name ?? "User"}</p>
-            <p className="drawer-area">
-              {user.area ?? "Garment QC"}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="drawer-close"
-            aria-label="Close menu"
-            onClick={() => setMenuOpen(false)}
-          >
-            <MenuIcon name="close" size={20} />
-          </button>
-        </div>
-
-        <ul className="drawer-list">
-          {MENU.map((m) => (
-            <li key={m.key}>
-              <button
-                type="button"
-                className={`drawer-item ${m.key === "attendance" ? "active" : ""}`}
-                aria-current={m.key === "attendance" ? "page" : undefined}
-                onClick={() => handleNavigate(m.key)}
-              >
-                <MenuIcon name={m.icon} />
-                <span>{m.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <button type="button" className="logout" onClick={onLogout}>
-          <MenuIcon name="logout" size={22} />
-          <span>LOG OUT</span>
-        </button>
-      </nav>
     </main>
   );
 }

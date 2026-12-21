@@ -40,7 +40,13 @@ async function withBuyerIds(body) {
 }
 
 export const createCuttingInspection = async (body) =>
-  apiFetch(BASE, { method: "POST", body: await withBuyerIds(body) });
+  apiFetch(BASE, {
+    method: "POST",
+    body: await withBuyerIds({
+      ...body,
+      inspectionDate: body.inspectionDate,
+    }),
+  });
 
 const PROCESS_LABEL = {
   MARKER: "Marker",

@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import { CUTTING_PROCESSES } from "../config/cuttingProcesses.js";
@@ -16,18 +17,28 @@ const emptyStyle = () => ({
   inspect: "",
   defect: "",
   operator: "",
-  defectTypes: [], // berisi id jenis defect (satu saja)
+  defectTypes: [],
   otherNote: "",
 });
 
 const emptyProcess = () => ({ styles: [emptyStyle()] });
 
+// Tanggal lokal hari ini dalam format YYYY-MM-DD
+const getToday = () => {
+  const today = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+
+  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+};
+
 // pending (kosong) -> started (sebagian terisi) -> ok / defect
 const styleStatus = (s) => {
   const insp = Number(s.inspect) || 0;
   const def = Number(s.defect) || 0;
+
   if (def > 0) return "defect";
   if (insp > 0) return "ok";
+
   return s.operator.trim() !== "" || s.defect !== "" || s.defectTypes.length > 0
     ? "started"
     : "pending";
@@ -36,15 +47,21 @@ const styleStatus = (s) => {
 const percent = (s) => {
   const i = Number(s.inspect) || 0;
   const f = Number(s.defect) || 0;
+
   return i ? `${Math.round((f / i) * 1000) / 10}%` : "";
 };
 
 function Field({ label, className = "", ...input }) {
   const filled = String(input.value ?? "") !== "";
+
   return (
     <label className={`cc-f ${className}`}>
       <span>{label}</span>
-      <input className={filled ? "filled" : ""} autoComplete="off" {...input} />
+      <input
+        className={filled ? "filled" : ""}
+        autoComplete="off"
+        {...input}
+      />
     </label>
   );
 }
@@ -59,20 +76,31 @@ function BuyerSelect({ value, onChange, buyers, loading, error, reload }) {
         onChange={onChange}
         disabled={loading || !!error}
       >
-        <option value="">{loading ? "Loading buyers…" : "Select buyer"}</option>
+        <option value="">
+          {loading ? "Loading buyers…" : "Select buyer"}
+        </option>
+
         {buyers.map((b) => (
           <option key={b.id} value={b.name}>
             {b.name}
           </option>
         ))}
       </select>
+
       {error && (
         <small className="cc-warn" role="alert">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
-            style={{ minHeight: 44, font: "inherit", textDecoration: "underline", background: "none", border: 0, cursor: "pointer" }}
+            style={{
+              minHeight: 44,
+              font: "inherit",
+              textDecoration: "underline",
+              background: "none",
+              border: 0,
+              cursor: "pointer",
+            }}
           >
             Retry
           </button>
@@ -84,15 +112,25 @@ function BuyerSelect({ value, onChange, buyers, loading, error, reload }) {
 
 export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
   const [step, setStep] = useState(0);
+
   const [data, setData] = useState(() =>
-    Object.fromEntries(CUTTING_PROCESSES.map((p) => [p.key, emptyProcess()])),
+    Object.fromEntries(
+      CUTTING_PROCESSES.map((p) => [p.key, emptyProcess()])
+    )
   );
+
   const [lineId, setLineId] = useState(lineIds[0] ?? "");
-  const [types, setTypes] = useState({}); // jenis defect per proses (dari database)
+
+  // Tanggal inspeksi, default hari ini
+  const [inspectionDate, setInspectionDate] = useState(getToday);
+
+  const [types, setTypes] = useState({});
   const [typesError, setTypesError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
   const buyerList = useBuyers();
+
   const stepRefs = useRef([]);
   const lastRef = useRef(null);
   const grew = useRef(false);
@@ -100,113 +138,172 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
   const proc = CUTTING_PROCESSES[step];
   const d = data[proc.key];
   const typeList = types[proc.key] ?? [];
+
   const nameOf = (key, id) =>
     (types[key] ?? []).find((t) => t.id === id)?.name ?? id;
 
-  const filledStyles = d.styles.filter((s) => styleStatus(s) !== "pending");
-  const canSwitch = filledStyles.length === 0; // ganti pilihan proses hanya jika belum ada isian
+  const filledStyles = d.styles.filter(
+    (s) => styleStatus(s) !== "pending"
+  );
+
+  const canSwitch = filledStyles.length === 0;
 
   const stepState = (p) =>
-    data[p.key].styles.some((s) => styleStatus(s) !== "pending")
+    data[p.key].styles.some(
+      (s) => styleStatus(s) !== "pending"
+    )
       ? "started"
       : "pending";
-  const bannerState = d.styles.some((s) => styleStatus(s) === "defect")
+
+  const bannerState = d.styles.some(
+    (s) => styleStatus(s) === "defect"
+  )
     ? "defect"
     : "";
 
-  // geser stepper ke proses aktif & kembali ke atas halaman
+  // Geser stepper ke proses aktif dan kembali ke atas halaman
   useEffect(() => {
     stepRefs.current[step]?.scrollIntoView({
       inline: "center",
       block: "nearest",
       behavior: "smooth",
     });
+
     window.scrollTo({ top: 0 });
     setError("");
   }, [step]);
 
-  // muat jenis defect proses ini dari backend
+  // Muat jenis defect proses ini dari backend
   useEffect(() => {
     if (types[proc.key]) return;
+
     const ctrl = new AbortController();
     setTypesError("");
+
     fetchDefectTypes(proc.key, ctrl.signal)
-      .then((list) => setTypes((t) => ({ ...t, [proc.key]: list })))
+      .then((list) =>
+        setTypes((t) => ({ ...t, [proc.key]: list }))
+      )
       .catch((e) => {
-        if (e?.name !== "AbortError")
-          setTypesError(e.message || "Failed to load defect types.");
+        if (e?.name !== "AbortError") {
+          setTypesError(
+            e.message || "Failed to load defect types."
+          );
+        }
       });
+
     return () => ctrl.abort();
   }, [proc.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // setelah Add New Style, geser ke form baru
+  // Setelah Add New Style, geser ke form baru
   useEffect(() => {
     if (grew.current) {
       grew.current = false;
-      lastRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      lastRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     }
   }, [d.styles.length]);
 
   /* ---------- ubah data ---------- */
+
   const upd = (i, change) =>
     setData((all) => {
       const p = all[proc.key];
+
       const styles = p.styles.map((s, idx) =>
         idx === i
-          ? { ...s, ...(typeof change === "function" ? change(s) : change) }
-          : s,
+          ? {
+            ...s,
+            ...(typeof change === "function"
+              ? change(s)
+              : change),
+          }
+          : s
       );
-      return { ...all, [proc.key]: { ...p, styles } };
+
+      return {
+        ...all,
+        [proc.key]: { ...p, styles },
+      };
     });
 
   const onDigits = (i, field) => (e) =>
-    upd(i, { [field]: e.target.value.replace(/\D/g, "") });
+    upd(i, {
+      [field]: e.target.value.replace(/\D/g, ""),
+    });
+
   const UPPER = ["style", "lot", "operator"];
+
   const onText = (i, field) => (e) =>
     upd(i, {
       [field]: UPPER.includes(field)
         ? e.target.value.toUpperCase()
         : e.target.value,
     });
+
   const toggleDefect = (i, id) =>
-    upd(i, (s) => ({ defectTypes: s.defectTypes[0] === id ? [] : [id] }));
+    upd(i, (s) => ({
+      defectTypes: s.defectTypes[0] === id ? [] : [id],
+    }));
 
   const addStyle = () => {
     grew.current = true;
+
     setData((all) => {
       const p = all[proc.key];
+
       return {
         ...all,
-        [proc.key]: { ...p, styles: [...p.styles, emptyStyle()] },
+        [proc.key]: {
+          ...p,
+          styles: [...p.styles, emptyStyle()],
+        },
       };
     });
   };
+
   const removeStyle = (i) =>
     setData((all) => {
       const p = all[proc.key];
+
       return {
         ...all,
-        [proc.key]: { ...p, styles: p.styles.filter((_, idx) => idx !== i) },
+        [proc.key]: {
+          ...p,
+          styles: p.styles.filter((_, idx) => idx !== i),
+        },
       };
     });
 
   /* ---------- pilih proses lain ---------- */
+
   const selectProcess = (i) => {
     if (i === step) return;
-    if (!canSwitch)
-      return setError("Submit this process first before choosing another one.");
+
+    if (!canSwitch) {
+      return setError(
+        "Submit this process first before choosing another one."
+      );
+    }
+
     const nextKey = CUTTING_PROCESSES[i].key;
-    // isi otomatis identitas style dari proses ini ke proses tujuan (jika masih kosong)
+
+    // Isi otomatis identitas style dari proses ini ke proses tujuan
     setData((all) => {
       const target = all[nextKey];
+
       const pristine = target.styles.every(
         (s) =>
           styleStatus(s) === "pending" &&
           !s.buyer &&
           !s.style &&
-          !s.lot,
+          !s.lot
       );
+
       if (!pristine) return all;
+
       const carried = all[proc.key].styles
         .filter((s) => s.buyer || s.style || s.lot)
         .map((s) => ({
@@ -215,64 +312,118 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
           style: s.style,
           lot: s.lot,
         }));
+
       return carried.length
-        ? { ...all, [nextKey]: { ...target, styles: carried } }
+        ? {
+          ...all,
+          [nextKey]: {
+            ...target,
+            styles: carried,
+          },
+        }
         : all;
     });
+
     setStep(i);
   };
 
   /* ---------- kirim proses lalu akhiri sesi ---------- */
+
   const submitProcess = async () => {
     setError("");
-    if (!lineId)
-      return setError("Your account has no cutting line. Contact your admin.");
-    if (filledStyles.length === 0)
-      return setError("Fill in at least one style before submitting.");
+
+    if (!inspectionDate) {
+      return setError("Inspection date is required.");
+    }
+
+    if (!lineId) {
+      return setError(
+        "Your account has no cutting line. Contact your admin."
+      );
+    }
+
+    if (filledStyles.length === 0) {
+      return setError(
+        "Fill in at least one style before submitting."
+      );
+    }
 
     const seen = new Set();
+
     for (let i = 0; i < d.styles.length; i++) {
       const s = d.styles[i];
+
       if (styleStatus(s) === "pending") continue;
+
       const tag = `Style ${i + 1}`;
+
       for (const [k, label] of [
         ["buyer", "Buyer"],
         ["style", "Style Code"],
         ["lot", "LOT"],
-      ])
-        if (!s[k].trim()) return setError(`${tag}: ${label} is reuqired.`);
+      ]) {
+        if (!s[k].trim()) {
+          return setError(`${tag}: ${label} is required.`);
+        }
+      }
+
       const key = [s.buyer, s.style, s.lot]
         .map((x) => x.trim().toLowerCase())
         .join("|");
-      if (seen.has(key))
-        return setError(`${tag}: same Buyer, Style and LOT is alread`)
-      seen.add(key);
-      if (!Number(s.inspect)) return setError(`${tag}: QTY INSP is required.`);
-      if (s.defect === "")
+
+      if (seen.has(key)) {
         return setError(
-          `${tag}: QTY DEFF is required (enter 0 if there is none).`,
+          `${tag}: same Buyer, Style and LOT already exists.`
         );
-      if (Number(s.defect) > Number(s.inspect))
-        return setError(`${tag}: QTY DEFF is greater than QTY INSP.`);
-      if (Number(s.defect) > 0 && s.defectTypes.length !== 1)
+      }
+
+      seen.add(key);
+
+      if (!Number(s.inspect)) {
+        return setError(`${tag}: QTY INSP is required.`);
+      }
+
+      if (s.defect === "") {
+        return setError(
+          `${tag}: QTY DEFF is required (enter 0 if there is none).`
+        );
+      }
+
+      if (Number(s.defect) > Number(s.inspect)) {
+        return setError(
+          `${tag}: QTY DEFF is greater than QTY INSP.`
+        );
+      }
+
+      if (Number(s.defect) > 0 && s.defectTypes.length !== 1) {
         return setError(`${tag}: select one defect type.`);
-      if (!s.operator.trim())
-        return setError(`${tag}: operator name is required.`);
+      }
+
+      if (!s.operator.trim()) {
+        return setError(
+          `${tag}: operator name is required.`
+        );
+      }
     }
 
     const notes = d.styles
       .map((s, i) =>
-        s.otherNote.trim() ? `Style ${i + 1}: ${s.otherNote.trim()}` : "",
+        s.otherNote.trim()
+          ? `Style ${i + 1}: ${s.otherNote.trim()}`
+          : ""
       )
       .filter(Boolean)
       .join("; ");
 
     setBusy(true);
+
     try {
       await createCuttingInspection({
         processCheck: PROCESS_ENUM[proc.key],
         lineId,
+        inspectionDate,
         comment: notes || null,
+
         items: filledStyles.map((s) => ({
           buyerName: s.buyer.trim(),
           styleCode: s.style.trim(),
@@ -280,7 +431,10 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
           operatorName: s.operator.trim(),
           quantityInspect: Number(s.inspect),
           quantityDefect: Number(s.defect),
-          defectTypeId: Number(s.defect) > 0 ? s.defectTypes[0] : null,
+          defectTypeId:
+            Number(s.defect) > 0
+              ? s.defectTypes[0]
+              : null,
         })),
       });
 
@@ -296,13 +450,17 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
               operator: s.operator.trim(),
               inspect: Number(s.inspect) || 0,
               defect: Number(s.defect) || 0,
-              defectTypes: s.defectTypes.map((id) => nameOf(proc.key, id)),
+              defectTypes: s.defectTypes.map(
+                (id) => nameOf(proc.key, id)
+              ),
             })),
           },
         ],
       });
     } catch (e) {
-      setError(e?.message || "Failed to send. Please try again.");
+      setError(
+        e?.message || "Failed to send. Please try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -335,12 +493,13 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
             />
           </svg>
         </button>
+
         <h1 className="cc-title">New QC Check</h1>
       </header>
 
       <p className="cc-hint">
-        Choose a process, fill it in, then tap Submit. Submitting ends the
-        session.
+        Choose a process, fill it in, then tap Submit.
+        Submitting ends the session.
       </p>
 
       {/* Pilihan proses */}
@@ -350,7 +509,8 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
             <li
               key={p.key}
               ref={(el) => (stepRefs.current[i] = el)}
-              className={`cc-step ${stepState(p)} ${i === step ? "current" : ""}`}
+              className={`cc-step ${stepState(p)} ${i === step ? "current" : ""
+                }`}
             >
               <button
                 type="button"
@@ -367,12 +527,27 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
       </nav>
 
       <div className="cc-body">
-        <div className={`cc-banner ${bannerState}`}>{proc.label}</div>
+        <div className={`cc-banner ${bannerState}`}>
+          {proc.label}
+        </div>
+
+        {/* Tanggal inspeksi */}
+        <Field
+          label="Inspection Date"
+          type="date"
+          value={inspectionDate}
+          onChange={(e) => setInspectionDate(e.target.value)}
+          disabled={busy}
+        />
 
         {lineIds.length > 1 && (
           <label className="cc-f">
             <span>Line</span>
-            <select value={lineId} onChange={(e) => setLineId(e.target.value)}>
+            <select
+              value={lineId}
+              onChange={(e) => setLineId(e.target.value)}
+              disabled={busy}
+            >
               {lineIds.map((id, i) => (
                 <option key={id} value={id}>
                   Line {i + 1}
@@ -385,8 +560,11 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
         <fieldset className="cc-set" disabled={busy}>
           {d.styles.map((s, i) => {
             const otherSelected = typeList.some(
-              (t) => t.name === "Other" && s.defectTypes.includes(t.id),
+              (t) =>
+                t.name === "Other" &&
+                s.defectTypes.includes(t.id)
             );
+
             return (
               <section
                 key={i}
@@ -396,11 +574,15 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
               >
                 <div className="cc-id">
                   <span className="cc-no">{i + 1}</span>
-                 <BuyerSelect 
-                  value={s.buyer}
-                  onChange={(e) => upd(i, { buyer: e.target.value })}
-                  {...buyerList}
-                 />
+
+                  <BuyerSelect
+                    value={s.buyer}
+                    onChange={(e) =>
+                      upd(i, { buyer: e.target.value })
+                    }
+                    {...buyerList}
+                  />
+
                   <Field
                     label="Style Code"
                     value={s.style}
@@ -408,7 +590,12 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                   />
                 </div>
 
-                <Field label="LOT" value={s.lot} onChange={onText(i, "lot")} />
+                <Field
+                  label="LOT"
+                  value={s.lot}
+                  onChange={onText(i, "lot")}
+                />
+
                 <Field
                   label="Color"
                   value={s.color}
@@ -421,15 +608,21 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                   value={s.inspect}
                   onChange={onDigits(i, "inspect")}
                 />
+
                 <Field
                   label="QTY DEFF"
                   inputMode="numeric"
                   value={s.defect}
                   onChange={onDigits(i, "defect")}
                 />
-                {s.inspect !== "" && Number(s.defect) > Number(s.inspect) && (
-                  <p className="cc-warn">QTY DEFF is greater than QTY INSP.</p>
-                )}
+
+                {s.inspect !== "" &&
+                  Number(s.defect) > Number(s.inspect) && (
+                    <p className="cc-warn">
+                      QTY DEFF is greater than QTY INSP.
+                    </p>
+                  )}
+
                 <Field
                   label="% DEFF"
                   className="ro"
@@ -437,6 +630,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                   readOnly
                   tabIndex={-1}
                 />
+
                 <Field
                   label="Operator Name"
                   value={s.operator}
@@ -455,7 +649,11 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                         : "only if there are defects"}
                     </small>
                   </p>
-                  {typesError && <p className="cc-warn">{typesError}</p>}
+
+                  {typesError && (
+                    <p className="cc-warn">{typesError}</p>
+                  )}
+
                   <div
                     className="cc-defects"
                     role="group"
@@ -463,6 +661,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                   >
                     {typeList.map((t) => {
                       const on = s.defectTypes.includes(t.id);
+
                       return (
                         <button
                           key={t.id}
@@ -489,11 +688,13 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
                               </svg>
                             )}
                           </i>
+
                           <span>{t.name}</span>
                         </button>
                       );
                     })}
                   </div>
+
                   {otherSelected && (
                     <Field
                       label="Other Description"
@@ -516,7 +717,11 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
             );
           })}
 
-          <button type="button" className="cc-add" onClick={addStyle}>
+          <button
+            type="button"
+            className="cc-add"
+            onClick={addStyle}
+          >
             + Add New Style
           </button>
         </fieldset>

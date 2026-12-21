@@ -66,7 +66,6 @@ export default function NewQcCheck({
 
   const UPPER = ["buyer", "style", "color"];
 
-  // true kalau sudah ada isian yang akan hilang saat keluar
   const dirty = Boolean(
     ["buyer", "style", "color", "inspect", "cartons"].some((k) => values[k]) ||
       (values.transfer && values.transfer !== "0") ||

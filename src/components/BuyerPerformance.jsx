@@ -263,11 +263,14 @@ function Row({ rank, r, sub, max, expandable, open, onToggle, onGo, small }) {
         </span>
         {r.topDefects?.length > 0 && (
           <span className="tops">
-            <span className="tops-title">Top 3 defects</span>
+            <span className="tops-title">Top 3 defects (area · type)</span>
             {r.topDefects.map((d, i) => (
-              <span key={d.name} className="tops-item">
+              <span key={`${d.area ?? ""}|${d.name}`} className="tops-item">
                 <b>{i + 1}</b>
-                <span>{d.name}</span>
+                <span className="tops-text">
+                  {d.area ? <small className="tops-area">{d.area}</small> : null}
+                  <span className="tops-name">{d.name}</span>
+                </span>
                 <em>{num(d.count)}</em>
               </span>
             ))}

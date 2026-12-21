@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SECTIONS } from "../config/sections.js";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import "./DashboardUser.css";
 import "./Report.css";
 import { canDownload, downloadReport, groupingsFor } from "../api/reports.js";
@@ -215,9 +216,12 @@ export default function Report({ user, isSuper, onBack }) {
       <StatusBar />
 
       <div className="dash-inner rp">
-        <button type="button" className="rp-back" onClick={onBack}>
-          ‹ Back
-        </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <button type="button" className="rp-back" onClick={onBack}>
+            ‹ Back
+          </button>
+          <PageMenu active="reports" />
+        </div>
 
         <h1 className="rp-title">Report</h1>
         <p className="rp-sub">Download the QC report as an Excel file.</p>

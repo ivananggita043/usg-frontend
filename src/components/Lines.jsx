@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import {
   fetchSectionLines,
   createLine,
@@ -98,6 +99,7 @@ export default function Lines({ section = "sewing", onBack }) {
             ‹
           </button>
           <h1 className="us-title">Lines</h1>
+        <PageMenu active="lines" />
         </header>
 
         {toast && (

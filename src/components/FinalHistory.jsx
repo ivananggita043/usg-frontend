@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRemembered } from "../hooks/useRemembered.js";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import Pager from "./Pager.jsx";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
 import "./FinalHistory.css";
@@ -61,6 +62,9 @@ export default function FinalHistory({ onBack, onOpen, initialTab = "pre" }) {
           </svg>
         </button>
         <h1 className="fh-title">History</h1>
+        <span style={{ marginLeft: "auto" }}>
+          <PageMenu active="history" />
+        </span>
       </header>
 
       <div className="fh-body">

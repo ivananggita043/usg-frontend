@@ -107,9 +107,11 @@ function addTo(a, x, typesById) {
     const t = typesById[d.defectTypeId];
     const name = (t?.name ?? "Defect").trim();
     const other = /^OTHERS?$/i.test(name); // OTHER tetap terpisah per kategori
-    const k = other ? `${key(name)}|${t?.category ?? ""}` : key(name);
+    // area ikut dihitung: tipe sama di area berbeda dipisah (mis. NECK/COLLAR · BROKEN STITCH)
+    const area = (t?.areaName || (other ? "" : nice(t?.category)) || "").trim();
+    const k = `${key(area)}|${other ? `${key(name)}|${t?.category ?? ""}` : key(name)}`;
     const label = other && t?.category ? `${name} (${nice(t.category)})` : name;
-    const cur = a.d.get(k) ?? { name: label, count: 0 };
+    const cur = a.d.get(k) ?? { name: label, area, count: 0 };
     cur.count += d.quantity;
     a.d.set(k, cur);
   });

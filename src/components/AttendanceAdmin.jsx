@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
+import PageMenu from "./PageMenu.jsx";
 import { fetchUsers } from "../api/users.js";
 import {
   fetchAttendanceByDate,
@@ -250,6 +251,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
         <header className="us-head">
           <button type="button" className="us-back" aria-label="Back" onClick={onBack}>‹</button>
           <h1 className="us-title">Attendance</h1>
+        <PageMenu active="attendance" />
         </header>
 
         {toast && <p className="us-toast" role="status">{toast}</p>}

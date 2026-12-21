@@ -9,6 +9,8 @@ import {
   fetchCuttingPage,
 } from "../api/cutting.js";
 import "./History.css";
+import PageMenu from "./PageMenu.jsx";
+import "./CuttingHistory.css";
 import CuttingDetail from "./CuttingDetail.jsx";
 import Pager from "./Pager.jsx";
 import { useGenie } from "./useGenie.js";
@@ -81,7 +83,7 @@ function toRow(x) {
 }
 
 /* ---------- lembar edit ---------- */
-function EditSheet({ row, onClose: closeNow, onSave }) {
+export function EditSheet({ row, onClose: closeNow, onSave }) {
   const g = useGenie(closeNow);
   const onClose = g.close;
   const raw = row.raw;
@@ -99,7 +101,7 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
     })),
   );
   const { buyers } = useBuyers();
-  const buyerNames = (cur) => [...new Set([cur, ...buyers.name((b) => b.name)].filter(Boolean))];
+  const buyerNames = (cur) => [...new Set([cur, ...buyers.map((b) => b.name)].filter(Boolean))];
   const [types, setTypes] = useState([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,12 +190,27 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
         aria-label="Edit check"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="hs-sheet-title">Edit {row.id}</h2>
-        <p className="hs-sheet-sub">
-          CUTTING - {row.label} - {row.time}
-        </p>
+        <div className="hs-sheet-head">
+          <div>
+            <h2 className="hs-sheet-title">Edit {row.id}</h2>
+            <p className="hs-sheet-sub">
+              CUTTING - {row.label} - {row.time}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="hs-x"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={busy}
+          >
+            ×
+          </button>
+        </div>
+
         <p className="hs-proc">
-          <b>Process:</b> {row.process}
+          <span className="hs-chip">Process</span>
+          <b>{row.process}</b>
         </p>
 
         {items.map((it, n) => {
@@ -220,7 +237,8 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                 )}
               </div>
 
-              <label className="hs-field">
+              <div className="hs-grid">
+              <label className="hs-field full">
                 <span>Buyer *</span>
                 <select value={it.buyer} onChange={(e) => upd(n, { buyer: e.target.value })}>
                   <option value="">Select buyer</option>
@@ -237,7 +255,7 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                 ["lot", "LOT"],
                 ["operator", "Operator name"],
               ].map(([k, label]) => (
-                <label key={k} className="hs-field">
+                <label key={k} className={`hs-field${k === "operator" ? " full" : ""}`}>
                   <span>{label} *</span>
                   <input
                     value={it[k]}
@@ -268,7 +286,7 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                 />
               </label>
 
-              <label className="hs-field">
+              <label className="hs-field full">
                 <span>Defect type{Number(it.defect) > 0 ? " *" : ""}</span>
                 <select
                   value={it.typeId}
@@ -284,11 +302,12 @@ function EditSheet({ row, onClose: closeNow, onSave }) {
                   ))}
                 </select>
               </label>
+              </div>
             </section>
           );
         })}
 
-        <label className="hs-field">
+        <label className="hs-field hs-comment">
           <span>Comment</span>
           <textarea
             rows={3}
@@ -451,6 +470,9 @@ export default function CuttingHistory({ user, isAdmin = false, focus, sectionTa
           </svg>
         </button>
         <h1 className="hs-title">{user?.area ?? "CUTTING"}</h1>
+        <span style={{ marginLeft: "auto" }}>
+          <PageMenu active="history" />
+        </span>
       </header>
 
       {sectionTabs}

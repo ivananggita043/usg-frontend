@@ -395,6 +395,26 @@ button.bp-row:active {
   overflow-wrap: anywhere;
 }
 
+.bp-row .tops-item .tops-text {
+  display: grid;
+  gap: 1px;
+}
+
+.bp-row .tops-item .tops-area {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bp-row .tops-item .tops-name {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .bp-row .tops-item em {
   flex: none;
   font-size: 12px;

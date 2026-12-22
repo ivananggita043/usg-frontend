@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import { hourLabel } from "../config/sections.js";
 import { categoriesFor } from "../config/defects.js";
-import ConfirmDialog from "./ConfirmDialog.jsx";
 import "./QcStandard.css";
-import "./QcDefect.css";
 
 const lineLabel = (l) => (/^\d$/.test(String(l)) ? `0${l}` : l);
 const keyOf = (cat, area, type) => [cat.key, area ?? "", type].join("|");
@@ -12,9 +10,9 @@ const has = (text, q) => text.toLowerCase().includes(q.trim().toLowerCase());
 
 function SearchBox({ value, onChange, placeholder }) {
   return (
-    <div className="qs-searchwrap">
+    <div className="qd-searchwrap">
       <input
-        className="qs-search"
+        className="qd-search"
         type="search"
         inputMode="search"
         placeholder={placeholder}
@@ -25,7 +23,7 @@ function SearchBox({ value, onChange, placeholder }) {
       {value && (
         <button
           type="button"
-          className="qs-clear"
+          className="qd-clear"
           aria-label="Delete search"
           onClick={() => onChange("")}
         >
@@ -72,16 +70,15 @@ export default function QcStandard({
       .reduce((s, [, e]) => s + e.count, 0);
   const countOf = (a, type) => counts[keyOf(cat, a, type)]?.count ?? 0;
 
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const dirty = Object.keys(counts).length > 0;
-
   const handleBack = () => {
-    if (dirty) {
-      setConfirmOpen(true);
-    } else {
-      onBack?.();
+    // konfirmasi kalau sudah ada defect yang diisi
+    if (
+      entries.length > 0 &&
+      !window.confirm("Data defect belum disubmit. Yakin mau kembali?")
+    ) {
+      return;
     }
+    onBack?.();
   };
 
   // setelah area dipilih, geser layar ke daftar defect type
@@ -142,6 +139,7 @@ export default function QcStandard({
         ),
       });
     } catch (e) {
+      setBusy(false); // supaya tombol bisa diklik lagi
       const msg = e?.message || "";
       setError(
         /sudah pernah diinput/i.test(msg)
@@ -153,15 +151,15 @@ export default function QcStandard({
 
   const renderTypes = (forArea) =>
     types.length === 0 ? (
-      <p className="qs-empty">no defect type found.</p>
+      <p className="qd-empty">No defect type found.</p>
     ) : (
-      <ul className="qs-list">
+      <ul className={`qd-list ${forArea === null ? "compact" : ""}`}>
         {types.map((t) => {
           const n = countOf(forArea, t);
           return (
-            <li key={t} className={`qs-item ${n > 0 ? "has" : ""}`}>
-              <span className="qs-area">{t}</span>
-              <div className="qs-step">
+            <li key={t} className={`qd-item ${n > 0 ? "has" : ""}`}>
+              <span className="qd-area">{t}</span>
+              <div className="qd-step">
                 <button
                   type="button"
                   aria-label={`Kurangi ${t}`}
@@ -171,7 +169,7 @@ export default function QcStandard({
                   −
                 </button>
                 <input
-                  className="qs-num"
+                  className="qd-num"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -196,208 +194,186 @@ export default function QcStandard({
     );
 
   return (
-    <main className="qs">
+    <main className="qd">
       <StatusBar />
 
-      <header className="qs-head">
-        <button
-          type="button"
-          className="qs-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <h1 className="qs-title">New QC Check {sectionLabel}</h1>
-      </header>
+      <div className="qd-frame">
+        <header className="qd-head">
+          <div className="qd-heading">
+            <h1 className="qd-title">New QC Check {sectionLabel}</h1>
+          </div>
+        </header>
 
-      <div className="qs-main">
-        <p className="qs-job">
-          <span className="b">{job.buyer} -</span>{" "}
-          <span className="o">{job.style}</span>{" "}
-          <span className="b">{job.color} .</span>{" "}
-          <span className="o">{job.inspect} PCS</span>{" "}
-          {job.line && (
+        <div className="qd-main">
+          <p className="qd-job">
+            <span className="b">{job.buyer} -</span>{" "}
+            <span className="o">{job.style}</span>{" "}
+            <span className="b">{job.color} .</span>{" "}
+            <span className="o">{job.inspect} PCS</span>
+            {job.line && (
+              <>
+                {" "}
+                <span className="b">LN {lineLabel(job.line)}</span>
+              </>
+            )}
+          </p>
+          {job.hour != null && (
+            <p className="qd-hour">Jam {hourLabel(job.hour)}</p>
+          )}
+          {job.washingType && (
+            <p className="qd-hour">
+              {job.washingType === "BULK" ? "Bulk" : "Repair"} · Handfeel{" "}
+              {job.handfeel} · Grade {job.grade}
+            </p>
+          )}
+
+          {/* Kategori (turun ke baris berikutnya, tanpa geser samping) */}
+          <div className="qd-tabs" role="group" aria-label="Kategori">
+            {categories.map((c) => {
+              const n = catTotal(c);
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  className={`qd-tab ${cat.key === c.key ? "active" : ""}`}
+                  aria-pressed={cat.key === c.key}
+                  onClick={() => selectCategory(c.key)}
+                >
+                  {c.label}
+                  {n > 0 && <span className="qd-badge">{n}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {isAreaType ? (
             <>
-              {" "}
-              <span className="b">LN {lineLabel(job.line)}</span>
+              <p className="qd-sub">1. Pilih Defect Area</p>
+              {area ? (
+                <div className="qd-picked-bar">
+                  <span>{area}</span>
+                  <button type="button" onClick={() => setArea(null)}>
+                    Ganti area
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <SearchBox
+                    value={areaQuery}
+                    onChange={setAreaQuery}
+                    placeholder="Cari defect area…"
+                  />
+                  {areas.length === 0 ? (
+                    <p className="qd-empty">No defect areas found.</p>
+                  ) : (
+                    <div
+                      className="qd-areas"
+                      role="group"
+                      aria-label="Defect area"
+                    >
+                      {areas.map((a) => {
+                        const n = areaTotal(a);
+                        return (
+                          <button
+                            key={a}
+                            type="button"
+                            className={`qd-area-chip ${n > 0 ? "has" : ""}`}
+                            onClick={() => {
+                              setArea(a);
+                              setAreaQuery("");
+                            }}
+                          >
+                            <span>{a}</span>
+                            {n > 0 && <em>{n}</em>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              <p className="qd-sub" ref={typesRef}>
+                2. Hitung Defect Type
+              </p>
+              {area ? (
+                <>
+                  {showTypeSearch && (
+                    <SearchBox
+                      value={typeQuery}
+                      onChange={setTypeQuery}
+                      placeholder="Cari defect type…"
+                    />
+                  )}
+                  {renderTypes(area)}
+                </>
+              ) : (
+                <p className="qd-empty">Please select a defect area first.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="qd-sub">Count Defect Types</p>
+              {showTypeSearch && (
+                <SearchBox
+                  value={typeQuery}
+                  onChange={setTypeQuery}
+                  placeholder="Find defect type…"
+                />
+              )}
+              {renderTypes(null)}
             </>
           )}
-        </p>
-        {job.hour != null && (
-          <p className="qs-hour">Jam {hourLabel(job.hour)}</p>
-        )}
-        {job.washingType && (
-          <p className="qs-hour">
-            {job.washingType === "BULK" ? "Bulk" : "Repair"} · Handfeel{" "}
-            {job.handfeel} · Grade {job.grade}
-          </p>
-        )}
 
-        {/* Kategori (turun ke baris berikutnya, tanpa geser samping) */}
-        <div className="qs-tabs" role="group" aria-label="Kategori">
-          {categories.map((c) => {
-            const n = catTotal(c);
-            return (
-              <button
-                key={c.key}
-                type="button"
-                className={`qs-tab ${cat.key === c.key ? "active" : ""}`}
-                aria-pressed={cat.key === c.key}
-                onClick={() => selectCategory(c.key)}
-              >
-                {c.label}
-                {n > 0 && <span className="qs-badge">{n}</span>}
-              </button>
-            );
-          })}
+          {/* Ringkasan yang sudah dicatat */}
+          {entries.length > 0 && (
+            <section className="qd-recorded">
+              <p className="qd-sub">Already recorded ({total})</p>
+              <ul>
+                {entries.map(([key, e]) => (
+                  <li key={key}>
+                    <span>
+                      <b>{e.category}</b>
+                      {e.area ? ` · ${e.area}` : ""} · {e.type}
+                    </span>
+                    <strong>×{e.count}</strong>
+                    <button
+                      type="button"
+                      aria-label="Delete"
+                      onClick={() => removeEntry(key)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <footer className="qd-foot">
+            {error && <p role="alert">{error}</p>}
+            <button
+              type="button"
+              className="qd-submit"
+              disabled={busy}
+              onClick={handleSubmit}
+            >
+              {busy
+                ? "Submitting…"
+                : `Submit${total > 0 ? ` (${total} defect)` : ""}`}
+            </button>
+            <button
+              type="button"
+              className="qd-back"
+              disabled={busy}
+              onClick={handleBack}
+            >
+              Back
+            </button>
+          </footer>
         </div>
 
-        {isAreaType ? (
-          <>
-            <p className="qs-sub">1. Pilih Defect Area</p>
-            {area ? (
-              <div className="qs-picked-bar">
-                <span>{area}</span>
-                <button type="button" onClick={() => setArea(null)}>
-                  Ganti area
-                </button>
-              </div>
-            ) : (
-              <>
-                <SearchBox
-                  value={areaQuery}
-                  onChange={setAreaQuery}
-                  placeholder="Cari defect area…"
-                />
-                {areas.length === 0 ? (
-                  <p className="qs-empty">No defect areas found.</p>
-                ) : (
-                  <div
-                    className="qs-areas"
-                    role="group"
-                    aria-label="Defect area"
-                  >
-                    {areas.map((a) => {
-                      const n = areaTotal(a);
-                      return (
-                        <button
-                          key={a}
-                          type="button"
-                          className={`qs-area-chip ${n > 0 ? "has" : ""}`}
-                          onClick={() => {
-                            setArea(a);
-                            setAreaQuery("");
-                          }}
-                        >
-                          <span>{a}</span>
-                          {n > 0 && <em>{n}</em>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-
-            <p className="qs-sub" ref={typesRef}>
-              2. Hitung Defect Type
-            </p>
-            {area ? (
-              <>
-                {showTypeSearch && (
-                  <SearchBox
-                    value={typeQuery}
-                    onChange={setTypeQuery}
-                    placeholder="Cari defect type…"
-                  />
-                )}
-                {renderTypes(area)}
-              </>
-            ) : (
-              <p className="qs-empty">Please select a defect area first.</p>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="qs-sub">Count Defect Types</p>
-            {showTypeSearch && (
-              <SearchBox
-                value={typeQuery}
-                onChange={setTypeQuery}
-                placeholder="Find defect type…"
-              />
-            )}
-            {renderTypes(null)}
-          </>
-        )}
-
-        {/* Ringkasan yang sudah dicatat */}
-        {entries.length > 0 && (
-          <section className="qs-recorded">
-            <p className="qs-sub">Already recorded ({total})</p>
-            <ul>
-              {entries.map(([key, e]) => (
-                <li key={key}>
-                  <span>
-                    <b>{e.category}</b>
-                    {e.area ? ` · ${e.area}` : ""} · {e.type}
-                  </span>
-                  <strong>×{e.count}</strong>
-                  <button
-                    type="button"
-                    aria-label="Delete"
-                    onClick={() => removeEntry(key)}
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
-
-      <footer className="qs-foot">
-        {error && (
-          <p
-            role="alert"
-            style={{
-              color: "#c62828",
-              fontWeight: 600,
-              fontSize: 16,
-              margin: "0 auto 8px",
-              maxWidth: 420,
-            }}
-          >
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-          className="qs-submit"
-          disabled={busy}
-          onClick={handleSubmit}
-        >
-          {busy
-            ? "Submitting…"
-            : `Submit${total > 0 ? ` (${total} defect)` : ""}`}
-        </button>
-      </footer>
     </main>
   );
 }

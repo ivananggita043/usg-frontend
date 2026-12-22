@@ -55,7 +55,11 @@ function infoRows(section, c) {
   if (section === "finishing" && c.process)
     rows.push(["Process", c.process === "WASH" ? "Wash" : "Non-Wash"]);
   if (section === "packing") rows.push(["Cartons checked", String(c.cartons)]);
-  rows.push(["Date", dateText(c.ts)], ["Time", timeText(c.ts)]);
+  rows.push(
+    ["Inspection Date", c.inspectionDate || "-"],
+    ["Input Date", dateText(c.ts)],
+    ["Input Time", timeText(c.ts)]
+  );
   if (c.slot)
     rows.push([
       "Hour",

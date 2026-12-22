@@ -103,6 +103,7 @@ export async function createInspection(section, job) {
   return apiFetch("/user/inspections", {
     method: "POST",
     body: {
+      inspectionDate: job.inspectionDate || localISO(new Date()),
       buyerId: job.buyerId || (await buyerIdOf(job.buyer)),
       styleCode: job.style,
       colorName: job.color,
@@ -170,7 +171,7 @@ const hourOfSlot = (slot) => {
 // bentuk sama dengan userDay() di mock: { summary, checks }
 export function inspectionUserDay(list, section, iso) {
   const rows = list
-    .filter((x) => x.createdAt && localISO(new Date(x.createdAt)) === iso)
+    .filter((x) => (x.inspectionDate || (x.createdAt && localISO(new Date(x.createdAt)))) === iso)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   let qty = 0;

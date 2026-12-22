@@ -1,303 +1,439 @@
-.qs {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+/* ===== Halaman input defect, senada dengan New QC Check ===== */
+
+.qd {
+  --indigo: #3748a1;
+  --indigo-soft: #eef1ff;
+  --orange: #f28c45;
+  --red: #e5312b;
+  --ink: #29345f;
+  --muted: #788099;
+  --line: #e9ebf4;
+  --field: #d9ddf0;
+
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: 40px; /* ruang untuk status bar di HP */
+  background: #e9ecf6;
+  font-family: "Poppins", system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.qd *,
+.qd *::before,
+.qd *::after {
+  box-sizing: border-box;
+}
+
+.qd button,
+.qd input {
+  font-family: inherit;
+}
+
+.qd button {
+  cursor: pointer;
+}
+
+.qd button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.qd button:focus-visible,
+.qd input:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* Bingkai putih di tengah */
+.qd-frame {
+  width: 100%;
+  max-width: 700px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 52px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
   background: #fff;
 }
 
 /* Header */
-.qs-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 60px;
-  padding: 0 20px;
-  border-bottom: 1px solid #d0cfcf;
+.qd-head {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 22px;
+  padding: 24px;
+  border: 1px solid rgba(55, 72, 161, 0.12);
+  border-radius: 22px;
+  background: linear-gradient(120deg, #edf0ff, #f6f7ff 62%, #fff2e7);
 }
-.qs-back {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: -10px;
-  border: 0;
+
+.qd-head::after {
+  content: "";
+  position: absolute;
+  top: -100px;
+  right: -60px;
+  width: 190px;
+  height: 190px;
   border-radius: 50%;
-  background: none;
-  color: #262323;
-  cursor: pointer;
-}
-.qs-back:hover { background: rgba(55, 72, 161, 0.08); }
-.qs-back:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.qs-title { margin: 0; font-weight: 600; font-size: 20px; color: var(--indigo); }
-
-/* Isi */
-.qs-main {
-  flex: 1;
-  width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 16px 20px 20px;
+  background: rgba(255, 255, 255, 0.65);
 }
 
-.qs-job {
-  margin: 0 0 6px;
-  font-size: clamp(16px, 4.6vw, 19px);
-  line-height: 1.4;
-  text-transform: uppercase;
+.qd-title {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 750;
+  color: var(--indigo);
+}
+
+/* Satu-satunya kartu: form utama */
+.qd-main {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(35, 47, 100, 0.06);
+}
+
+.qd-job {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.qs-job .b { color: var(--indigo); }
-.qs-job .o { color: #d97f00; }
-.qs-hour { margin: 0 0 12px; font-size: 14px; color: #555; }
 
-/* Kategori: tombol besar, turun ke baris berikutnya */
-.qs-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.qs-tab {
-  position: relative;
-  flex: 1 1 calc(33.333% - 8px);
-  min-width: 104px;
-  min-height: 50px;
-  padding: 6px 8px;
-  border: 1.5px solid var(--indigo);
-  border-radius: 10px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
+.qd-job .b {
   color: var(--indigo);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.qs-tab:hover { background: rgba(55, 72, 161, 0.08); }
-.qs-tab.active { background: var(--indigo); color: #fff; }
-.qs-tab:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.qs-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--orange);
-  font-size: 11px;
-  color: #000;
 }
 
-/* Judul langkah */
-.qs-sub { margin: 24px 0 10px; font-size: 16px; font-weight: 600; color: var(--indigo); }
+.qd-job .o {
+  color: var(--orange);
+}
 
-/* Pencarian */
-.qs-searchwrap { position: relative; margin-bottom: 12px; }
-.qs-search {
-  display: block;
-  width: 100%;
-  height: 54px;
-  padding: 0 48px 0 16px;
-  border: 1.5px solid #9d9d9d;
+.qd-hour {
+  display: inline-block;
+  margin: 0 8px 0 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--indigo-soft);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+/* Kategori */
+.qd-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.qd-tab {
+  flex: 1 1 30%;
+  min-height: 46px;
+  padding: 8px;
+  border: 1.5px solid var(--field);
   border-radius: 12px;
   background: #fff;
-  font: inherit;
-  font-size: 16px;
-  color: #000;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--indigo);
 }
-.qs-search::placeholder { color: #767676; }
-.qs-search::-webkit-search-cancel-button { display: none; }
-.qs-search:focus {
-  outline: none;
+
+.qd-tab.active {
   border-color: var(--indigo);
-  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.2);
+  background: linear-gradient(120deg, #3748a1, #596dc9);
+  color: #fff;
 }
-.qs-clear {
+
+.qd-badge,
+.qd-area-chip em {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--orange);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  color: #fff;
+}
+
+.qd-badge {
+  margin-left: 6px;
+}
+
+.qd-sub {
+  margin: 24px 0 12px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--indigo);
+}
+
+/* Pencarian */
+.qd-searchwrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.qd-search {
+  width: 100%;
+  height: 50px;
+  padding: 0 48px 0 16px;
+  border: 1.5px solid var(--field);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.qd-search::-webkit-search-cancel-button {
+  display: none;
+}
+
+.qd-clear {
   position: absolute;
-  top: 5px; right: 5px;
-  width: 44px; height: 44px;
+  top: 7px;
+  right: 7px;
+  width: 36px;
+  height: 36px;
   border: 0;
   border-radius: 50%;
   background: none;
-  font-size: 24px;
-  color: #666;
-  cursor: pointer;
+  font-size: 22px;
+  color: var(--muted);
 }
-.qs-clear:hover { background: rgba(0, 0, 0, 0.06); }
 
-/* Pilihan defect area */
-.qs-areas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.qs-area-chip {
+/* Defect area */
+.qd-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.qd-area-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-height: 54px;
+  min-width: 0;
+  min-height: 52px;
   padding: 8px 12px;
-  border: 1.5px solid #b5b5b5;
-  border-radius: 12px;
-  background: #fff;
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.25;
+  border: 1.5px solid var(--field);
+  border-radius: 14px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
   text-align: left;
-  color: #262323;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.qs-area-chip:hover { background: rgba(55, 72, 161, 0.07); }
-.qs-area-chip:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.qs-area-chip.has { border-color: var(--indigo); }
-.qs-area-chip em {
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--orange);
-  font-style: normal;
-  font-size: 12px;
-  color: #000;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
-/* Area yang sedang dipilih */
-.qs-picked-bar {
+.qd-area-chip:hover,
+.qd-area-chip.has {
+  border-color: var(--indigo);
+}
+
+.qd-picked-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 8px 8px 8px 14px;
   border: 1.5px solid var(--indigo);
-  border-radius: 12px;
-  background: rgba(55, 72, 161, 0.08);
+  border-radius: 14px;
+  font-weight: 700;
+  color: var(--indigo);
 }
-.qs-picked-bar span { font-size: 16px; font-weight: 600; color: var(--indigo); overflow-wrap: anywhere; }
-.qs-picked-bar button {
+
+.qd-picked-bar button {
   flex: none;
-  height: 44px;
+  height: 40px;
   padding: 0 14px;
-  border: 1.5px solid var(--indigo);
+  border: 1px solid var(--field);
   border-radius: 10px;
   background: #fff;
-  font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--indigo);
-  cursor: pointer;
 }
-.qs-picked-bar button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-/* Daftar defect type */
-.qs-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.qs-item {
+/* Daftar defect: tanpa background, cukup garis pemisah */
+.qd-list,
+.qd-recorded ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qd-item,
+.qd-recorded li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 66px;
-  padding: 8px 12px 8px 14px;
-  background: #fff;
-  border: 1.5px solid #b5b5b5;
-  border-radius: 14px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
-.qs-item.has { border-color: var(--indigo); background: rgba(55, 72, 161, 0.06); }
-.qs-area { font-size: 16px; line-height: 1.3; color: #16026d; overflow-wrap: anywhere; }
 
-.qs-step { display: flex; align-items: center; gap: 4px; flex: none; }
-.qs-step button {
-  width: 46px;
-  height: 46px;
-  border: 1.5px solid var(--indigo);
-  border-radius: 50%;
-  background: #fff;
-  font: inherit;
-  font-size: 26px;
-  line-height: 1;
-  color: var(--indigo);
-  cursor: pointer;
-}
-.qs-step button:disabled { opacity: 0.35; cursor: default; }
-.qs-step button:not(:disabled):hover { background: rgba(55, 72, 161, 0.1); }
-.qs-step button:not(:disabled):active { background: rgba(55, 72, 161, 0.2); }
-.qs-step button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.qs-num {
-  width: 64px;
-  height: 46px;
-  padding: 0 4px;
-  border: 1.5px solid #c9ccd8;
-  border-radius: 10px;
-  background: #fff;
-  text-align: center;
-  font: inherit;
-  font-size: 20px;
-  font-weight: 600;
-  color: #262323;
-}
-.qs-num:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-
-.qs-empty { margin: 16px 0; text-align: center; font-size: 15px; color: #666; }
-
-/* Ringkasan yang sudah dicatat */
-.qs-recorded { margin-top: 12px; padding-top: 2px; border-top: 1px solid #ececec; }
-.qs-recorded ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.qs-recorded li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px 8px 12px;
-  border-radius: 10px;
-  background: #f6f7fb;
+.qd-area {
+  flex: 1;
+  min-width: 0;
   font-size: 14px;
-  line-height: 1.35;
-  color: #262323;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.qs-recorded li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.qs-recorded li b { color: var(--indigo); font-weight: 600; }
-.qs-recorded li strong { color: var(--indigo); font-size: 15px; }
-.qs-recorded li button {
-  width: 40px;
+
+.qd-item.has .qd-area {
+  color: var(--indigo);
+  font-weight: 750;
+}
+
+.qd-step {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.qd-step button,
+.qd-num {
   height: 40px;
+  border: 1.5px solid var(--field);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--indigo);
+}
+
+.qd-step button {
+  width: 40px;
+  font-size: 22px;
+}
+
+.qd-num {
+  width: 54px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.qd-empty {
+  margin: 12px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Ringkasan */
+.qd-recorded li {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.qd-recorded li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qd-recorded li b,
+.qd-recorded li strong {
+  color: var(--indigo);
+}
+
+.qd-recorded li button {
+  width: 34px;
+  height: 34px;
   border: 0;
   border-radius: 50%;
   background: none;
   font-size: 20px;
-  color: #666;
-  cursor: pointer;
+  color: var(--red);
 }
-.qs-recorded li button:hover { background: rgba(229, 50, 45, 0.1); color: #e5322d; }
 
-/* Tombol Submit menempel di bawah */
-.qs-foot {
-  position: sticky;
-  bottom: 0;
-  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to top, #fff 75%, rgba(255, 255, 255, 0));
+/* Tombol: Submit di atas, Back di bawahnya */
+.qd-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
 }
-.qs-submit {
-  display: block;
+
+.qd-foot [role="alert"] {
+  margin: 0;
+  font-size: 13px;
+  color: var(--red);
+}
+
+.qd-submit,
+.qd-back {
   width: 100%;
-  max-width: 420px;
-  height: 56px;
-  margin: 0 auto;
-  border: 0;
-  border-radius: 12px;
-  background: #06c053;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  color: #000;
-  cursor: pointer;
-  transition: filter 0.15s ease;
+  height: 54px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 700;
 }
-.qs-submit:hover { filter: brightness(1.06); }
-.qs-submit:active { filter: brightness(0.95); }
-.qs-submit:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
 
-/* Website / desktop */
+.qd-submit {
+  border: 1px solid var(--indigo);
+  background: linear-gradient(120deg, #3748a1, #596dc9);
+  color: #fff;
+}
+
+.qd-back {
+  border: 1px solid #f7b9b6;
+  background: #fff0ef;
+  color: var(--red);
+}
+
+/* Tablet & desktop */
 @media (min-width: 768px) {
-  .qs { padding-top: 0; }
-  .qs-head { padding: 0 max(20px, calc((100% - 560px) / 2 + 20px)); }
-  .qs-main { max-width: 560px; padding-top: 24px; }
-  .qs-submit { max-width: 560px; }
+  .qd-frame {
+    padding: 34px 48px;
+    box-shadow: 0 15px 55px rgba(35, 47, 100, 0.12);
+  }
+}
+
+/* HP kecil */
+@media (max-width: 420px) {
+  .qd-main {
+    padding: 16px 14px;
+  }
+
+  .qd-title {
+    font-size: 21px;
+  }
+
+  .qd-tab {
+    flex-basis: 45%;
+  }
+
+  .qd-step {
+    gap: 4px;
+  }
+
+  .qd-step button {
+    width: 36px;
+  }
+
+  .qd-num {
+    width: 44px;
+  }
+}
+
+.qd .qd-list.compact .qd-num {
+  width: 40px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.qd .qd-list.compact .qd-step button {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
 }

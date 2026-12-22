@@ -1127,6 +1127,7 @@ export default function App() {
           withWashing={section === "washing"}
           withProcess={section === "finishing"}
           withCartons={section === "packing"}
+          allowBackdate={roleKey === "user"}
           lineIds={su?.lineIds ?? []}
           lineNames={su?.lineNames ?? []}
           onBack={() =>
@@ -1148,6 +1149,7 @@ export default function App() {
         />
       );
     }
+
 
     if (current === "dashboard") {
       const goUserMenu = (key) => {
@@ -1288,9 +1290,9 @@ export default function App() {
           onNavigate: goAdminMenu,
           onLogout: () => handleLogout(),
         }}
-    >
-      {renderScreen()}
-    </NavProvider>
+      >
+        {renderScreen()}
+      </NavProvider>
 
       {import.meta.env.DEV && (
         <DevSectionSwitcher

@@ -1,9 +1,20 @@
+
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import { hourLabel, openHours, nextSlot, GRACE_MINUTES } from "../config/sections.js";
+import {
+  hourLabel,
+  openHours,
+  nextSlot,
+  GRACE_MINUTES,
+} from "../config/sections.js";
 import { useBuyers } from "../api/buyers.js";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 import "./NewQcCheck.css";
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
+const localISO = (date = new Date()) =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 
 const FIELDS = [
   { name: "style", label: "Style", placeholder: "Enter style" },
@@ -18,42 +29,60 @@ const FIELDS = [
 
 export default function NewQcCheck({
   hourly = false,
-  withTransfer = false, // true untuk sewing
-  withWashing = false, // true untuk washing
-  withProcess = false, // true untuk finishing
-  withCartons = false, // true untuk packing
-  lineIds = [], // dari session.user.lineIds
-  lineNames = [], // dari session.user.lineNames
+  withTransfer = false,
+  withWashing = false,
+  withProcess = false,
+  withCartons = false,
+  allowBackdate = false,
+  lineIds = [],
+  lineNames = [],
   onBack,
   onStart,
 }) {
+  const today = localISO();
+
+  const [inspectionDate, setInspectionDate] = useState(today);
   const [wash, setWash] = useState({ handfeel: "", grade: "" });
   const [proc, setProc] = useState("");
-  const [hours, setHours] = useState(() => openHours().reverse());
-  const [hour, setHour] = useState(() => String(openHours()[0] ?? ""));
+  const getAvailableHours = () =>
+    allowBackdate
+      ? Array.from({ length: 24 }, (_, i) => i)
+      : openHours().reverse();
+
+  const [hours, setHours] = useState(getAvailableHours);
+  const [hour, setHour] = useState(() =>
+    String(getAvailableHours()[0] ?? ""),
+  );
 
   useEffect(() => {
-    if (!hourly) return undefined;
+    if (!hourly || allowBackdate) return undefined;
+
     const tick = () => {
       const open = openHours().reverse();
+
       setHours(open);
+
       setHour((cur) =>
         open.map(String).includes(cur) ? cur : String(open[0] ?? ""),
       );
     };
-    tick();
-    const t = setInterval(tick, 20000);
-    return () => clearInterval(t);
-  }, [hourly]);
 
+    tick();
+
+    const t = setInterval(tick, 20000);
+
+    return () => clearInterval(t);
+  }, [hourly, allowBackdate]);
   const [lineId, setLineId] = useState(lineIds[0] ?? "");
   const [error, setError] = useState("");
+
   const {
     buyers,
     loading: buyersLoading,
     error: buyersError,
     reload: reloadBuyers,
   } = useBuyers();
+
   const [values, setValues] = useState({
     buyer: "",
     style: "",
@@ -62,23 +91,29 @@ export default function NewQcCheck({
     transfer: "0",
     cartons: "",
   });
+
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const UPPER = ["buyer", "style", "color"];
 
   const dirty = Boolean(
-    ["buyer", "style", "color", "inspect", "cartons"].some((k) => values[k]) ||
-      (values.transfer && values.transfer !== "0") ||
-      wash.handfeel ||
-      wash.grade ||
-      proc,
+    ["buyer", "style", "color", "inspect", "cartons"].some(
+      (k) => values[k],
+    ) ||
+    (values.transfer && values.transfer !== "0") ||
+    wash.handfeel ||
+    wash.grade ||
+    proc ||
+    (allowBackdate && inspectionDate !== today),
   );
 
-  const handleCancel = () => (dirty ? setConfirmOpen(true) : onBack?.());
+  const handleCancel = () =>
+    dirty ? setConfirmOpen(true) : onBack?.();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     const numeric = ["inspect", "transfer", "cartons"].includes(name);
+
     setValues((v) => ({
       ...v,
       [name]: numeric
@@ -91,36 +126,69 @@ export default function NewQcCheck({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!lineId)
+    setError("");
+
+    if (allowBackdate && !inspectionDate) {
+      return setError("Please select inspection date.");
+    }
+
+    if (inspectionDate > today) {
+      return setError("Inspection date cannot be in the future.");
+    }
+
+    if (!lineId) {
       return setError(
         "This account has no line assigned. Please contact your admin.",
       );
-    if (hourly && !hour)
+    }
+
+    if (hourly && !hour) {
       return setError(
         "No hourly slot is open right now. Please try again when the slot opens.",
       );
-    if (!values.buyer) return setError("Please choose a buyer.");
+    }
+
+    if (!values.buyer) {
+      return setError("Please choose a buyer.");
+    }
+
     const inspect = Number(values.inspect);
     const transfer = Number(values.transfer);
-    if (inspect < 1) return setError("Inspect must be at least 1.");
-    if (withTransfer && transfer > inspect)
+
+    if (inspect < 1) {
+      return setError("Inspect must be at least 1.");
+    }
+
+    if (withTransfer && transfer > inspect) {
       return setError("Transfer cannot be more than Inspect.");
-    if (withWashing && (!wash.handfeel.trim() || !wash.grade.trim()))
+    }
+
+    if (withWashing && (!wash.handfeel.trim() || !wash.grade.trim())) {
       return setError("Please fill in handfeel and grade.");
-    if (withProcess && !proc)
+    }
+
+    if (withProcess && !proc) {
       return setError("Please choose the process (Wash / Non-Wash).");
-    if (withCartons && values.cartons === "")
+    }
+
+    if (withCartons && values.cartons === "") {
       return setError("Please fill in the cartons checked today.");
+    }
 
     const idx = lineIds.indexOf(lineId);
+
     onStart?.({
+      inspectionDate: allowBackdate ? inspectionDate : today,
       buyer: values.buyer.trim(),
       style: values.style.trim(),
       color: values.color.trim(),
       inspect,
       transfer: withTransfer ? transfer : 0,
       lineId,
-      line: lineIds.length > 1 ? lineNames[idx] || String(idx + 1) : "", // kosong = tidak ditampilkan
+      line:
+        lineIds.length > 1
+          ? lineNames[idx] || String(idx + 1)
+          : "",
       hour: hourly ? Number(hour) : null,
       handfeel: withWashing ? wash.handfeel.trim() : undefined,
       grade: withWashing ? wash.grade.trim() : undefined,
@@ -145,10 +213,33 @@ export default function NewQcCheck({
           {error && (
             <p
               role="alert"
-              style={{ color: "#c62828", fontSize: 16, fontWeight: 600 }}
+              style={{
+                color: "#c62828",
+                fontSize: 16,
+                fontWeight: 600,
+              }}
             >
               {error}
             </p>
+          )}
+
+          {allowBackdate && (
+            <label className="nq-field">
+              <span className="nq-label">Inspection Date</span>
+              <input
+                type="date"
+                value={inspectionDate}
+                max={today}
+                onChange={(e) => {
+                  setInspectionDate(e.target.value);
+                  setError("");
+                }}
+                required
+              />
+              <span className="nq-hint">
+                You can select a previous inspection date.
+              </span>
+            </label>
           )}
 
           {hourly && (
@@ -188,6 +279,7 @@ export default function NewQcCheck({
                       <path d="M12 7v5l3 2" />
                     </svg>
                   </div>
+
                   <div className="nq-closed-text">
                     <strong>No slot is open right now</strong>
                     <span>
@@ -199,8 +291,9 @@ export default function NewQcCheck({
               )}
 
               <p className="nq-rule">
-                A slot opens when its hour ends and stays open for{" "}
-                {GRACE_MINUTES} minutes.
+                {allowBackdate
+                  ? "Select the inspection hour according to the actual inspection time."
+                  : `A slot opens when its hour ends and stays open for ${GRACE_MINUTES} minutes.`}
               </p>
             </div>
           )}
@@ -239,6 +332,7 @@ export default function NewQcCheck({
                   required
                 />
               </label>
+
               <label className="nq-field">
                 <span className="nq-label">Grade</span>
                 <input
@@ -288,12 +382,14 @@ export default function NewQcCheck({
               <option value="">
                 {buyersLoading ? "Loading buyers..." : "Select buyer"}
               </option>
+
               {buyers.map((b) => (
                 <option key={b.id} value={b.name}>
                   {b.name}
                 </option>
               ))}
             </select>
+
             {buyersError && (
               <span
                 className="nq-hint"
@@ -373,11 +469,16 @@ export default function NewQcCheck({
             <button
               type="submit"
               className="nq-submit"
-              disabled={hourly && hours.length === 0}
+              disabled={hourly && !allowBackdate && hours.length === 0}
             >
               Start QC Check
             </button>
-            <button type="button" className="nq-cancel" onClick={handleCancel}>
+
+            <button
+              type="button"
+              className="nq-cancel"
+              onClick={handleCancel}
+            >
               Cancel
             </button>
           </div>

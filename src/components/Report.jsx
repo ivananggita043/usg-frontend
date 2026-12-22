@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { SECTIONS } from "../config/sections.js";
 import StatusBar from "./StatusBar.jsx";
 import PageMenu from "./PageMenu.jsx";
@@ -157,7 +157,7 @@ export default function Report({ user, isSuper, onBack }) {
     range = [date, date];
   } else if (period === "weekly") {
     const [s, e] = weekRange(week);
-    periodLabel = `${fmt(s)} – ${fmt(e)}`;
+    periodLabel = `${fmt(s)} â€“ ${fmt(e)}`;
     filePart = `${toISO(s)}_${toISO(e)}`;
     range = [toISO(s), toISO(e)];
   } else if (period === "monthly") {
@@ -398,7 +398,7 @@ export default function Report({ user, isSuper, onBack }) {
             <div>
               <p className="rp-file-name">{fileName}</p>
               <p className="rp-file-meta">
-                {sectionLabel} · {periodLabel}
+                {sectionLabel} Â· {periodLabel}
               </p>
             </div>
           </div>
@@ -456,7 +456,7 @@ export default function Report({ user, isSuper, onBack }) {
             <path d="M7 11l5 5 5-5" />
             <path d="M5 20h14" />
           </svg>
-          {busy ? "Preparing file…" : "Download Excel"}
+          {busy ? "Preparing fileâ€¦" : "Download Excel"}
         </button>
       </div>
     </main>

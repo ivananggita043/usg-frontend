@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+﻿import { useContext, useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import PageMenu from "./PageMenu.jsx";
+import MenuDrawer from "./MenuDrawer.jsx";
+import PageMenu, { NavContext } from "./PageMenu.jsx";
 import { fetchMe } from "../api/users.js";
 import "./DashboardUser.css";
 import "./Profile.css";
@@ -12,10 +13,30 @@ const DETAILS = [
   { key: "line", label: "Line" },
 ];
 
-export default function Profile({ user = {} }) {
+const MENU = [
+  { key: "home", label: "HOME", icon: "home" },
+  { key: "history", label: "HISTORY", icon: "history" },
+  { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
+  { key: "profile", label: "PROFILE", icon: "profile" },
+];
+
+export default function Profile({
+  user = {},
+  onBack,
+  onNavigate,
+  onLogout,
+}) {
+  const nav = useContext(NavContext);
+  const isAdmin = !!nav?.isAdmin;
   const active = user.status?.toLowerCase() === "active";
 
   const [nik, setNik] = useState(undefined);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleNavigate = (key) => {
+    setMenuOpen(false);
+    onNavigate?.(key);
+  };
 
   useEffect(() => {
     const ac = new AbortController();
@@ -58,7 +79,21 @@ export default function Profile({ user = {} }) {
             </div>
           </div>
 
-          <PageMenu active="profile" />
+          {isAdmin ? (
+            <PageMenu active="profile" />
+          ) : (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
         </header>
 
         <div className="pf-body">
@@ -116,6 +151,18 @@ export default function Profile({ user = {} }) {
           </section>
         </div>
       </div>
+
+      {!isAdmin && (
+        <MenuDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          user={user}
+          items={MENU}
+          active="profile"
+          onSelect={handleNavigate}
+          onLogout={onLogout}
+        />
+      )}
     </main>
   );
 }

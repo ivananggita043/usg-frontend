@@ -7,9 +7,10 @@ import {
   renameLine,
   setLineActive,
 } from "../api/lines.js";
-import "./DashboardUser.jsx";
+import "./DashboardUser.css";
 import "./Users.css";
 import "./Lines.css";
+import "./AdminTheme.css";
 
 const friendly = (e) => {
   const m = e?.message || "";
@@ -90,14 +91,6 @@ export default function Lines({ section = "sewing", onBack }) {
       <StatusBar />
       <div className="dash-inner us">
         <header className="us-head">
-          <button
-            type="button"
-            className="us-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
-            ‹
-          </button>
           <h1 className="us-title">Lines</h1>
         <PageMenu active="lines" />
         </header>

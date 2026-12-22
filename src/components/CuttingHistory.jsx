@@ -1,5 +1,4 @@
-
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
   PROCESS_ENUM,
   deleteCuttingInspection,
@@ -10,7 +9,7 @@ import {
   fetchCuttingPage,
 } from "../api/cutting.js";
 import "./History.css";
-import PageMenu from "./PageMenu.jsx";
+import PageMenu, { NavContext } from "./PageMenu.jsx";
 import "./CuttingHistory.css";
 import CuttingDetail from "./CuttingDetail.jsx";
 import Pager from "./Pager.jsx";
@@ -403,6 +402,7 @@ export default function CuttingHistory({
   sectionTabs,
   onBack,
 }) {
+  const nav = useContext(NavContext);
   const [query, setQuery] = useState(
     focus?.kind === "style" ? focus.name : "",
   );
@@ -522,28 +522,30 @@ export default function CuttingHistory({
   return (
     <main className="hs">
       <header className="hs-head">
-        <button
-          type="button"
-          className="hs-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
+        {!nav?.isAdmin && (
+          <button
+            type="button"
+            className="hs-back"
+            aria-label="Back"
+            onClick={onBack}
           >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+            <svg
+              width="12"
+              height="20"
+              viewBox="0 0 12 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 2 2 10l8 8"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
 
         <h1 className="hs-title">{user?.area ?? "CUTTING"}</h1>
 

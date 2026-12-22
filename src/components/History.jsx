@@ -8,11 +8,14 @@ import PageMenu, { NavContext } from "./PageMenu.jsx";
    SECTION CONFIGURATION
 ===================================================== */
 
+// urutan mengikuti alur produksi; semua section tampil di All Data
 const SECTIONS = [
+  { value: "CUTTING", label: "Cutting" },
   { value: "SEWING", label: "Sewing" },
-  { value: "FINISHING", label: "Finishing" },
   { value: "WASHING", label: "Washing" },
+  { value: "FINISHING", label: "Finishing" },
   { value: "PACKING", label: "Packing" },
+  { value: "FINAL", label: "Final" },
 ];
 
 const PAGE_SIZE_BACKEND = 100;
@@ -38,8 +41,9 @@ const formatDate = (value) => {
 };
 
 // kode pendek seperti di History tiap section, mis. SEW-1A2B (sama dengan InspectionHistory)
-const PREFIX = { SEWING: "SEW", WASHING: "WSH", FINISHING: "FIN", PACKING: "PCK" };
+const PREFIX = { CUTTING: "CUT", SEWING: "SEW", WASHING: "WSH", FINISHING: "FIN", PACKING: "PCK" };
 const shortId = (item) => {
+  if (item.displayId) return item.displayId; // Cutting dan Final punya kode sendiri
   const raw = String(item.id ?? "");
   const pre = PREFIX[String(item.section ?? "").toUpperCase()];
   return pre ? `${pre}-${raw.slice(0, 4).toUpperCase()}` : raw;
@@ -106,6 +110,111 @@ const fetchSectionHistory = async (section, filters, signal) => {
   return records;
 };
 
+const matches = (text, q) => !q || String(text ?? "").toLowerCase().includes(q.toLowerCase());
+const code5 = (id) => String(id ?? "").replace(/-/g, "").slice(0, 5).toUpperCase();
+const pretty = (v) => String(v ?? "").replace(/_/g, " ").trim();
+
+// Cutting: satu inspeksi bisa berisi beberapa style -> diringkas jadi satu baris
+const fetchCuttingHistory = async (filters, signal) => {
+  const out = [];
+  let page = 0;
+  let totalPages = 1;
+  do {
+    const p = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE_BACKEND), sortDirection: "DESC" });
+    if (filters.buyer !== "all") p.set("buyer", filters.buyer);
+    if (filters.query.trim()) p.set("style", filters.query.trim());
+    const r = await apiFetch(`/super-admin/cutting-inspections/paginated?${p}`, { signal });
+    out.push(...(Array.isArray(r?.content) ? r.content : []));
+    totalPages = Math.max(1, Number(r?.totalPages ?? r?.page?.totalPages ?? 1));
+    page++;
+  } while (page < totalPages);
+
+  return out.map((x) => {
+    const items = x.items ?? [];
+    const first = items[0];
+    const qty = items.reduce((n, i) => n + (i.quantityInspect || 0), 0);
+    const defect = items.reduce((n, i) => n + (i.quantityDefect || 0), 0);
+    return {
+      id: x.id,
+      displayId: `CUT-${String(x.id).slice(0, 4).toUpperCase()}`,
+      section: "CUTTING",
+      buyer: first ? `${first.buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""}` : "-",
+      styleCode: first ? `${first.styleCode}${items.length > 1 ? ` +${items.length - 1}` : ""}` : "-",
+      colorName: pretty(x.processCheck) || "-",
+      lineName: "-",
+      inspectQuantity: qty,
+      totalDefect: defect,
+      goodQc: Math.max(0, qty - defect),
+      createdAt: x.createdAt,
+    };
+  });
+};
+
+// Final: PRE & FINAL (/all) dan IN LINE (paginated), digabung jadi satu daftar
+const fetchFinalHistory = async (filters, signal) => {
+  const q = filters.query.trim();
+  const byBuyer = (x) => filters.buyer === "all" || String(x.buyerName ?? "").toLowerCase() === filters.buyer.toLowerCase();
+
+  const pre = await apiFetch("/final/inspections/all", { signal }).then((d) => (Array.isArray(d) ? d : []));
+
+  const inline = [];
+  let page = 0;
+  let totalPages = 1;
+  do {
+    const p = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE_BACKEND) });
+    if (q) p.set("keyword", q);
+    const r = await apiFetch(`/final/inline-inspections/paginated?${p}`, { signal });
+    inline.push(...(Array.isArray(r?.content) ? r.content : []));
+    totalPages = Math.max(1, Number(r?.totalPages ?? r?.page?.totalPages ?? 1));
+    page++;
+  } while (page < totalPages);
+
+  const rows = [];
+  pre.filter(byBuyer).forEach((x) => {
+    const style = x.styleCode ?? x.styles?.[0]?.styleCode ?? "";
+    if (q && ![x.poNumber, x.buyerName, style, ...(x.styles ?? []).map((st) => st.styleCode)].some((t) => matches(t, q))) return;
+    const qty = x.totalInspected ?? 0;
+    const defect = x.totalDefect ?? 0;
+    rows.push({
+      id: x.id,
+      displayId: x.poNumber?.trim() ? `PO ${x.poNumber.trim()}` : `FIN-${code5(x.id)}`,
+      section: "FINAL",
+      buyer: x.buyerName ?? "-",
+      styleCode: style || "-",
+      colorName: pretty(x.purposeLabel ?? x.purpose) || "-",
+      lineName: x.inspectionResult ? (x.inspectionResult === "SHIPMENT_REJECT" ? "Reject" : "Release") : "No result",
+      inspectQuantity: qty,
+      totalDefect: defect,
+      goodQc: Math.max(0, qty - defect),
+      createdAt: x.createdAt ?? x.inspectionDate,
+    });
+  });
+  inline.filter(byBuyer).forEach((x) => {
+    const qty = x.totalQtyInspect ?? 0;
+    rows.push({
+      id: x.id,
+      displayId: `INL-${code5(x.id)}`,
+      section: "FINAL",
+      buyer: x.buyerName ?? "-",
+      styleCode: x.styleCode ?? "-",
+      colorName: `IN LINE ${pretty(x.purpose)}`.trim(),
+      lineName: x.lineName ?? "-",
+      inspectQuantity: qty,
+      totalDefect: null, // daftar inline dari backend tidak membawa total defect
+      goodQc: null,
+      createdAt: x.createdAt ?? x.inspectionDate,
+    });
+  });
+  return rows;
+};
+
+const fetchAnySection = (section, filters, signal) =>
+  section === "CUTTING"
+    ? fetchCuttingHistory(filters, signal)
+    : section === "FINAL"
+      ? fetchFinalHistory(filters, signal)
+      : fetchSectionHistory(section, filters, signal);
+
 /* =====================================================
    MAIN HISTORY COMPONENT
 ===================================================== */
@@ -130,6 +239,7 @@ export default function History({ user, onMenu, focus }) {
   // Data.
   const [allData, setAllData] = useState([]);
   const [buyers, setBuyers] = useState([]);
+  const [failedSections, setFailedSections] = useState([]); // section yang gagal dimuat
 
   // Request state.
   const [loading, setLoading] = useState(false);
@@ -147,17 +257,18 @@ export default function History({ user, onMenu, focus }) {
       setError("");
       setAllData([]);
       setBuyers([]);
+      setFailedSections([]);
 
       try {
-        // All Sections means four separate valid backend requests.
+        // All Sections = satu permintaan per section; satu section gagal tidak menghilangkan yang lain.
         const sectionsToFetch =
           selectedSection === "all"
             ? SECTIONS.map((item) => item.value)
             : [selectedSection];
 
-        const results = await Promise.all(
+        const settled = await Promise.allSettled(
           sectionsToFetch.map((section) =>
-            fetchSectionHistory(
+            fetchAnySection(
               section,
               { buyer, query },
               controller.signal
@@ -166,6 +277,13 @@ export default function History({ user, onMenu, focus }) {
         );
 
         if (controller.signal.aborted) return;
+
+        const results = settled.map((r) => (r.status === "fulfilled" ? r.value : []));
+        const failed = sectionsToFetch.filter((_, i) => settled[i].status === "rejected");
+        if (failed.length === sectionsToFetch.length) {
+          throw settled[0].reason ?? new Error("Failed to load inspection history.");
+        }
+        setFailedSections(failed);
 
         // Combine section results.
         const mergedRecords = results.flat();
@@ -424,12 +542,43 @@ export default function History({ user, onMenu, focus }) {
               </select>
 
             </div>
+
+            {/* DATE FILTER (satu hari, WIB) */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "-8px 0 16px" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 10, flex: "1 1 220px", minWidth: 0, fontSize: 16, fontWeight: 700, color: "#29345f" }}>
+                <span style={{ whiteSpace: "nowrap" }}>Date</span>
+                <input
+                  type="date"
+                  value={onlyDate}
+                  max={new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })}
+                  aria-label="Filter by date"
+                  onChange={(e) => { setOnlyDate(e.target.value); setPage(1); }}
+                  style={{ flex: 1, minWidth: 0, height: 48, padding: "0 12px", border: "1px solid #dfe3f3", borderRadius: 14, background: "#fff", font: "inherit", fontSize: 16, fontWeight: 600, color: "#29345f", boxSizing: "border-box" }}
+                />
+              </label>
+              {onlyDate && (
+                <button
+                  type="button"
+                  onClick={() => { setOnlyDate(""); setPage(1); }}
+                  style={{ minHeight: 48, padding: "0 16px", border: "1px solid #dfe3f3", borderRadius: 14, background: "#fff", font: "inherit", fontSize: 16, fontWeight: 700, color: "#3748a1", cursor: "pointer" }}
+                >
+                  All dates
+                </button>
+              )}
+            </div>
           </div>
 
           {/* LOADING */}
           {loading && (
             <p className="hs-empty">
               Loading history...
+            </p>
+          )}
+
+          {/* SEBAGIAN SECTION GAGAL */}
+          {!loading && !error && failedSections.length > 0 && (
+            <p className="hs-empty" role="status" style={{ color: "#c77700", fontWeight: 700 }}>
+              Could not load: {failedSections.map((v) => SECTIONS.find((x) => x.value === v)?.label ?? v).join(", ")}. Showing the other sections.
             </p>
           )}
 
@@ -472,8 +621,7 @@ export default function History({ user, onMenu, focus }) {
 
                     <span className="hs-meta">
                       {item.section || "-"}
-                      {" - "}
-                      {item.lineName || "-"}
+                      {item.lineName && item.lineName !== "-" ? ` - ${item.lineName}` : ""}
                     </span>
 
                     <span className="hs-meta r">
@@ -485,9 +633,9 @@ export default function History({ user, onMenu, focus }) {
                     <span className="hs-meta">
                       {item.inspectQuantity ?? 0} pcs inspected
                       {" | "}
-                      {item.totalDefect ?? 0} defects
+                      {item.totalDefect ?? "—"} defects
                       {" | "}
-                      {item.goodQc ?? 0} good QC
+                      {item.goodQc ?? "—"} good QC
                     </span>
                   </li>
                 ))}

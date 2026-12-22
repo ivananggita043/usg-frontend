@@ -4,6 +4,7 @@ import { buildStatistics } from "../api/finalStatsCalc.js";
 import { useRemembered } from "../hooks/useRemembered.js";
 import "./Stats.css"; // tampilan sama dengan Statistik section lain
 import "./FinalStatistics.css";
+import PageMenu from "./PageMenu.jsx";
 
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
@@ -145,16 +146,20 @@ export default function FinalStatistics({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Open menu"
-            onClick={onOpenMenu}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          {onOpenMenu ? (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              onClick={onOpenMenu}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          ) : (
+            <PageMenu active="stats" />
+          )}
         </header>
 
         {menu}

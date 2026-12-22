@@ -1374,3 +1374,60 @@
     font-size: 8px;
   }
 }
+
+.us-layer.modal .us-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 17px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.us-layer.modal .us-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 400;
+  color: #222;
+}
+
+/* User form: plain title, retain existing close button */
+.us-layer.modal .us-head h1 {
+  all: unset;
+  display: block;
+  flex: 1;
+  font-family: Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #222;
+}
+
+.us-layer.modal .us-head {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* PLAIN USER FORM TITLE — NO THEME */
+.dash-inner.us.uf .us-head h1 {
+  all: revert !important;
+  display: block !important;
+  flex: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #222 !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}

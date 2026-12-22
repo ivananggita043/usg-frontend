@@ -170,12 +170,20 @@ export default function UserForm({
       <StatusBar />
 
       <form className="dash-inner us uf" onSubmit={save} noValidate>
-        {/* HEADER */}
-        <header className="us-head">
 
-          <h1 className="us-title">
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: "17px"
+        }}>
+          <span style={{
+            fontSize: "19px",
+            fontWeight: "700",
+            color: "#222"
+          }}>
             {isEdit ? "Edit User" : "Add User"}
-          </h1>
+          </span>
 
           <button
             type="button"
@@ -186,8 +194,7 @@ export default function UserForm({
           >
             ×
           </button>
-        </header>
-
+        </div>
         {/* NOTIFICATIONS */}
         {error && (
           <p className="uf-error" role="alert">

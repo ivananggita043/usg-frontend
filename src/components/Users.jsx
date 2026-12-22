@@ -198,31 +198,6 @@ export default function Users({ isSuper, mySection, meId }) {
             </div>
 
             <div className="us-header-actions">
-              <button
-                type="button"
-                className="us-refresh"
-                onClick={() => load()}
-                disabled={loading}
-                aria-label="Reload user data"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-                  <path d="M20 4v7h-7" />
-                </svg>
-
-                <span>{loading ? "Loading…" : "Reload"}</span>
-              </button>
-
               <PageMenu active="users" />
             </div>
           </header>

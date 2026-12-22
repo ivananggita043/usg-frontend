@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useRemembered } from "../hooks/useRemembered.js";
 import StatusBar from "./StatusBar.jsx";
-import PageMenu from "./PageMenu.jsx";
+import PageMenu, { NavContext } from "./PageMenu.jsx";
 import Pager from "./Pager.jsx";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
 import "./FinalHistory.css";
@@ -15,6 +15,7 @@ const dateLabel = (iso) => {
 
 // onOpen(row) -> App mengambil detail lengkap lalu membuka halaman Detail
 export default function FinalHistory({ onBack, onOpen, initialTab = "pre" }) {
+  const nav = useContext(NavContext);
   // diingat supaya saat kembali dari halaman Detail, tab, halaman, tanggal, dan pencarian tetap
   const [tab, setTab] = useRemembered("fh.tab", initialTab);
   const [page, setPage] = useRemembered("fh.page", 1);
@@ -56,11 +57,13 @@ export default function FinalHistory({ onBack, onOpen, initialTab = "pre" }) {
     <main className="fh">
       <StatusBar />
       <header className="fh-head">
-        <button type="button" className="fh-back" aria-label="Back" onClick={onBack}>
-          <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-            <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        {!nav?.isAdmin && (
+          <button type="button" className="fh-back" aria-label="Back" onClick={onBack}>
+            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
+              <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <h1 className="fh-title">History</h1>
         <span style={{ marginLeft: "auto" }}>
           <PageMenu active="history" />

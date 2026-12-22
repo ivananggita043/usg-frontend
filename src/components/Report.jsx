@@ -216,15 +216,13 @@ export default function Report({ user, isSuper, onBack }) {
       <StatusBar />
 
       <div className="dash-inner rp">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <button type="button" className="rp-back" onClick={onBack}>
-            ‹ Back
-          </button>
-          <PageMenu active="reports" />
-        </div>
-
-        <h1 className="rp-title">Report</h1>
-        <p className="rp-sub">Download the QC report as an Excel file.</p>
+        <header className="rp-head">
+          <div className="rp-head-row">
+            <h1 className="rp-title">Report</h1>
+            <PageMenu active="reports" />
+          </div>
+          <p className="rp-sub">Download the QC report as an Excel file.</p>
+        </header>
 
         {/* 1. Periode */}
         <h2 className="rp-step">

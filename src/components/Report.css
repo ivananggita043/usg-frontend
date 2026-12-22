@@ -172,3 +172,31 @@
 }
 .rp-download:active { background: #2a387f; }
 .rp-chips { flex-wrap: wrap; }
+/* ---------- Tema sama dengan History (banner, kartu, garis indigo-oranye) ---------- */
+.rp { --indigo: #3748a1; --indigo-light: #eef1ff; --orange: #f28c45; --ink: #29345f; --muted: #788099; --green: #16834c; --shadow-card: 0 4px 12px rgba(35, 47, 100, 0.06); font-family: "Poppins", system-ui, sans-serif; }
+.rp-head { position: relative; overflow: hidden; margin: 0 0 6px; padding: 16px 18px 18px; border: 1px solid rgba(55, 72, 161, 0.12); border-radius: 20px; background: linear-gradient(120deg, #edf0ff 0%, #f6f7ff 62%, #fff2e7 100%); box-shadow: 0 8px 24px rgba(55, 72, 161, 0.08); }
+.rp-head::before { content: ""; position: absolute; top: -90px; right: -60px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, 0.65); pointer-events: none; }
+.rp-head::after { content: ""; position: absolute; right: 44px; bottom: -70px; width: 96px; height: 96px; border-radius: 50%; background: rgba(242, 140, 69, 0.12); pointer-events: none; }
+.rp-head > * { position: relative; z-index: 1; }
+.rp-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rp-head .rp-back { min-height: 48px; margin: 0; padding: 0 18px; border: 1px solid #dfe3f3; font-weight: 700; color: var(--indigo); }
+.rp-head .rp-back:hover { border-color: var(--indigo); background: #f5f6ff; }
+.rp-head .rp-title { margin: 14px 0 4px; font-size: 28px; font-weight: 750; letter-spacing: -0.3px; color: var(--indigo); }
+.rp-head .rp-sub { margin: 0; font-weight: 600; color: var(--muted); }
+
+.rp-step { font-weight: 750; color: var(--indigo); }
+.rp-step span { background: linear-gradient(120deg, #3748a1, #596dc9); }
+.rp-seg { border: 0; background: var(--indigo-light); }
+.rp-seg button { font-weight: 700; }
+.rp-seg button.on { background: linear-gradient(120deg, #3748a1, #596dc9); box-shadow: 0 5px 14px rgba(55, 72, 161, 0.2); }
+.rp-card { position: relative; overflow: hidden; padding-left: 22px; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: var(--shadow-card); }
+.rp-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+.rp-field input, .rp-field select { border: 1px solid #dfe3f3; border-radius: 14px; color: var(--ink); }
+.rp-chips button { border: 1px solid #dfe3f3; font-weight: 600; color: var(--muted); }
+.rp-chips button.on { color: #fff; font-weight: 700; background: linear-gradient(120deg, #3748a1, #596dc9); border-color: transparent; }
+.rp-sheets strong { color: var(--ink); font-weight: 750; }
+.rp-notice { border: 1px solid #f5d9a8; border-radius: 14px; background: #fff4e0; color: var(--warn, #c77700); font-weight: 600; }
+.rp-download { background: linear-gradient(120deg, #3748a1, #596dc9); box-shadow: 0 8px 20px rgba(55, 72, 161, 0.22); }
+@media (min-width: 768px) { .rp-head { padding: 20px 26px 22px; } .rp-head .rp-title { font-size: 32px; } }
+
+.rp-head .rp-head-row .rp-title { margin: 4px 0; }

@@ -120,7 +120,6 @@ export default function Fcqa({ onBack, onOpen }) {
       <StatusBar />
       <div className="dash-inner us fq">
         <header className="us-head">
-          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>‹</button>
           <h1 className="us-title">FCQA</h1>
         <PageMenu active="fcqa" />
         </header>

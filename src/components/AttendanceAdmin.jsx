@@ -249,7 +249,6 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
       <StatusBar />
       <div className="dash-inner us aa">
         <header className="us-head">
-          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>‹</button>
           <h1 className="us-title">Attendance</h1>
         <PageMenu active="attendance" />
         </header>

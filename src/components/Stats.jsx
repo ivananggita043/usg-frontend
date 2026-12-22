@@ -79,6 +79,7 @@ const SHORT = [
   "Dec",
 ];
 const PERIODS = [1, 7, 30];
+const MAX_RANGE = 90; // rentang tanggal maksimum
 
 const pad = (n) => String(n).padStart(2, "0");
 const toISO = (d) =>
@@ -427,7 +428,7 @@ function Manpower({ data, showBreakdown }) {
   );
 }
 
-function TodayCompare({ series, prevSeries, totals, prevTotals }) {
+function TodayCompare({ series, prevSeries, totals, prevTotals, label = "Today" }) {
   const prevOf = (sec) =>
     prevSeries.find((p) => p.section === sec)?.values[0] ?? 0;
   const max = Math.max(
@@ -463,7 +464,7 @@ function TodayCompare({ series, prevSeries, totals, prevTotals }) {
             <li key={s.section}>
               <span className="td-nm">{s.name}</span>
               <div className="td-line">
-                <em>Today</em>
+                <em>{label}</em>
                 <div className="td-bar">
                   <i style={{ width: w(now), background: TONE[toneOf(now)] }} />
                 </div>
@@ -501,6 +502,21 @@ export default function Stats({
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("stats");
   const [days, setDays] = useState(7);
+  const [endDate, setEndDate] = useState(TODAY); // hari terakhir periode (default hari ini)
+  const startDate = toISO(addDays(parse(endDate), -(days - 1))); // hari pertama periode
+  const pickFrom = (v) => {
+    const d = Math.round((parse(endDate) - parse(v)) / 864e5) + 1;
+    setDays(Math.min(MAX_RANGE, Math.max(1, d)));
+  };
+  const pickUntil = (v) => {
+    const end = v > TODAY ? TODAY : v;
+    // tanggal From tetap; kalau Until lebih awal dari From, jadi 1 hari
+    const d = Math.round((parse(end) - parse(startDate)) / 864e5) + 1;
+    setEndDate(end);
+    setDays(Math.min(MAX_RANGE, Math.max(1, d)));
+  };
+  const isToday = endDate === TODAY;
+  const dayWord = isToday ? "Today" : dlabel(endDate);
   const [scope, setScope] = useState(isSuper ? "sewing" : section);
   const [table, setTable] = useState(false);
 
@@ -513,11 +529,11 @@ export default function Stats({
   const buyerStyleLive = useMemo(
     () =>
       byBuyer && bsData.list
-        ? buildBuyerStyleStats(bsData.list, bsData.types, TODAY, days)
+        ? buildBuyerStyleStats(bsData.list, bsData.types, endDate, days)
         : null,
-    [byBuyer, bsData.list, bsData.types, days],
+    [byBuyer, bsData.list, bsData.types, days, endDate],
   );
-  const prevEnd = toISO(addDays(TODAY_D, -days));
+  const prevEnd = toISO(addDays(parse(endDate), -days));
 
   // section yang statistiknya sudah memakai data asli
   const LIVE_INS = ["sewing", "washing", "finishing", "packing"]; // tambahkan "washing", "finishing", "packing" bila siap
@@ -530,7 +546,7 @@ export default function Stats({
   const cut = useMemo(() => {
     if (isCut && liveCut.list)
       return {
-        cur: buildCuttingStats(liveCut.list, TODAY, days),
+        cur: buildCuttingStats(liveCut.list, endDate, days),
         prev: buildCuttingStats(liveCut.list, prevEnd, days),
       };
     if (isIns && liveIns.list)
@@ -538,7 +554,7 @@ export default function Stats({
         cur: buildInspectionStats(
           liveIns.list,
           liveIns.types,
-          TODAY,
+          endDate,
           days,
           secs[0],
         ),
@@ -551,39 +567,39 @@ export default function Stats({
         ),
       };
     return null;
-  }, [isCut, isIns, liveCut.list, liveIns.list, liveIns.types, days, prevEnd]);
+  }, [isCut, isIns, liveCut.list, liveIns.list, liveIns.types, days, prevEnd, endDate]);
 
   const lineDefectRows = useMemo(() => {
     if (isCut && liveCut.list)
-      return buildCuttingProcessDefects(liveCut.list, TODAY, days);
+      return buildCuttingProcessDefects(liveCut.list, endDate, days);
     if (isIns && liveIns.list)
-      return buildLineDefects(liveIns.list, liveIns.types, TODAY, days);
+      return buildLineDefects(liveIns.list, liveIns.types, endDate, days);
     return null;
-  }, [isCut, isIns, liveCut.list, liveIns.list, liveIns.types, days]);
+  }, [isCut, isIns, liveCut.list, liveIns.list, liveIns.types, days, endDate]);
 
   const trend = useMemo(
-    () => (cut ? cut.cur.trend : statsTrend(secs, TODAY, days)),
-    [key, days, cut],
+    () => (cut ? cut.cur.trend : statsTrend(secs, endDate, days)),
+    [key, days, cut, endDate],
   );
   const prev = useMemo(
     () => (cut ? cut.prev.trend : statsTrend(secs, prevEnd, days)),
-    [key, days, cut],
+    [key, days, cut, endDate],
   );
   const hourly = useMemo(
-    () => (cut ? cut.cur.hourly : statsHourly(secs, TODAY, days)),
-    [key, days, cut],
+    () => (cut ? cut.cur.hourly : statsHourly(secs, endDate, days)),
+    [key, days, cut, endDate],
   );
   const defects = useMemo(
-    () => (cut ? cut.cur.defects : statsDefects(secs, TODAY, days)),
-    [key, days, cut],
+    () => (cut ? cut.cur.defects : statsDefects(secs, endDate, days)),
+    [key, days, cut, endDate],
   );
   const lines = useMemo(
-    () => (cut ? cut.cur.lines : statsLines(secs, TODAY, days)),
-    [key, days, cut],
+    () => (cut ? cut.cur.lines : statsLines(secs, endDate, days)),
+    [key, days, cut, endDate],
   );
   const volume = useMemo(
-    () => (cut ? cut.cur.volume : statsVolume(secs, TODAY, days)),
-    [key, days, cut],
+    () => (cut ? cut.cur.volume : statsVolume(secs, endDate, days)),
+    [key, days, cut, endDate],
   );
 
   const qc = useQcCounts();
@@ -606,30 +622,6 @@ export default function Stats({
       <main className="st">
         <div className="st-wrap">
           <header className="st-head">
-            {!isSuper && (
-              <button
-                type="button"
-                className="st-back"
-                onClick={onBack}
-                aria-label="Kembali"
-              >
-                <svg
-                  width="12"
-                  height="20"
-                  viewBox="0 0 12 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M10 2 2 10l8 8"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-            )}
 
             <div className="st-heading">
               <span className="st-eyebrow">QUALITY CONTROL</span>
@@ -751,30 +743,6 @@ export default function Stats({
     <main className="st">
       <div className="st-wrap">
         <header className="st-head">
-          {!isSuper && (
-            <button
-              type="button"
-              className="st-back"
-              aria-label="Back"
-              onClick={onBack}
-            >
-              <svg
-                width="12"
-                height="20"
-                viewBox="0 0 12 20"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M10 2 2 10l8 8"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          )}
 
           <div className="st-heading">
             <span className="st-eyebrow">QUALITY CONTROL</span>
@@ -786,7 +754,7 @@ export default function Stats({
                   : NAMES[scope]
                 : `${NAMES[section]} QC`}
               {" · "}
-              {days === 1 ? "Today" : `Last ${days} days`}
+              {days === 1 ? dayWord : PERIODS.includes(days) && isToday ? `Last ${days} days` : `${dlabel(startDate)} – ${dlabel(endDate)}`}
             </p>
           </div>
 
@@ -806,6 +774,36 @@ export default function Stats({
           {!isSuper && <PageMenu active="stats" />}
         </header>
 
+        {/* pilih rentang tanggal: From - Until (maks 90 hari) */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", margin: "0 0 12px" }}>
+          {[
+            { key: "from", label: "From", value: startDate, min: toISO(addDays(parse(endDate), -(MAX_RANGE - 1))), max: endDate },
+            { key: "until", label: "Until", value: endDate, max: TODAY },
+          ].map((f) => (
+            <label key={f.key} style={{ display: "flex", alignItems: "center", gap: 10, flex: "1 1 220px", minWidth: 0, fontSize: 16, fontWeight: 700, color: "#29345f" }}>
+              <span style={{ whiteSpace: "nowrap", minWidth: 48 }}>{f.label}</span>
+              <input
+                type="date"
+                value={f.value}
+                min={f.min}
+                max={f.max}
+                aria-label={`${f.label} date`}
+                onChange={(e) => e.target.value && (f.key === "from" ? pickFrom(e.target.value) : pickUntil(e.target.value))}
+                style={{ flex: 1, minWidth: 0, height: 48, padding: "0 12px", border: "1px solid #dfe3f3", borderRadius: 14, background: "#fff", font: "inherit", fontSize: 16, fontWeight: 600, color: "#29345f", boxSizing: "border-box" }}
+              />
+            </label>
+          ))}
+          {!isToday && (
+            <button
+              type="button"
+              onClick={() => setEndDate(TODAY)}
+              style={{ minHeight: 48, padding: "0 16px", border: "1px solid #dfe3f3", borderRadius: 14, background: "#fff", font: "inherit", fontSize: 16, fontWeight: 700, color: "#3748a1", cursor: "pointer" }}
+            >
+              Today
+            </button>
+          )}
+        </div>
+
         <div className="st-filters">
           <div className="st-periods" role="tablist" aria-label="Period">
             {PERIODS.map((p) => (
@@ -817,7 +815,7 @@ export default function Stats({
                 className={days === p ? "on" : ""}
                 onClick={() => setDays(p)}
               >
-                {p === 1 ? "Today" : `${p} days`}
+                {p === 1 ? (isToday ? "Today" : "1 day") : `${p} days`}
               </button>
             ))}
           </div>
@@ -870,8 +868,9 @@ export default function Stats({
             <h2>{trendHead}</h2>
             {days === 1 ? (
               <>
-                <p className="st-note">Today compared with yesterday.</p>
+                <p className="st-note">{dayWord} compared with the day before.</p>
                 <TodayCompare
+                  label={dayWord}
                   series={series}
                   prevSeries={prev.series}
                   totals={trend.totals}
@@ -958,7 +957,7 @@ export default function Stats({
             <StatsBuyerStyle
               section={secs[0]}
               days={days}
-              endISO={TODAY}
+              endISO={endDate}
               live={buyerStyleLive}
             />
           ) : (
@@ -1008,7 +1007,7 @@ export default function Stats({
               <StatsLineDefects
                 section={secs[0]}
                 days={days}
-                endISO={TODAY}
+                endISO={endDate}
                 rows={lineDefectRows}
               />
             )}

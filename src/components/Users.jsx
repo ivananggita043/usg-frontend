@@ -6,6 +6,7 @@ import { fetchUsers, fetchLines } from "../api/users.js";
 import { SECTIONS } from "../config/sections.js";
 import "./DashboardUser.css";
 import "./Users.css";
+import "./AdminTheme.css";
 import { genieOrigin } from "./useGenie.js";
 
 const sectionLabel = (s) => SECTIONS[s]?.label ?? s ?? "";
@@ -168,14 +169,6 @@ export default function Users({ isSuper, mySection, meId, onBack }) {
 
       <div className="dash-inner us">
         <header className="us-head">
-          <button
-            type="button"
-            className="us-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
-            ‹
-          </button>
           <h1 className="us-title">Users</h1>
           <button
             type="button"

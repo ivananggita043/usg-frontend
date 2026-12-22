@@ -73,7 +73,9 @@ async function resolveDefects(section, defects) {
       pick(byName.filter((t) => catIs(t, cat) && normArea(t.areaName) === area)) ??
       pick(byName.filter((t) => normArea(t.areaName) === normArea(d.category))) ??
       pick(byName.filter((t) => normArea(t.areaName) === area)) ??
-      pick(byName.filter((t) => catIs(t, cat)));
+      pick(byName.filter((t) => catIs(t, cat))) ??
+      // type yang sama di kategori lain (type digabung lintas kategori)
+      pick(byName);
 
     if (!hit) {
       missing.push(d.area ? `${d.area} · ${d.type}` : d.type);
@@ -103,7 +105,6 @@ export async function createInspection(section, job) {
   return apiFetch("/user/inspections", {
     method: "POST",
     body: {
-      inspectionDate: job.inspectionDate || localISO(new Date()),
       buyerId: job.buyerId || (await buyerIdOf(job.buyer)),
       styleCode: job.style,
       colorName: job.color,
@@ -171,7 +172,7 @@ const hourOfSlot = (slot) => {
 // bentuk sama dengan userDay() di mock: { summary, checks }
 export function inspectionUserDay(list, section, iso) {
   const rows = list
-    .filter((x) => (x.inspectionDate || (x.createdAt && localISO(new Date(x.createdAt)))) === iso)
+    .filter((x) => x.createdAt && localISO(new Date(x.createdAt)) === iso)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   let qty = 0;

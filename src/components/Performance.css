@@ -52,7 +52,7 @@
 
 /* kartu grafik */
 .pf-chart { position: relative; overflow: hidden; margin-bottom: 18px; padding: 16px 16px 12px 20px; background: linear-gradient(120deg, #fff, #fafbff); border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; box-shadow: var(--shadow-card); }
-.pf-chart::before, .pf-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+.pf-chart::before, .pf .pf-card::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
 .pf-h { margin: 0 0 10px; font-size: 17px; font-weight: 750; color: var(--indigo); }
 .pf-chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .pf-bars { position: relative; display: flex; align-items: flex-end; gap: 8px; min-width: 100%; padding-top: 4px; }
@@ -81,10 +81,10 @@
 .pf-listhead button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 .pf-list { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 12px; }
 
-.pf-card { position: relative; overflow: hidden; display: grid; gap: 6px; width: 100%; min-height: 84px; padding: 14px 16px 14px 22px; font: inherit; text-align: left; color: var(--ink); background: linear-gradient(120deg, #fff, #fafbff); border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; box-shadow: var(--shadow-card); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
-.pf-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 47, 100, 0.1); }
-.pf-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.pf-card.ok::before { background: var(--green); } .pf-card.warn::before { background: var(--orange); } .pf-card.bad::before { background: var(--red); } .pf-card.none::before { background: #b9bfd3; }
+.pf .pf-card { position: relative; overflow: hidden; display: grid; gap: 6px; width: 100%; min-height: 84px; padding: 14px 16px 14px 22px; font: inherit; text-align: left; color: var(--ink); background: linear-gradient(120deg, #fff, #fafbff); border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; box-shadow: var(--shadow-card); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+.pf .pf-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 47, 100, 0.1); }
+.pf .pf-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.pf .pf-card.ok::before { background: var(--green); } .pf .pf-card.warn::before { background: var(--orange); } .pf .pf-card.bad::before { background: var(--red); } .pf .pf-card.none::before { background: #b9bfd3; }
 .pf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pf-top b { font-size: 17px; font-weight: 750; }
 .pf-pill { min-width: 58px; padding: 4px 12px; text-align: center; font-size: 14px; font-weight: 750; line-height: 18px; border-radius: 8px; }

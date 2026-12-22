@@ -1,0 +1,83 @@
+/* Tema halaman Users, Buyers, Lines: sama dengan History (banner, kartu putih, garis indigo-oranye).
+   Dimuat setelah Users.css. Form tambah/ubah (.uf) tidak diubah. */
+.us {
+  --indigo: #3748a1; --indigo-light: #eef1ff; --orange: #f28c45; --ink: #29345f; --muted: #788099;
+  --line: #e6e9f5; --red: #e5312b; --green: #16834c; --warn: #c77700;
+  --shadow-card: 0 4px 12px rgba(35, 47, 100, 0.06);
+  font-family: "Poppins", system-ui, sans-serif;
+}
+
+/* banner judul */
+.us-head { position: relative; gap: 12px; margin: 0 0 16px; padding: 18px; overflow: hidden; border: 1px solid rgba(55, 72, 161, 0.12); border-radius: 20px; background: linear-gradient(120deg, #edf0ff 0%, #f6f7ff 62%, #fff2e7 100%); box-shadow: 0 8px 24px rgba(55, 72, 161, 0.08); }
+.us-head::before { content: ""; position: absolute; top: -90px; right: -60px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, 0.65); pointer-events: none; }
+.us-head::after { content: ""; position: absolute; right: 44px; bottom: -70px; width: 96px; height: 96px; border-radius: 50%; background: rgba(242, 140, 69, 0.12); pointer-events: none; }
+.us-head > * { position: relative; z-index: 1; }
+.us-back { display: grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0 0 4px; font-size: 30px; color: var(--indigo); background: #fff; border: 1px solid #dfe3f3; border-radius: 14px; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.us-back:hover { border-color: var(--indigo); background: #f5f6ff; }
+.us-back:active { transform: scale(0.94); }
+.us-title { font-size: 26px; font-weight: 750; letter-spacing: -0.3px; color: var(--indigo); }
+.us-refresh { border: 1px solid #dfe3f3; font-weight: 700; color: var(--indigo); }
+.us-refresh:hover:not(:disabled) { border-color: var(--indigo); background: #f5f6ff; }
+
+/* pencarian dan chip */
+.us-search input { min-height: 52px; border: 1px solid #dfe3f3; border-radius: 14px; box-shadow: var(--shadow-card); color: var(--ink); }
+.us-chips button { border: 1px solid #dfe3f3; font-weight: 600; color: var(--muted); }
+.us-chips button:hover:not(.on) { border-color: var(--indigo); }
+.us-chips button.on { color: #fff; font-weight: 700; background: linear-gradient(120deg, #3748a1, #596dc9); border-color: transparent; }
+.us-note { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+/* daftar menjadi kartu */
+.us-list { display: grid; gap: 12px; border-top: 0; }
+.us-list li { position: relative; overflow: hidden; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: var(--shadow-card); transition: transform 0.2s, box-shadow 0.2s; }
+.us-list li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+.us-list li:has(.us-badge.off)::before, .us-list li.ln-row.off::before { background: #b9bfd3; }
+.us-list li:has(.us-row:not(:disabled)):hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 47, 100, 0.1); }
+.us-list li.us-empty, .us-list li.us-skel { border: 0; background: none; box-shadow: none; }
+.us-list li.us-empty::before, .us-list li.us-skel::before { display: none; }
+.us-row { padding: 14px 16px 14px 22px; }
+.us-row:not(:disabled):active { background: var(--indigo-light); }
+.us-av { width: 52px; height: 52px; }
+.us-info strong { font-weight: 750; }
+.us-sub { font-weight: 600; }
+.us-badge { padding: 4px 12px; font-size: 13px; font-weight: 750; line-height: 18px; border-radius: 8px; }
+.us-badge.on { background: #eaf8f0; color: var(--green); }
+.us-badge.off { background: #f1f2f7; color: var(--muted); }
+.us-banner { border: 1px solid #f3c4c0; border-radius: 14px; background: #fff0ef; color: var(--red); font-weight: 600; }
+.us-toast { border-radius: 14px; background: #eaf8f0; color: var(--green); font-weight: 700; }
+
+/* tombol tambah (+) */
+.us-fab { background: linear-gradient(120deg, #3748a1, #596dc9); border-radius: 18px; }
+
+/* halaman Lines */
+.us .ln-add { border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: var(--shadow-card); }
+.us .ln-add label { font-weight: 750; color: var(--indigo); }
+.us .ln-add input, .us .ln-edit input { border: 1px solid #dfe3f3; border-radius: 14px; }
+.us .ln-add button, .us .ln-edit button, .us .ln-actions button { border-radius: 14px; font-weight: 700; }
+.us .ln-add button, .us .ln-edit button.solid { background: linear-gradient(120deg, #3748a1, #596dc9); border-color: transparent; }
+.us .ln-row { padding: 14px 16px 14px 22px; }
+.us .ln-info strong { font-weight: 750; }
+.us .ln-error { border: 1px solid #f3c4c0; border-radius: 14px; background: #fff0ef; color: var(--red); }
+
+@media (min-width: 768px) {
+  .us-head { padding: 22px 26px; }
+  .us-title { font-size: 30px; }
+}
+
+/* tombol tutup menu samping: area sentuh minimal 44px */
+.drawer .drawer-close { width: 44px; height: 44px; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; }
+
+/* halaman Buyers (.by): kartu daftar, form tambah, dialog hapus */
+.by .by-add, .by .by-item { position: relative; overflow: hidden; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: var(--shadow-card); }
+.by .by-item { padding: 14px 16px 14px 22px; }
+.by .by-item::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+.by .by-list { gap: 12px; }
+.by .by-label { font-weight: 750; color: var(--indigo); }
+.by .by-name { font-weight: 750; color: var(--indigo); }
+.by .by-row input, .by .by-search, .by .by-edit { border: 1px solid #dfe3f3; border-radius: 14px; color: var(--ink); }
+.by .by-search { box-shadow: var(--shadow-card); }
+.by .by-btn { border-radius: 14px; font-weight: 700; }
+.by .by-btn.primary { background: linear-gradient(120deg, #3748a1, #596dc9); border-color: transparent; }
+.by .by-count { font-weight: 600; color: var(--muted); }
+.by .by-err { border-radius: 14px; font-weight: 700; }
+.by-modal { border-radius: 20px; }
+.by-modal h2 { font-weight: 750; }

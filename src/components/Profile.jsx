@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
+import PageMenu, { NavContext } from "./PageMenu.jsx";
 import { fetchMe } from "../api/users.js";
 import "./DashboardUser.css";
 import "./Profile.css";
@@ -25,6 +26,8 @@ export default function Profile({
   onNavigate,
   onLogout,
 }) {
+  const nav = useContext(NavContext);
+  const isAdmin = !!nav?.isAdmin; // admin memakai menu admin yang sama dengan halaman lain
   const active = user.status?.toLowerCase() === "active";
 
   const [nik, setNik] = useState(undefined);
@@ -88,17 +91,21 @@ export default function Profile({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          {isAdmin ? (
+            <PageMenu active="profile" />
+          ) : (
+            <button
+              type="button"
+              className="burger"
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
         </header>
 
         <div className="pf-body">
@@ -148,15 +155,17 @@ export default function Profile({
           </section>
         </div>
       </div>
-      <MenuDrawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        user={user}
-        items={MENU}
-        active="profile"      // sebelumnya "attendance"
-        onSelect={handleNavigate}
-        onLogout={onLogout}
-      />
+      {!isAdmin && (
+        <MenuDrawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          user={user}
+          items={MENU}
+          active="profile"
+          onSelect={handleNavigate}
+          onLogout={onLogout}
+        />
+      )}
     </main>
   );
 }

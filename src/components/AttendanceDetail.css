@@ -1,55 +1,496 @@
-/* Attendance Details (weekly / monthly) */
-.ad-name { margin: 4px 0 0; font-size: 19px; font-weight: 500; color: #3748a1; }
-.ad-meta { margin: 4px 0 8px; font-size: 15px; color: #808080; overflow-wrap: anywhere; }
-.ad-meta span { color: #3748a1; }
+/* =========================================
+   ATTENDANCE DETAIL MODAL
+========================================= */
 
-/* angka besar: persentase + output/target */
-.ad-big { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.ad-rate { font-size: 40px; line-height: 1.1; font-weight: 600; }
-.ad-rate.ok { color: #0a8f43; }
-.ad-rate.warn { color: #b45309; }
-.ad-rate.bad { color: #c62828; }
-.ad-rate.info { color: #3748a1; }
-.ad-out { font-size: 17px; color: rgba(0, 0, 0, 0.67); }
-.ad-facts { margin: 2px 0 14px; font-size: 15px; color: #5b5b5b; }
-
-.ad-chart { margin-bottom: 14px; padding: 14px 12px 10px; background: #fff; border: 1px solid #808080; border-radius: 10px; }
-.ad-plot { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 160px; }
-.ad-guide { position: absolute; left: 0; right: 0; border-top: 1px dashed #b3afaf; pointer-events: none; }
-.ad-col { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.ad-val { margin-bottom: 3px; font-size: 13px; color: #262323; white-space: nowrap; }
-.ad-bar { width: 100%; max-width: 38px; border-radius: 5px 5px 0 0; }
-.ad-bar.ok { background: #2e8b6f; }
-.ad-bar.warn { background: #e0902a; }
-.ad-bar.bad { background: #d64545; }
-.ad-bar.absent { background: #d64545; opacity: 0.45; }
-.ad-bar.permit { background: #3748a1; opacity: 0.45; }
-.ad-bar.none, .ad-bar.wait { background: #d0cfcf; }
-.ad-axis { display: flex; gap: 6px; margin-top: 6px; }
-.ad-axis span { flex: 1; min-width: 0; text-align: center; font-size: 13px; color: #6b6b6b; }
-.ad-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 13px; color: #5b5b5b; }
-.ad-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 3px; vertical-align: -1px; }
-.ad-legend i.ok { background: #2e8b6f; }
-.ad-legend i.warn { background: #e0902a; }
-.ad-legend i.bad { background: #d64545; }
-
-/* kartu di Weekly/Monthly yang bisa dibuka */
-.aa-open { display: block; width: 100%; min-height: 44px; padding: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-.aa-open:focus-visible { outline: 3px solid #ff9d00; outline-offset: 4px; border-radius: 6px; }
-.aa-go { flex: none; width: 24px; text-align: center; font-size: 26px; line-height: 1; color: #3748a1; }
-
-.aa .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-
-/* tata letak: HP satu kolom, tablet grafik lebih tinggi, desktop dua kolom */
-.ad-grid { display: block; }
-@media (min-width: 768px) {
-  .ad-plot { height: 200px; }
-  .ad-rate { font-size: 46px; }
-  .ad-list-wrap, .ad-right .aa-list.one { grid-template-columns: 1fr 1fr; }
+.ad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20, 27, 55, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: adFadeIn 0.2s ease both;
 }
-@media (min-width: 1100px) {
-  .ad-grid { display: grid; grid-template-columns: minmax(340px, 420px) 1fr; gap: 28px; align-items: start; }
-  .ad-left { position: sticky; top: 16px; }
-  .ad-right .aa-list.one { grid-template-columns: 1fr; }
-  .ad-plot { height: 220px; }
+
+.ad-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: 85vh;
+  overflow: hidden;
+  background: #f8f9fd;
+  border: 1px solid #e5e8f3;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(20, 30, 75, 0.22);
+  animation: adModalIn 0.25s ease both;
+}
+
+.ad-modal-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 16px;
+  padding: 21px 26px;
+  background: #fff;
+  border-bottom: 1px solid #e9ebf3;
+}
+
+.ad-modal-head h1 {
+  margin: 3px 0 0;
+  font-size: 21px;
+  font-weight: 750;
+  color: #29377f;
+  letter-spacing: -0.4px;
+}
+
+.ad-modal-head p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #8990a5;
+}
+
+.ad-eyebrow {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+  color: #6978bf;
+}
+
+.ad-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0 0 3px;
+  border: 1px solid #e5e8f2;
+  border-radius: 11px;
+  background: #f7f8fc;
+  color: #68718d;
+  font-family: inherit;
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ad-close:hover {
+  color: #fff;
+  background: #dc3545;
+  border-color: #dc3545;
+  transform: rotate(90deg);
+}
+
+.ad-close:focus-visible {
+  outline: 3px solid #f28c45;
+  outline-offset: 3px;
+}
+
+.ad-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 25px 26px;
+}
+
+/* =========================================
+   MAIN GRID - SINGLE COLUMN
+========================================= */
+
+.ad-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+}
+
+.ad-left,
+.ad-right {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Grafik dibuat lebih compact */
+.ad-chart {
+  margin-bottom: 0;
+}
+
+/* Daftar berada di bawah grafik */
+.ad-right {
+  padding-top: 17px;
+  border-top: 1px solid #e7e9f1;
+}
+
+/* =========================================
+   EMPLOYEE SUMMARY
+========================================= */
+
+.ad-name {
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 650;
+  color: #3748a1;
+  overflow-wrap: anywhere;
+}
+
+.ad-meta {
+  margin: 5px 0 13px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #81889d;
+  overflow-wrap: anywhere;
+}
+
+.ad-meta span {
+  color: #3748a1;
+  font-weight: 600;
+}
+
+.ad-big {
+  display: flex;
+  align-items: baseline;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.ad-rate {
+  font-size: 42px;
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -1.5px;
+}
+
+.ad-rate.ok {
+  color: #16834c;
+}
+
+.ad-rate.warn {
+  color: #b45309;
+}
+
+.ad-rate.bad {
+  color: #c62828;
+}
+
+.ad-rate.info {
+  color: #3748a1;
+}
+
+.ad-out {
+  font-size: 16px;
+  font-weight: 600;
+  color: #68718a;
+}
+
+.ad-facts {
+  margin: 5px 0 15px;
+  font-size: 12px;
+  color: #81889d;
+}
+
+/* =========================================
+   PERFORMANCE CHART
+========================================= */
+
+.ad-chart {
+  margin-bottom: 14px;
+  padding: 15px 12px 12px;
+  background: #fff;
+  border: 1px solid #e5e8f1;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.035);
+}
+
+.ad-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 175px;
+}
+
+.ad-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #d8dce9;
+  pointer-events: none;
+}
+
+.ad-col {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+}
+
+.ad-val {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: #606981;
+  white-space: nowrap;
+}
+
+.ad-bar {
+  width: 100%;
+  max-width: 38px;
+  border-radius: 5px 5px 0 0;
+}
+
+.ad-bar.ok {
+  background: #2e8b6f;
+}
+
+.ad-bar.warn {
+  background: #e0902a;
+}
+
+.ad-bar.bad {
+  background: #d64545;
+}
+
+.ad-bar.absent {
+  background: #d64545;
+  opacity: 0.45;
+}
+
+.ad-bar.permit {
+  background: #596dc9;
+  opacity: 0.55;
+}
+
+.ad-bar.none,
+.ad-bar.wait {
+  background: #d0d4df;
+}
+
+.ad-axis {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.ad-axis span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 11px;
+  color: #81889d;
+}
+
+.ad-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 12px;
+  margin: 11px 0 0;
+  font-size: 11px;
+  color: #68718a;
+}
+
+.ad-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 2px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.ad-legend i.ok {
+  background: #2e8b6f;
+}
+
+.ad-legend i.warn {
+  background: #e0902a;
+}
+
+.ad-legend i.bad {
+  background: #d64545;
+}
+
+/* =========================================
+   ATTENDANCE LIST
+========================================= */
+
+.ad-right .aa-sort {
+  display: block;
+  margin: 0 0 12px;
+}
+
+.ad-right .aa-list.one {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.ad-right .aa-card {
+  min-width: 0;
+}
+
+.ad-right .aa-name {
+  overflow-wrap: anywhere;
+}
+
+.ad-right .aa-sub {
+  overflow-wrap: anywhere;
+}
+
+.ad-right .aa-edit {
+  flex-shrink: 0;
+}
+
+.ad-right .aa-list .us-empty {
+  padding: 20px 12px;
+  text-align: center;
+  color: #81889d;
+  font-size: 13px;
+}
+
+/* Screen reader */
+.aa .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =========================================
+   ANIMATION
+========================================= */
+
+@keyframes adFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes adModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 767px) {
+  .ad-overlay {
+    padding: 14px;
+  }
+
+  .ad-modal {
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 17px;
+  }
+
+  .ad-modal-head {
+    padding: 17px 19px;
+  }
+
+  .ad-modal-head h1 {
+    font-size: 19px;
+  }
+
+  .ad-modal-body {
+    padding: 18px;
+  }
+
+  .ad-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .ad-left {
+    padding-bottom: 17px;
+    border-bottom: 1px solid #e7e9f1;
+  }
+
+  .ad-plot {
+    height: 165px;
+  }
+
+  .ad-rate {
+    font-size: 40px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+  .ad-overlay {
+    padding: 8px;
+  }
+
+  .ad-modal {
+    max-height: 92vh;
+    border-radius: 14px;
+  }
+
+  .ad-modal-head {
+    padding: 15px;
+  }
+
+  .ad-modal-head h1 {
+    font-size: 17px;
+  }
+
+  .ad-modal-body {
+    padding: 14px;
+  }
+
+  .ad-name {
+    font-size: 17px;
+  }
+
+  .ad-rate {
+    font-size: 36px;
+  }
+
+  .ad-chart {
+    padding: 12px 9px 10px;
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ad-overlay,
+  .ad-modal,
+  .ad-close {
+    animation: none !important;
+    transition: none !important;
+  }
 }

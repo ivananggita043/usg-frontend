@@ -1,157 +1,372 @@
-.rp { padding-bottom: 40px; }
+/* =========================================
+   REPORT PAGE
+========================================= */
 
-.rp-back {
-  margin: 4px 0 0;
-  padding: 10px 16px;
-  border: 1px solid #c9cde0;
-  border-radius: 999px;
-  background: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-  color: #3748a1;
-  cursor: pointer;
+.rp {
+  width: 100%;
+  max-width: 1050px;
+  padding-bottom: 42px;
+  animation: rpFadeUp .45s ease both;
 }
-.rp-back:focus-visible,
-.rp-seg button:focus-visible,
-.rp-chips button:focus-visible,
-.rp-download:focus-visible { outline: 3px solid #ff9d00; outline-offset: 2px; }
 
-.rp-title { margin: 18px 0 4px; font-size: 30px; font-weight: 600; color: #3748a1; }
-.rp-sub { margin: 0 0 8px; font-size: 16px; color: #6b6f85; }
+@keyframes rpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.rp-header {
+  margin-bottom: 8px;
+}
+
+.rp-header .dash-greeting {
+  margin-bottom: 4px;
+}
+
+.rp-header .dash-area {
+  margin-top: 0;
+}
+
+/* =========================================
+   SECTION TITLE
+========================================= */
 
 .rp-step {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 24px 0 12px;
-  font-size: 19px;
-  font-weight: 600;
-  color: #1e1480;
+  margin: 25px 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #29377f;
 }
+
 .rp-step span {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
   background: #3748a1;
-  color: #fff;
-  font-size: 15px;
-}
-
-/* Daily / Weekly / Monthly / Yearly */
-.rp-seg {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  padding: 5px;
-  border: 1px solid #c9cde0;
-  border-radius: 16px;
-  background: #f1f2fa;
-}
-.rp-seg button {
-  min-height: 48px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  color: #3748a1;
-  cursor: pointer;
-}
-.rp-seg button.on {
-  background: #3748a1;
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(55, 72, 161, 0.35);
-}
-
-.rp-card {
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid #c9cde0;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 3px 8px rgba(30, 20, 128, 0.12);
-}
-
-.rp-field { display: grid; gap: 8px; }
-.rp-field span { font-size: 15px; font-weight: 500; color: #3748a1; }
-.rp-field input,
-.rp-field select {
-  min-height: 52px;
-  padding: 0 14px;
-  border: 1.5px solid #3748a1;
-  border-radius: 12px;
-  background: #fff;
-  font: inherit;
-  font-size: 18px;
-  color: #1e1480;
-}
-.rp-hint { margin: 12px 0 0; font-size: 15px; color: #6b6f85; }
-
-/* pilihan section */
-.rp-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-.rp-chips button {
-  min-height: 48px;
-  padding: 0 20px;
-  border: 1.5px solid #3748a1;
-  border-radius: 999px;
-  background: #fff;
-  font: inherit;
-  font-size: 17px;
-  font-weight: 500;
-  color: #3748a1;
-  cursor: pointer;
-}
-.rp-chips button.on { background: #3748a1; color: #fff; }
-
-.rp-fixed { display: grid; gap: 4px; margin-top: 0; }
-.rp-fixed strong { font-size: 20px; color: #1e1480; }
-.rp-fixed span { font-size: 15px; color: #6b6f85; }
-
-/* isi file */
-.rp-file { margin-top: 0; }
-.rp-file-head { display: flex; align-items: center; gap: 14px; }
-.rp-xls {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 60px;
-  border-radius: 10px;
-  background: #0aa84b;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  box-shadow: 0 3px 7px rgba(55, 72, 161, .16);
 }
-.rp-file-name { margin: 0; font-size: 16px; font-weight: 600; color: #1e1480; word-break: break-all; }
-.rp-file-meta { margin: 4px 0 0; font-size: 15px; color: #6b6f85; }
 
-.rp-sheets { list-style: none; margin: 16px 0 0; padding: 0; }
+/* =========================================
+   PERIOD SELECTOR
+========================================= */
+
+.rp-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid #e0e4f2;
+  border-radius: 14px;
+  background: #f2f4fb;
+}
+
+.rp-seg button {
+  min-height: 43px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #59648c;
+  cursor: pointer;
+  transition: background .22s ease, color .22s ease,
+    transform .22s ease, box-shadow .22s ease;
+}
+
+.rp-seg button:hover:not(.on) {
+  background: #e7eaf7;
+  color: #3748a1;
+  transform: translateY(-1px);
+}
+
+.rp-seg button.on {
+  background: #3748a1;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(55, 72, 161, .2);
+}
+
+/* =========================================
+   CARDS
+========================================= */
+
+.rp-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 17px;
+  border: 1px solid #e2e5f0;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(35, 47, 100, .045);
+  animation: rpFadeUp .35s ease both;
+}
+
+.rp-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rp-field span {
+  font-size: 13px;
+  font-weight: 650;
+  color: #465487;
+}
+
+.rp-field input,
+.rp-field select {
+  width: 100%;
+  min-height: 45px;
+  padding: 0 13px;
+  border: 1px solid #d9deed;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #29377f;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.rp-field input:focus,
+.rp-field select:focus {
+  border-color: #5265b7;
+  box-shadow: 0 0 0 3px rgba(55, 72, 161, .1);
+}
+
+.rp-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #858ca2;
+  line-height: 1.5;
+}
+
+/* =========================================
+   SECTION & GROUP CHIPS
+========================================= */
+
+.rp-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px;
+  border: 1px solid #e0e4f2;
+  border-radius: 13px;
+  background: #f7f8fc;
+  box-sizing: border-box;
+}
+
+.rp-chips button {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 0 12px;
+  border: 1px solid #dce1ef;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: #59648c;
+  cursor: pointer;
+  transition: all .22s ease;
+}
+
+.rp-chips button:hover:not(.on) {
+  border-color: #8490c7;
+  background: #eef0fa;
+  color: #3748a1;
+  transform: translateY(-1px);
+}
+
+.rp-chips button.on {
+  border-color: #3748a1;
+  background: #3748a1;
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(55, 72, 161, .18);
+}
+
+.rp-section-chips,
+.rp-group-chips {
+  width: 100%;
+}
+
+/* =========================================
+   FIXED SECTION CARD - ORANGE THEME
+========================================= */
+
+.rp-fixed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 82px;
+  margin-top: 0;
+  padding: 17px 20px;
+  border: 1px solid #f3dfc9;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #fff5e9 0%, #fffaf5 100%);
+  box-shadow: 0 3px 12px rgba(180, 112, 43, .06);
+  box-sizing: border-box;
+  animation: rpFadeUp .35s ease both;
+}
+
+.rp-fixed strong {
+  font-size: 17px;
+  font-weight: 750;
+  color: #a85d1b;
+  letter-spacing: .2px;
+}
+
+.rp-fixed span {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a47750;
+}
+
+/* =========================================
+   EXCEL FILE PREVIEW
+========================================= */
+
+.rp-file {
+  margin-top: 0;
+  gap: 13px;
+}
+
+.rp-file-head {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.rp-xls {
+  display: grid;
+  place-items: center;
+  flex: 0 0 47px;
+  width: 47px;
+  height: 53px;
+  border-radius: 10px;
+  background: #e7f4ed;
+  color: #16834c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+
+.rp-file-head>div:last-child {
+  min-width: 0;
+}
+
+.rp-file-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #29377f;
+  overflow-wrap: anywhere;
+}
+
+.rp-file-meta {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #858ca2;
+}
+
+/* =========================================
+   SHEET LIST
+========================================= */
+
+.rp-sheets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .rp-sheets li {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid #e6e8f3;
-  color: #0aa84b;
+  gap: 11px;
+  padding: 11px 0;
+  border-top: 1px solid #edf0f6;
+  color: #16834c;
 }
-.rp-sheets svg { flex: none; margin-top: 2px; }
-.rp-sheets strong { display: block; font-size: 17px; font-weight: 600; color: #1e1480; }
-.rp-sheets span { display: block; margin-top: 2px; font-size: 14px; color: #6b6f85; }
+
+.rp-sheets svg {
+  flex: 0 0 18px;
+  margin-top: 2px;
+}
+
+.rp-sheets li>div {
+  min-width: 0;
+}
+
+.rp-sheets strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3748a1;
+}
+
+.rp-sheets span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #858ca2;
+}
+
+/* =========================================
+   NOTICE
+========================================= */
 
 .rp-notice {
-  margin: 16px 0 0;
+  margin: 15px 0 0;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff4dc;
-  color: #7a4b00;
-  font-size: 15px;
-  line-height: 1.4;
+  border: 1px solid #f1dfb8;
+  border-radius: 11px;
+  background: #fff8e9;
+  color: #875b13;
+  font-size: 13px;
+  line-height: 1.5;
+  animation: rpFadeUp .25s ease both;
 }
+
+/* =========================================
+   DOWNLOAD BUTTON - EXCEL GREEN
+========================================= */
 
 .rp-download {
   display: flex;
@@ -159,16 +374,117 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: 58px;
-  margin-top: 20px;
+  min-height: 49px;
+  margin-top: 18px;
+  padding: 10px 16px;
   border: 0;
-  border-radius: 16px;
-  background: #3748a1;
+  border-radius: 12px;
+  background: #16834c;
   font: inherit;
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: #fff;
   cursor: pointer;
+  box-shadow: 0 4px 11px rgba(22, 131, 76, .18);
+  transition: background .22s ease, transform .22s ease,
+    box-shadow .22s ease;
 }
-.rp-download:active { background: #2a387f; }
-.rp-chips { flex-wrap: wrap; }
+
+.rp-download:hover:not(:disabled) {
+  background: #106b3d;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 15px rgba(22, 131, 76, .24);
+}
+
+.rp-download:active:not(:disabled) {
+  transform: translateY(0) scale(.99);
+}
+
+.rp-download:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.rp-download svg {
+  transition: transform .22s ease;
+}
+
+.rp-download:hover:not(:disabled) svg {
+  transform: translateY(2px);
+}
+
+/* =========================================
+   FOCUS
+========================================= */
+
+.rp-seg button:focus-visible,
+.rp-chips button:focus-visible,
+.rp-download:focus-visible {
+  outline: 3px solid #f28c45;
+  outline-offset: 3px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+  .rp {
+    padding-bottom: 30px;
+  }
+
+  .rp-step {
+    margin-top: 21px;
+    font-size: 15px;
+  }
+
+  .rp-seg {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .rp-seg button {
+    min-height: 40px;
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+
+  .rp-card {
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .rp-chips {
+    gap: 7px;
+  }
+
+  .rp-chips button {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
+
+  .rp-file-name {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .rp,
+  .rp-card,
+  .rp-chips,
+  .rp-notice {
+    animation: none;
+  }
+
+  .rp-seg button,
+  .rp-chips button,
+  .rp-field input,
+  .rp-field select,
+  .rp-download,
+  .rp-download svg {
+    transition: none;
+  }
+}

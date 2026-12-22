@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import StatusBar from "./StatusBar.jsx";
+// import StatusBar from "./StatusBar.jsx";
 import { SECTIONS } from "../config/sections.js";
 import {
   fetchAttendanceByUser,
@@ -190,130 +190,206 @@ export default function AttendanceDetail({ userId, name, head, range, rangeLabel
     .join(", ");
 
   return (
-    <main className="dash us-bg">
-      <StatusBar />
-      <div className="dash-inner us aa ad">
-        <header className="us-head">
-          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>
-            ‹
-          </button>
-          <h1 className="us-title">Attendance Details</h1>
-        </header>
-
-        {toast && (
-          <p className="us-toast" role="status">
-            {toast}
-          </p>
-        )}
-
-        <div className="ad-grid">
-          {/* ---------- kolom kiri: ringkasan + grafik ---------- */}
-          <div className="ad-left">
-            <h2 className="ad-name">{name}</h2>
-            <p className="ad-meta">
-              {headText} | <span>{rangeLabel}</span>
-            </p>
-
-            <div className="ad-big" aria-label="Period summary">
-              <strong className={`ad-rate ${sum.ready ? tone(sum.rate) : "info"}`}>
-                {sum.ready ? `${sum.rate}%` : "…"}
-              </strong>
-              <span className="ad-out">{sum.ready ? `${sum.actual}/${sum.target}` : "calculating"}</span>
+    <>
+      <div
+        className="ad-overlay"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onBack?.();
+        }}
+      >
+        <section
+          className="ad-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ad-modal-title"
+        >
+          {/* Header popup */}
+          <header className="ad-modal-head">
+            <div>
+              <span className="ad-eyebrow">ATTENDANCE REPORT</span>
+              <h1 id="ad-modal-title">Attendance Details</h1>
+              <p>Employee attendance and performance summary</p>
             </div>
-            <p className="ad-facts">
-              Present {sum.present}/{bars.length} days
-              {sum.minutes > 0 && <> | {dur(sum.minutes)}</>}
-            </p>
 
-            <section className="ad-chart" aria-label="Daily performance chart">
-              {bars.length === 0 ? (
-                <p className="us-empty">No working days in this period yet.</p>
-              ) : (
-                <>
-                  <div className="ad-plot" role="img" aria-label={`Performance per day for ${name}: ${chartLabel}`}>
-                    <span className="ad-guide" style={{ bottom: `${(100 / scale) * 100}%` }} aria-hidden="true" />
-                    {bars.map((b) => (
-                      <div key={b.d} className="ad-col">
-                        {showValue && (
-                          <span className="ad-val">{b.kind === "rate" ? `${b.rate}%` : BAR_TEXT[b.kind]}</span>
-                        )}
-                        <span
-                          className={`ad-bar ${b.kind === "rate" ? tone(b.rate) : b.kind}`}
-                          style={{ height: b.kind === "rate" ? `${Math.max((b.rate / scale) * 100, 3)}%` : "3%" }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="ad-axis" aria-hidden="true">
-                    {bars.map((b, i) => (
-                      <span key={b.d}>{bars.length <= 7 ? weekday(b.d) : i % 5 === 0 ? Number(b.d.slice(8)) : ""}</span>
-                    ))}
-                  </div>
-                  <p className="ad-legend">
-                    <i className="ok" /> 90%+ <i className="warn" /> 70-89% <i className="bad" /> Below 70%
-                  </p>
-                </>
-              )}
-            </section>
-          </div>
+            <button
+              type="button"
+              className="ad-close"
+              aria-label="Close attendance details"
+              onClick={onBack}
+            >
+              ×
+            </button>
+          </header>
 
-          {/* ---------- kolom kanan: daftar hari ---------- */}
-          <div className="ad-right">
-            <label className="aa-sort">
-              <span className="sr">Sort by</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="low">Lowest performance first</option>
-                <option value="high">Highest performance first</option>
-                <option value="date">Newest date first</option>
-              </select>
-            </label>
-
-            {error ? (
-              <div className="us-banner" role="alert">
-                <p>{error}</p>
-                <button type="button" onClick={reload}>
-                  Retry
-                </button>
-              </div>
-            ) : (
-              <ul className="aa-list one" aria-busy={loading}>
-                {loading && <li className="us-empty">Loading…</li>}
-                {!loading && rows.length === 0 && <li className="us-empty">No attendance record for this period.</li>}
-                {!loading &&
-                  pageRows.map((r) => (
-                    <li key={r.rec.id} className="aa-card">
-                      <div className="aa-main">
-                        <strong className="aa-name">{dayText(r.date)}</strong>
-                        <p className="aa-sub">
-                          {secLabel(r.rec.section)} . {lineText(r.rec.lines)}
-                          {r.out && (
-                            <>
-                              {" "}
-                              | <b>{r.out}</b>
-                            </>
-                          )}
-                          {r.rec.checkOutAt && <> | {dur(r.rec.effectiveMinutes ?? r.rec.workingMinutes)}</>}
-                        </p>
-                      </div>
-                      <span className={`aa-pill ${r.tone}`}>{r.pill}</span>
-                      <button
-                        type="button"
-                        className={`aa-edit ${r.tone}`}
-                        aria-label={`Edit attendance ${dayText(r.date)}`}
-                        onClick={() => setEdit(r)}
-                      >
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M4 4h9l-2 2H6v12h12v-5l2-2v9H4V4z" />
-                          <path d="M18.6 3.4l2 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" />
-                        </svg>
-                      </button>
-                    </li>
-                  ))}
-              </ul>
+          <div className="ad-modal-body">
+            {toast && (
+              <p className="us-toast" role="status">
+                {toast}
+              </p>
             )}
-            {!error && !loading && <Pager total={rows.length} page={page} size={size} onPage={setPage} />}
+
+            <div className="ad-grid">
+              {/* Kolom kiri: ringkasan + grafik */}
+              <div className="ad-left">
+                <h2 className="ad-name">{name}</h2>
+
+                <p className="ad-meta">
+                  {headText} | <span>{rangeLabel}</span>
+                </p>
+
+                <div className="ad-big" aria-label="Period summary">
+                  <strong className={`ad-rate ${sum.ready ? tone(sum.rate) : "info"}`}>
+                    {sum.ready ? `${sum.rate}%` : "…"}
+                  </strong>
+                  <span className="ad-out">
+                    {sum.ready ? `${sum.actual}/${sum.target}` : "calculating"}
+                  </span>
+                </div>
+
+                <p className="ad-facts">
+                  Present {sum.present}/{bars.length} days
+                  {sum.minutes > 0 && <> | {dur(sum.minutes)}</>}
+                </p>
+
+                <section className="ad-chart" aria-label="Daily performance chart">
+                  {bars.length === 0 ? (
+                    <p className="us-empty">No working days in this period yet.</p>
+                  ) : (
+                    <>
+                      <div
+                        className="ad-plot"
+                        role="img"
+                        aria-label={`Performance per day for ${name}: ${chartLabel}`}
+                      >
+                        <span
+                          className="ad-guide"
+                          style={{ bottom: `${(100 / scale) * 100}%` }}
+                          aria-hidden="true"
+                        />
+
+                        {bars.map((b) => (
+                          <div key={b.d} className="ad-col">
+                            {showValue && (
+                              <span className="ad-val">
+                                {b.kind === "rate" ? `${b.rate}%` : BAR_TEXT[b.kind]}
+                              </span>
+                            )}
+
+                            <span
+                              className={`ad-bar ${b.kind === "rate" ? tone(b.rate) : b.kind}`}
+                              style={{
+                                height:
+                                  b.kind === "rate"
+                                    ? `${Math.max((b.rate / scale) * 100, 3)}%`
+                                    : "3%",
+                              }}
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="ad-axis" aria-hidden="true">
+                        {bars.map((b, i) => (
+                          <span key={b.d}>
+                            {bars.length <= 7 ? weekday(b.d) : i % 5 === 0 ? Number(b.d.slice(8)) : ""}
+                          </span>
+                        ))}
+                      </div>
+
+                      <p className="ad-legend">
+                        <i className="ok" /> 90%+
+                        <i className="warn" /> 70-89%
+                        <i className="bad" /> Below 70%
+                      </p>
+                    </>
+                  )}
+                </section>
+              </div>
+
+              {/* Kolom kanan: daftar attendance */}
+              <div className="ad-right">
+                <label className="aa-sort">
+                  <span className="sr">Sort by</span>
+                  <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <option value="low">Lowest performance first</option>
+                    <option value="high">Highest performance first</option>
+                    <option value="date">Newest date first</option>
+                  </select>
+                </label>
+
+                {error ? (
+                  <div className="us-banner" role="alert">
+                    <p>{error}</p>
+                    <button type="button" onClick={reload}>
+                      Retry
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="aa-list one" aria-busy={loading}>
+                    {loading && <li className="us-empty">Loading…</li>}
+
+                    {!loading && rows.length === 0 && (
+                      <li className="us-empty">
+                        No attendance record for this period.
+                      </li>
+                    )}
+
+                    {!loading &&
+                      pageRows.map((r) => (
+                        <li key={r.rec.id} className="aa-card">
+                          <div className="aa-main">
+                            <strong className="aa-name">{dayText(r.date)}</strong>
+
+                            <p className="aa-sub">
+                              {secLabel(r.rec.section)} . {lineText(r.rec.lines)}
+                              {r.out && (
+                                <>
+                                  {" "}
+                                  | <b>{r.out}</b>
+                                </>
+                              )}
+                              {r.rec.checkOutAt && (
+                                <> | {dur(r.rec.effectiveMinutes ?? r.rec.workingMinutes)}</>
+                              )}
+                            </p>
+                          </div>
+
+                          <span className={`aa-pill ${r.tone}`}>{r.pill}</span>
+
+                          {/* <button
+                            type="button"
+                            className={`aa-edit ${r.tone}`}
+                            aria-label={`Edit attendance ${dayText(r.date)}`}
+                            onClick={() => setEdit(r)}
+                          >
+                            <svg
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path d="M4 4h9l-2 2H6v12h12v-5l2-2v9H4V4z" />
+                              <path d="M18.6 3.4l2 2-8.2 8.2-2.8.8.8-2.8 8.2-8.2z" />
+                            </svg>
+                          </button> */}
+                        </li>
+                      ))}
+                  </ul>
+                )}
+
+                {!error && !loading && (
+                  <Pager
+                    total={rows.length}
+                    page={page}
+                    size={size}
+                    onPage={setPage}
+                  />
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {edit && (
@@ -325,6 +401,6 @@ export default function AttendanceDetail({ userId, name, head, range, rangeLabel
           onSaved={saved}
         />
       )}
-    </main>
+    </>
   );
 }

@@ -78,7 +78,15 @@ const PERIODS = [
 
 const SECTION_OPTIONS = [
   { key: "all", label: "All" },
-  ...Object.entries(SECTIONS).map(([key, s]) => ({ key, label: s.label })),
+  ...Object.entries(SECTIONS).map(([key, s]) => ({
+    key: key.toLowerCase(),
+    label: s.label,
+  })),
+  ...(
+    Object.keys(SECTIONS).some((key) => key.toLowerCase() === "final")
+      ? []
+      : [{ key: "final", label: "Final" }]
+  ),
 ];
 
 // export Final dari backend = satu sheet daftar inspeksi PRE & FINAL pada rentang tanggal
@@ -127,8 +135,8 @@ export default function Report({ user, isSuper, onBack }) {
     activeSection === "final"
       ? FINAL_SHEETS
       : SHEETS.filter(
-          (s) => !s.only || activeSection === "all" || s.only.includes(activeSection),
-        );
+        (s) => !s.only || activeSection === "all" || s.only.includes(activeSection),
+      );
   const groupings = groupingsFor(activeSection, period);
   // kalau pilihan yang aktif tidak ada untuk section/periode ini, pakai DATEWISE
   const activeGrouping = groupings.some((g) => g.key === grouping)
@@ -216,15 +224,20 @@ export default function Report({ user, isSuper, onBack }) {
       <StatusBar />
 
       <div className="dash-inner rp">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <button type="button" className="rp-back" onClick={onBack}>
-            ‹ Back
-          </button>
-          <PageMenu active="reports" />
-        </div>
+        <header className="dash-head us-header rp-header">
+          <div className="us-heading">
+            <div>
+              <h1 className="dash-greeting">
+                <span className="code">Report</span>
+              </h1>
+              <p className="dash-area">
+                Download and manage QC inspection reports
+              </p>
+            </div>
+          </div>
 
-        <h1 className="rp-title">Report</h1>
-        <p className="rp-sub">Download the QC report as an Excel file.</p>
+          <PageMenu active="reports" />
+        </header>
 
         {/* 1. Periode */}
         <h2 className="rp-step">
@@ -308,7 +321,7 @@ export default function Report({ user, isSuper, onBack }) {
             <span>Admin only can download their own section's report.</span>
           </div>
         ) : (
-          <div className="rp-chips" role="radiogroup" aria-label="Section">
+          <div className="rp-chips rp-section-chips" role="radiogroup" aria-label="Section">
             {SECTION_OPTIONS.map((s) => (
               <button
                 key={s.key}
@@ -329,7 +342,7 @@ export default function Report({ user, isSuper, onBack }) {
             <h2 className="rp-step">
               <span>3</span> Group by
             </h2>
-            <div className="rp-chips" role="radiogroup" aria-label="Group by">
+            <div className="rp-chips rp-group-chips" role="radiogroup" aria-label="Group by">
               {groupings.map((g) => (
                 <button
                   key={g.key}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import MenuDrawer from "./MenuDrawer.jsx";
+import PageMenu from "./PageMenu.jsx";
 import { fetchMe } from "../api/users.js";
 import "./DashboardUser.css";
 import "./Profile.css";
@@ -12,23 +12,10 @@ const DETAILS = [
   { key: "line", label: "Line" },
 ];
 
-const MENU = [
-  { key: "home", label: "HOME", icon: "home" },
-  { key: "history", label: "HISTORY", icon: "history" },
-  { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
-  { key: "profile", label: "PROFILE", icon: "profile" },
-];
-
-export default function Profile({
-  user = {},
-  onBack,
-  onNavigate,
-  onLogout,
-}) {
+export default function Profile({ user = {} }) {
   const active = user.status?.toLowerCase() === "active";
 
   const [nik, setNik] = useState(undefined);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -42,63 +29,36 @@ export default function Profile({
     return () => ac.abort();
   }, []);
 
-  // useEffect(() => {
-  //   if (!menuOpen) return;
-
-  //   const handleEscape = (e) => {
-  //     if (e.key === "Escape") setMenuOpen(false);
-  //   };
-
-  //   window.addEventListener("keydown", handleEscape);
-  //   return () => window.removeEventListener("keydown", handleEscape);
-  // }, [menuOpen]);
-
   const data = {
     ...user,
     nik: nik === undefined ? "Loading..." : nik || user.nik || "-",
   };
 
   const isQc = data.role === "QC Line";
+
   const details = DETAILS.filter(
     (d) => d.key !== "line" || isQc
   );
-
-  const handleNavigate = (key) => {
-    setMenuOpen(false);
-
-    if (key === "home" && !onNavigate) {
-      onBack?.();
-      return;
-    }
-
-    onNavigate?.(key);
-  };
 
   return (
     <main className="profile">
       <StatusBar />
 
       <div className="pf-container">
-        <header className="pf-head">
-          <div className="pf-heading">
-            <span className="pf-eyebrow">ACCOUNT INFORMATION</span>
-            <h1 className="pf-title">My Profile</h1>
-            <p className="pf-subtitle">
-              Your personal and work information
-            </p>
+        <header className="dash-head us-header">
+          <div className="us-heading">
+            <div>
+              <h1 className="dash-greeting">
+                <span className="code">My Profile</span>
+              </h1>
+
+              <p className="dash-area">
+                Your personal and work information
+              </p>
+            </div>
           </div>
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          <PageMenu active="profile" />
         </header>
 
         <div className="pf-body">
@@ -119,8 +79,13 @@ export default function Profile({
             </div>
 
             <div className="pf-id">
-              <p className="pf-code">{data.code || "-"}</p>
-              <p className="pf-role">{data.role || "-"}</p>
+              <p className="pf-code">
+                {data.code || "-"}
+              </p>
+
+              <p className="pf-role">
+                {data.role || "-"}
+              </p>
 
               <span className={`pf-status ${active ? "on" : "off"}`}>
                 <i aria-hidden="true" />
@@ -132,7 +97,10 @@ export default function Profile({
           <section className="pf-card">
             <div className="pf-card-heading">
               <div>
-                <span className="pf-card-kicker">PROFILE DETAILS</span>
+                <span className="pf-card-kicker">
+                  PROFILE DETAILS
+                </span>
+
                 <h2>Personal Information</h2>
               </div>
             </div>
@@ -148,15 +116,6 @@ export default function Profile({
           </section>
         </div>
       </div>
-      <MenuDrawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        user={user}
-        items={MENU}
-        active="profile"      // sebelumnya "attendance"
-        onSelect={handleNavigate}
-        onLogout={onLogout}
-      />
     </main>
   );
 }

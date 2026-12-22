@@ -24,7 +24,7 @@ const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
 
 /* ---------- tanggal ---------- */
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const addDays = (iso, n) => {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -40,7 +40,7 @@ const rangeOf = (mode, a) =>
   mode === "daily" ? [a, a] : mode === "weekly" ? [weekStart(a), addDays(weekStart(a), 6)] : [monthStart(a), monthEnd(a)];
 const shift = (mode, a, dir) =>
   mode === "daily" ? addDays(a, dir) : mode === "weekly" ? addDays(a, 7 * dir)
-  : dir < 0 ? addDays(monthStart(a), -1) : addDays(monthEnd(a), 1);
+    : dir < 0 ? addDays(monthStart(a), -1) : addDays(monthEnd(a), 1);
 const dp = (iso) => { const [y, m, d] = iso.split("-").map(Number); return { y, m: m - 1, d }; };
 const label = (mode, [from, to]) => {
   if (mode === "daily")
@@ -234,26 +234,23 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
   const saved = (msg) => { setSheet(null); setToast(msg); reload(); };
   const nextDisabled = shift(mode, anchor, 1) > todayISO() && rangeOf(mode, shift(mode, anchor, 1))[0] > todayISO();
 
-  if (detail) {
-    return (
-      <AttendanceDetail 
-        {...detail}
-        Edit={EditSheet}
-        onBack={() => { setDetail(null); reload(); }}
-      />
-    );
-  }
-
   return (
     <main className="dash us-bg">
       <StatusBar />
       <div className="dash-inner us aa">
-        <header className="us-head">
-          <button type="button" className="us-back" aria-label="Back" onClick={onBack}>‹</button>
-          <h1 className="us-title">Attendance</h1>
-        <PageMenu active="attendance" />
+        <header className="dash-head us-header">
+          <div className="us-heading">
+            <div>
+              <h1 className="dash-greeting">
+                <span className="code">Attendance</span>
+              </h1>
+              <p className="dash-area">
+                Manage employee attendance
+              </p>
+            </div>
+          </div>
+          <PageMenu active="attendance" />
         </header>
-
         {toast && <p className="us-toast" role="status">{toast}</p>}
 
         <div className="aa-tabs" role="tablist" aria-label="Period">
@@ -274,33 +271,13 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
         <div className="aa-filterbar">
           <button type="button" className="aa-filterbtn" onClick={() => setSheet({ kind: "filter" })}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+              <circle cx="15" cy="7" r="2" />
+              <circle cx="9" cy="17" r="2" />
             </svg>
             {filterText}
           </button>
         </div>
-
-        {lineSection && lineOptions.length > 0 && (
-          <div className="aa-lines" role="group" aria-label={`Choose a line in ${secLabel(lineSection)}`}>
-            <span className="aa-lines-t">Line</span>
-            <div className="aa-lines-row">
-              <button type="button" aria-pressed={filter.lineId === "all"} className={filter.lineId === "all" ? "on" : ""}
-                onClick={() => setFilter({ ...filter, lineId: "all" })}>
-                All lines
-              </button>
-              {lineOptions.map((l) => (
-                <button key={l.id} type="button" aria-pressed={filter.lineId === l.id} className={filter.lineId === l.id ? "on" : ""}
-                  onClick={() => setFilter({ ...filter, lineId: l.id })}>
-                  {/^line/i.test(l.name) ? l.name.toUpperCase() : `LINE ${l.name.toUpperCase()}`}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {isSuper && filter.section === "all" && (
-          <p className="aa-note">Choose a section in Filter to pick a line.</p>
-        )}
-
         <label className="aa-sort">
           <span className="sr">Sort by</span>
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -309,7 +286,14 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
             <option value="name">Name A–Z</option>
           </select>
         </label>
-        {mode !== "daily" && <p className="aa-note">Weekly and monthly show attendance (days present ÷ working days). Open a day to see output and target.</p>}
+        {mode !== "daily" && (
+          <p className="aa-note">
+            Attendance is based on days present. Select a date to view output and targets.
+          </p>
+        )}
+
+        {!loading && sorted.length === 0 && missing.length === 0 && <li className="us-empty">No attendance records for this period.</li>}
+
 
         {error ? (
           <div className="us-banner" role="alert"><p>{error}</p><button type="button" onClick={reload}>Retry</button></div>
@@ -337,9 +321,9 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
                   <div className="aa-main">
                     <strong className="aa-name">{it.name}</strong>
                     <p className="aa-sub">
-                        {it.head}
-                        {it.out && <> | <b>{it.out}</b></>}
-                        {it.tail && <> | {it.tail} </>}
+                      {it.head}
+                      {it.out && <> | <b>{it.out}</b></>}
+                      {it.tail && <> | {it.tail} </>}
                     </p>
                   </div>
                 )}
@@ -407,6 +391,16 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
       )}
       {sheet?.kind === "mark" && (
         <MarkSheet user={sheet.item} date={anchor} onClose={() => setSheet(null)} onSaved={saved} />
+      )}
+      {detail && (
+        <AttendanceDetail
+          {...detail}
+          Edit={EditSheet}
+          onBack={() => {
+            setDetail(null);
+            reload();
+          }}
+        />
       )}
     </main>
   );
@@ -508,27 +502,27 @@ function EditSheet({ rec, name, perf, onClose, onSaved }) {
         <p className="aa-who">{name} . {dateText}</p>
 
         <div className="aa-times">
-           <label className={`aa-time ${active === "in" ? "active" : ""}`} onClick={() => setActive("in")}>
-              <span>Check in</span>
-              <input 
-                type="time"
-                value={tin}
-                aria-label="Check-in time"
-                onFocus={() => setActive("in")}
-                onChange={(e) => setTin(e.target.value)}
-              />
-              <em>click to edit</em>
+          <label className={`aa-time ${active === "in" ? "active" : ""}`} onClick={() => setActive("in")}>
+            <span>Check in</span>
+            <input
+              type="time"
+              value={tin}
+              aria-label="Check-in time"
+              onFocus={() => setActive("in")}
+              onChange={(e) => setTin(e.target.value)}
+            />
+            <em>click to edit</em>
           </label>
           <label className={`aa-time ${active === "out" ? "active" : ""}`} onClick={() => setActive("out")}>
-          <span>Check out</span>
-          <input 
-          type="time"
-          value={tout}
-          aria-label="Check-out time"
-          onFocus={() => setActive("out")}
-          onChange={(e) => setTout(e.target.value)}
-          />
-          <em>click to edit</em>
+            <span>Check out</span>
+            <input
+              type="time"
+              value={tout}
+              aria-label="Check-out time"
+              onFocus={() => setActive("out")}
+              onChange={(e) => setTout(e.target.value)}
+            />
+            <em>click to edit</em>
           </label>
         </div>
 

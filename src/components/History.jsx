@@ -2,6 +2,8 @@ import { useContext, useEffect, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import "./History.css";
 import Pager from "./Pager.jsx";
+import InspectionHistory from "./InspectionHistory.jsx";
+import CuttingHistory from "./CuttingHistory.jsx";
 import PageMenu, { NavContext } from "./PageMenu.jsx";
 
 /* =====================================================
@@ -241,6 +243,10 @@ export default function History({ user, onMenu, focus }) {
   const [buyers, setBuyers] = useState([]);
   const [failedSections, setFailedSections] = useState([]); // section yang gagal dimuat
 
+  // kartu yang dibuka (edit/hapus lewat halaman detail section) dan penanda muat ulang
+  const [open, setOpen] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+
   // Request state.
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -342,7 +348,7 @@ export default function History({ user, onMenu, focus }) {
     loadHistory();
 
     return () => controller.abort();
-  }, [selectedSection, query, buyer, sort]);
+  }, [selectedSection, query, buyer, sort, refresh]);
 
   /* =====================================================
      FILTER HANDLERS
@@ -412,6 +418,32 @@ export default function History({ user, onMenu, focus }) {
       : selectedSection;
 
   const title = sectionTitle;
+
+  /* =====================================================
+     DETAIL / EDIT / HAPUS (memakai halaman section yang sudah ada)
+  ===================================================== */
+
+  const EDITABLE = ["CUTTING", "SEWING", "WASHING", "FINISHING", "PACKING"];
+
+  if (open) {
+    const back = () => {
+      setOpen(null);
+      setRefresh((n) => n + 1); // daftar dimuat ulang setelah edit/hapus
+    };
+
+    return open.section === "CUTTING" ? (
+      <CuttingHistory user={user} isAdmin openId={open.id} onExit={back} />
+    ) : (
+      <InspectionHistory
+        user={user}
+        section={open.section.toLowerCase()}
+        lineIds={[]}
+        isAdmin
+        openId={open.id}
+        onExit={back}
+      />
+    );
+  }
 
   /* =====================================================
      RENDER
@@ -603,7 +635,22 @@ export default function History({ user, onMenu, focus }) {
                 {data.map((item) => (
                   <li
                     key={item.id}
-                    className="hs-card"
+                    className={EDITABLE.includes(item.section) ? "hs-card click" : "hs-card"}
+                    style={EDITABLE.includes(item.section) ? { cursor: "pointer" } : undefined}
+                    {...(EDITABLE.includes(item.section)
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          "aria-label": `Open ${shortId(item)}`,
+                          onClick: () => setOpen({ section: item.section, id: item.id }),
+                          onKeyDown: (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setOpen({ section: item.section, id: item.id });
+                            }
+                          },
+                        }
+                      : {})}
                   >
                     <span className="hs-id">
                       {shortId(item)}

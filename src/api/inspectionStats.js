@@ -83,10 +83,9 @@ function collect(list, typesById, endISO, days) {
   const hours = new Map(hourSlots().map((h) => [h, { checks: 0, insp: 0, def: 0 }]));
   const lines = new Map();
   const types = new Map();
-
   list.forEach((x) => {
-    if (!x.createdAt) return;
-    const i = idx[isoOfDate(new Date(x.createdAt))];
+    if (!x.inspectionDate) return;
+    const i = idx[x.inspectionDate];
     if (i === undefined) return;
     const insp = x.inspectQuantity || 0;
     const def = x.totalDefect || 0;
@@ -193,8 +192,8 @@ export function buildBuyerStyleStats(list, typesById, endISO, days) {
 
   const styleMap = new Map(); // "BUYER|STYLE" -> agregat
   list.forEach((x) => {
-    if (!x.createdAt) return;
-    const i = idx[isoOfDate(new Date(x.createdAt))];
+    if (!x.inspectionDate) return;
+    const i = idx[x.inspectionDate];
     if (i === undefined) return;
     const k = `${norm(x.buyerName)}|${norm(x.styleCode)}`;
     const o = styleMap.get(k) ?? {

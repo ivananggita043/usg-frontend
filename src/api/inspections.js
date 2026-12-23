@@ -178,7 +178,7 @@ const hourOfSlot = (slot) => {
 // bentuk sama dengan userDay() di mock: { summary, checks }
 export function inspectionUserDay(list, section, iso) {
   const rows = list
-    .filter((x) => x.createdAt && localISO(new Date(x.createdAt)) === iso)
+    .filter((x) => x.inspectionDate === iso)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   let qty = 0;

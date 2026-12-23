@@ -132,7 +132,7 @@ const finish = (name, a, extra = {}) => ({
 export function buildBuyerStyle(list, typesById, iso) {
   const buyers = new Map();
   list
-    .filter((x) => x.createdAt && localISO(new Date(x.createdAt)) === iso)
+    .filter((x) => x.inspectionDate === iso)
     .forEach((x) => {
       const bk = key(x.buyerName);
       const b = buyers.get(bk) ?? { name: x.buyerName, agg: newAgg(), styles: new Map() };
@@ -160,6 +160,7 @@ function flattenCutting(list) {
         types[it.defectTypeId] = { id: it.defectTypeId, name: it.defectTypeName || "Defect", category: "" };
       flat.push({
         createdAt: c.createdAt,
+        inspectionDate: c.inspectionDate,
         buyerName: it.buyerName,
         styleCode: it.styleCode,
         inspectQuantity: it.quantityInspect ?? 0,
@@ -203,7 +204,7 @@ export function useBuyerStyleDay(section, date, enabled, refreshKey = 0) {
             error: "",
           });
         }
-    })
+      })
       .catch((e) => {
         if (e?.name === "AbortError") return;
         setRaw((r) => (r.list ? r : { list: null, types: {}, error: e.message || "Failed to load data." }));

@@ -112,6 +112,9 @@ export async function createInspection(section, job) {
       styleCode: job.style,
       colorName: job.color,
       lineId: job.lineId,
+
+      inspectionDate: job.inspectionDate,
+
       inspectedQuantity: inspect,
       transferQuantity: transfer,
       inspectionTimeSlot: job.hour != null ? hourValue(job.hour) : undefined,

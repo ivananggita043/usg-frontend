@@ -39,9 +39,12 @@ export default function MenuDrawer({
     items: items.filter((m) => (GROUP_OF[m.key] ?? "Others") === name),
   })).filter((g) => g.items.length > 0);
 
+  // nomor urut item, dipakai untuk animasi muncul satu per satu
+  let seq = 0;
+
   return (
     <>
-      <div className={`overlay ${open ? "show" : ""}`} onClick={onClose} />
+      <div className={`overlay md-overlay ${open ? "show" : ""}`} onClick={onClose} aria-hidden="true" />
       <nav
         className={`drawer md ${open ? "open" : ""}`}
         aria-hidden={!open}
@@ -71,7 +74,7 @@ export default function MenuDrawer({
               {groups.length > 1 && <h2 className="drawer-gh">{g.name}</h2>}
               <ul className="drawer-list">
                 {g.items.map((m) => (
-                  <li key={m.key}>
+                  <li key={m.key} style={{ "--i": seq++ }}>
                     <button
                       type="button"
                       className={`drawer-item ${active === m.key ? "active" : ""}`}

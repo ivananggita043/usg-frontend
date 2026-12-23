@@ -7,11 +7,14 @@ import {
   fetchMyInspections,
   fetchInspectionsPage,
   loadDefectTypes,
+  matchDefectType,
   updateInspection,
 } from "../api/inspections.js";
 import { fetchLines } from "../api/users.js";
 import InspectionDetail from "./InspectionDetail.jsx";
 import "./History.css";
+import "./EditDefects.css";
+import { categoriesFor } from "../config/defects.js";
 import Pager from "./Pager.jsx";
 import { useGenie } from "./useGenie.js";
 import { usePagedList } from "../api/paged.js";
@@ -147,6 +150,256 @@ const niceCat = (c) =>
 const defectLabel = (t) =>
   t ? `${t.areaName || niceCat(t.category)} · ${t.name}` : "Defect";
 
+const catLabel = (t) => {
+  const c = niceCat(t.category).trim().toUpperCase();
+  if (c === "SEWING" || c === "BACK TO LINE") return "DEFECT SEWING";
+  if (c === "FABRIC") return "FABRIC DEF";
+  return c || "OTHERS";
+};
+
+const normText = (x) =>
+  String(x ?? "")
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .replace(/\s*\/\s*/g, "/");
+
+function DefectStepper({ section, defs, defectTypes, onCount }) {
+  const categories = useMemo(() => categoriesFor(section), [section]);
+  const all = useMemo(() => Object.values(defectTypes ?? {}), [defectTypes]);
+  const [catKey, setCatKey] = useState(categories[0].key);
+  const [area, setArea] = useState(null);
+  const [areaQ, setAreaQ] = useState("");
+  const [typeQ, setTypeQ] = useState("");
+
+  const cat = categories.find((c) => c.key === catKey) ?? categories[0];
+  const isAreaType = cat.kind === "areaType";
+  const has = (text, q) =>
+    !q.trim() || text.toLowerCase().includes(q.trim().toLowerCase());
+  const areas = isAreaType ? cat.areas.filter((a) => has(a, areaQ)) : [];
+  const types = cat.types.filter((t) => has(t, typeQ));
+
+  const qtyById = useMemo(
+    () =>
+      Object.fromEntries(
+        defs.map((d) => [d.defectTypeId, Number(d.quantity) || 0]),
+      ),
+    [defs],
+  );
+
+  const resolve = (a, type) =>
+    matchDefectType(all, section, {
+      category: cat.label,
+      area: a,
+      type,
+    });
+
+  const countOf = (a, type) => {
+    const hit = resolve(a, type);
+    return hit ? qtyById[hit.id] ?? 0 : 0;
+  };
+
+  const rowsOf = (pred) =>
+    defs.reduce(
+      (n, d) =>
+        pred(defectTypes?.[d.defectTypeId])
+          ? n + (Number(d.quantity) || 0)
+          : n,
+      0,
+    );
+
+  const catTotal = (c) =>
+    rowsOf((t) => t && normText(c.label) === catLabel(t));
+
+  const areaTotal = (a) =>
+    rowsOf(
+      (t) =>
+        t &&
+        catLabel(t) === normText(cat.label) &&
+        normText(t.areaName) === normText(a),
+    );
+
+  const change = (a, type, delta) => {
+    const hit = resolve(a, type);
+    if (!hit) return;
+    onCount(hit.id, Math.max(0, (qtyById[hit.id] ?? 0) + delta));
+  };
+
+  const setCount = (a, type, raw) => {
+    const hit = resolve(a, type);
+    if (!hit) return;
+    onCount(
+      hit.id,
+      Math.min(9999, Number(String(raw).replace(/\D/g, "")) || 0),
+    );
+  };
+
+  const pickCat = (key) => {
+    setCatKey(key);
+    setArea(null);
+    setAreaQ("");
+    setTypeQ("");
+  };
+
+  const renderTypes = (forArea) =>
+    types.length === 0 ? (
+      <p className="ed-hint">No defect type found.</p>
+    ) : (
+      <ul className="ed-rows">
+        {types.map((t) => {
+          const hit = resolve(forArea, t);
+          const n = hit ? qtyById[hit.id] ?? 0 : 0;
+
+          return (
+            <li
+              key={t}
+              className={`ed-row${n > 0 ? " has" : ""}${hit ? "" : " off"}`}
+            >
+              <span className="ed-row-name">
+                {t}
+                {!hit && <small>not available in database</small>}
+              </span>
+
+              <div className="ed-stepper">
+                <button
+                  type="button"
+                  aria-label={`Decrease ${t}`}
+                  disabled={!hit || n === 0}
+                  onClick={() => change(forArea, t, -1)}
+                >
+                  −
+                </button>
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  aria-label={`Quantity ${t}`}
+                  disabled={!hit}
+                  placeholder="0"
+                  value={n === 0 ? "" : n}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setCount(forArea, t, e.target.value)}
+                />
+
+                <button
+                  type="button"
+                  aria-label={`Increase ${t}`}
+                  disabled={!hit}
+                  onClick={() => change(forArea, t, 1)}
+                >
+                  +
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+
+  const searchBox = (value, onChange, placeholder) => (
+    <input
+      type="search"
+      className="ed-search"
+      placeholder={placeholder}
+      aria-label={placeholder}
+      autoComplete="off"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+
+  return (
+    <div className="ed-pick">
+      <p className="ed-title">Add or change defects</p>
+
+      <div className="ed-tabs" role="group" aria-label="Defect category">
+        {categories.map((c) => {
+          const n = catTotal(c);
+
+          return (
+            <button
+              key={c.key}
+              type="button"
+              className={`ed-tab${cat.key === c.key ? " on" : ""}`}
+              aria-pressed={cat.key === c.key}
+              onClick={() => pickCat(c.key)}
+            >
+              {c.label}
+              {n > 0 && <i>{n}</i>}
+            </button>
+          );
+        })}
+      </div>
+
+      {isAreaType ? (
+        <>
+          <p className="ed-hint">1. Choose defect area</p>
+
+          {area ? (
+            <div className="ed-picked">
+              <strong>{area}</strong>
+              <button type="button" onClick={() => setArea(null)}>
+                Change area
+              </button>
+            </div>
+          ) : (
+            <>
+              {searchBox(areaQ, setAreaQ, "Search defect area…")}
+
+              {areas.length === 0 ? (
+                <p className="ed-hint">No defect areas found.</p>
+              ) : (
+                <div className="ed-chips" role="group" aria-label="Defect area">
+                  {areas.map((a) => {
+                    const n = areaTotal(a);
+
+                    return (
+                      <button
+                        key={a}
+                        type="button"
+                        className={`ed-chip${n > 0 ? " has" : ""}`}
+                        onClick={() => {
+                          setArea(a);
+                          setAreaQ("");
+                        }}
+                      >
+                        {a}
+                        {n > 0 && <i>{n}</i>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          <p className="ed-hint">2. Count defect type</p>
+
+          {area ? (
+            <>
+              {cat.types.length > 6 &&
+                searchBox(typeQ, setTypeQ, "Search defect type…")}
+              {renderTypes(area)}
+            </>
+          ) : (
+            <p className="ed-hint muted">
+              Please select a defect area first.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="ed-hint">Count defect type</p>
+          {cat.types.length > 6 &&
+            searchBox(typeQ, setTypeQ, "Search defect type…")}
+          {renderTypes(null)}
+        </>
+      )}
+    </div>
+  );
+}
+
 function toBody(section, row, v, lineId, defects) {
   const body = {
     buyerName: v.buyer,
@@ -223,8 +476,6 @@ function EditSheet({
     })),
   );
 
-  const [dq, setDq] = useState("");
-
   const setQty = (id, val) =>
     setDefs((l) =>
       l.map((d) =>
@@ -239,37 +490,37 @@ function EditSheet({
     setErr("");
   };
 
-  const addDef = (id) => {
-    if (!id) return;
-    setDefs((l) => [...l, { defectTypeId: id, quantity: "1" }]);
-    setDq("");
+  const bump = (id, delta) =>
+    setDefs((l) =>
+      l.map((d) =>
+        d.defectTypeId === id
+          ? {
+            ...d,
+            quantity: String(
+              Math.max(1, (Number(d.quantity) || 0) + delta),
+            ),
+          }
+          : d,
+      ),
+    );
+
+  const setDefCount = (id, qty) => {
+    setDefs((l) => {
+      const has = l.some((d) => d.defectTypeId === id);
+
+      if (qty <= 0) return l.filter((d) => d.defectTypeId !== id);
+
+      if (has) {
+        return l.map((d) =>
+          d.defectTypeId === id ? { ...d, quantity: String(qty) } : d,
+        );
+      }
+
+      return [...l, { defectTypeId: id, quantity: String(qty) }];
+    });
+
     setErr("");
   };
-
-  const groups = useMemo(() => {
-    const used = new Set(defs.map((d) => d.defectTypeId));
-    const sec = SECTION_ENUM[section];
-    const q = dq.trim().toLowerCase();
-    const m = new Map();
-
-    Object.values(defectTypes ?? {})
-      .filter((t) => t.section === sec && !used.has(t.id))
-      .forEach((t) => {
-        const g = t.areaName || niceCat(t.category);
-
-        if (q && !`${t.name} ${g}`.toLowerCase().includes(q)) return;
-
-        if (!m.has(g)) m.set(g, []);
-        m.get(g).push(t);
-      });
-
-    return [...m.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, list]) => ({
-        name,
-        list: list.sort((a, b) => a.name.localeCompare(b.name)),
-      }));
-  }, [defectTypes, defs, section, dq]);
 
   const set = (k, val) => {
     setV((o) => ({ ...o, [k]: val }));
@@ -376,6 +627,7 @@ function EditSheet({
         {fields.map((f) => (
           <label
             key={f.k}
+            data-f={f.k}
             className={`hs-field ${f.type === "textarea" ? "wide" : ""}`}
           >
             <span>
@@ -391,7 +643,11 @@ function EditSheet({
                 <option value="">- select -</option>
 
                 {(f.k === "buyer"
-                  ? [...new Set([v.buyer, ...buyers.map((b) => b.name)].filter(Boolean))]
+                  ? [
+                    ...new Set(
+                      [v.buyer, ...buyers.map((b) => b.name)].filter(Boolean),
+                    ),
+                  ]
                   : f.options
                 ).map((o) => (
                   <option key={o} value={o}>
@@ -443,13 +699,26 @@ function EditSheet({
 
           <ul className="hs-defs">
             {defs.map((d) => (
-              <li key={d.defectTypeId} className="hs-def">
+              <li
+                key={d.defectTypeId}
+                data-d={d.defectTypeId}
+                className="hs-def"
+              >
                 <span className="hs-def-name">
                   {defectLabel(defectTypes?.[d.defectTypeId]) === "Defect" &&
                     defectNames[d.defectTypeId]
                     ? defectNames[d.defectTypeId]
                     : defectLabel(defectTypes?.[d.defectTypeId])}
                 </span>
+
+                <button
+                  type="button"
+                  className="ed-step"
+                  aria-label="Decrease quantity"
+                  onClick={() => bump(d.defectTypeId, -1)}
+                >
+                  −
+                </button>
 
                 <input
                   className="hs-def-qty"
@@ -458,6 +727,15 @@ function EditSheet({
                   value={d.quantity}
                   onChange={(e) => setQty(d.defectTypeId, e.target.value)}
                 />
+
+                <button
+                  type="button"
+                  className="ed-step"
+                  aria-label="Increase quantity"
+                  onClick={() => bump(d.defectTypeId, 1)}
+                >
+                  +
+                </button>
 
                 <button
                   type="button"
@@ -471,44 +749,12 @@ function EditSheet({
             ))}
           </ul>
 
-          <input
-            type="search"
-            className="hs-def-search"
-            placeholder="Search defect to add…"
-            aria-label="Search defect to add"
-            autoComplete="off"
-            value={dq}
-            onChange={(e) => setDq(e.target.value)}
+          <DefectStepper
+            section={section}
+            defs={defs}
+            defectTypes={defectTypes}
+            onCount={setDefCount}
           />
-
-          {dq.trim() &&
-            (groups.length === 0 ? (
-              <p className="hs-meta">No matching defect found.</p>
-            ) : (
-              <div
-                className="hs-def-results"
-                role="listbox"
-                aria-label="Defect results"
-              >
-                {groups.map((g) => (
-                  <div key={g.name}>
-                    <p className="hs-def-group">{g.name}</p>
-
-                    {g.list.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="option"
-                        className="hs-def-opt"
-                        onClick={() => addDef(t.id)}
-                      >
-                        + {t.name}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            ))}
         </div>
 
         {err && (
@@ -550,10 +796,12 @@ export default function InspectionHistory({
   onLogout,
   focus,
   sectionTabs,
+  openId,
+  onExit,
 }) {
   const [defectTypes, setDefectTypes] = useState({});
   const [adminLines, setAdminLines] = useState([]);
-  const [detailKey, setDetailKey] = useState(null);
+  const [detailKey, setDetailKey] = useState(openId ?? null);
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState(focus?.kind === "style" ? focus.name : "");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
@@ -575,7 +823,7 @@ export default function InspectionHistory({
   });
 
   useEffect(() => {
-    if (focus) data.loadFull();
+    if (focus || openId) data.loadFull();
   }, []);
 
   const filtering =
@@ -696,10 +944,12 @@ export default function InspectionHistory({
     flash("Notes saved.");
   };
 
+  const leaveDetail = () => (onExit ? onExit() : setDetailKey(null));
+
   const doDelete = async (row) => {
     await deleteInspection(row.key);
     data.remove(row.key);
-    setDetailKey(null);
+    leaveDetail();
     flash("Check deleted.");
   };
 
@@ -710,6 +960,31 @@ export default function InspectionHistory({
     flash("Changes saved.");
   };
 
+  if (openId && detailKey === openId && !detail) {
+    return (
+      <main className="dash">
+        <div className="dash-inner">
+          <p className="hs-empty" role="status">
+            {data.fullError ||
+              data.error ||
+              (data.isFull ? "This record was not found." : "Loading...")}
+          </p>
+
+          {(data.isFull || data.fullError || data.error) && (
+            <button
+              type="button"
+              className="burger"
+              style={{ width: "auto", padding: "0 18px" }}
+              onClick={leaveDetail}
+            >
+              Back to All Data
+            </button>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   if (detail) {
     return (
       <>
@@ -718,7 +993,7 @@ export default function InspectionHistory({
           item={detail}
           typesById={defectTypes}
           canDelete={isAdmin}
-          onBack={() => setDetailKey(null)}
+          onBack={leaveDetail}
           onEdit={setEditing}
           onDelete={doDelete}
           onSaveNotes={saveNotes}

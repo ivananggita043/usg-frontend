@@ -54,29 +54,32 @@ export const loadDefectTypes = () =>
     throw e;
   }));
 
+// cari baris defect di database untuk satu pilihan { category, area, type }
+// (dipakai saat kirim QC baru dan di form edit, supaya pilihannya sama)
+export function matchDefectType(all, section, d) {
+  const sec = SECTION_ENUM[section];
+  const cat = CATEGORY_ENUM[norm(d.category)];
+  const name = norm(d.type);
+  const area = normArea(d.area);
+  const byName = all.filter((t) => norm(t.name) === name);
+  const pick = (list) => list.find((t) => t.section === sec) ?? list[0];
+  return (
+    pick(byName.filter((t) => catIs(t, cat) && normArea(t.areaName) === area)) ??
+    pick(byName.filter((t) => normArea(t.areaName) === normArea(d.category))) ??
+    pick(byName.filter((t) => normArea(t.areaName) === area)) ??
+    pick(byName.filter((t) => catIs(t, cat)))
+  );
+}
+
 // { category, area, type, count } dari form -> { defectTypeId, quantity }
 async function resolveDefects(section, defects) {
   if (!defects.length) return [];
   const all = await loadDefectTypes();
-  const sec = SECTION_ENUM[section];
   const missing = [];
   const sum = new Map();
 
   defects.forEach((d) => {
-    const cat = CATEGORY_ENUM[norm(d.category)];
-    const name = norm(d.type);
-    const area = normArea(d.area);
-    const byName = all.filter((t) => norm(t.name) === name);
-    const pick = (list) =>
-      list.find((t) => t.section === sec) ?? list[0];
-    const hit =
-      pick(byName.filter((t) => catIs(t, cat) && normArea(t.areaName) === area)) ??
-      pick(byName.filter((t) => normArea(t.areaName) === normArea(d.category))) ??
-      pick(byName.filter((t) => normArea(t.areaName) === area)) ??
-      pick(byName.filter((t) => catIs(t, cat))) ??
-      // type yang sama di kategori lain (type digabung lintas kategori)
-      pick(byName);
-
+    const hit = matchDefectType(all, section, d);
     if (!hit) {
       missing.push(d.area ? `${d.area} · ${d.type}` : d.type);
       return;

@@ -401,6 +401,8 @@ export default function CuttingHistory({
   focus,
   sectionTabs,
   onBack,
+  openId, // dibuka dari All Data: langsung ke detail data ini
+  onExit, // kembali ke All Data
 }) {
   const nav = useContext(NavContext);
   const [query, setQuery] = useState(
@@ -413,7 +415,7 @@ export default function CuttingHistory({
   const [size, setSize] = useState(10);
   const [editing, setEditing] = useState(null);
   const [toast, setToast] = useState("");
-  const [detailKey, setDetailKey] = useState(null);
+  const [detailKey, setDetailKey] = useState(openId ?? null);
 
   const data = usePagedList({
     resetKey: "cutting",
@@ -424,7 +426,7 @@ export default function CuttingHistory({
   });
 
   useEffect(() => {
-    if (focus) data.loadFull();
+    if (focus || openId) data.loadFull();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -482,12 +484,33 @@ export default function CuttingHistory({
     flash("Notes saved.");
   };
 
+  // dari All Data: tombol kembali / setelah hapus -> balik ke All Data
+  const leaveDetail = () => (onExit ? onExit() : setDetailKey(null));
+
   const doDelete = async (row) => {
     await deleteCuttingInspection(row.key);
     data.remove(row.key);
-    setDetailKey(null);
+    leaveDetail();
     flash("Check deleted.");
   };
+
+  // dibuka dari All Data: tunggu data selesai dimuat
+  if (openId && detailKey === openId && !detail) {
+    return (
+      <main className="dash">
+        <div className="dash-inner">
+          <p className="hs-empty" role="status">
+            {data.fullError || data.error || (data.isFull ? "This record was not found." : "Loading...")}
+          </p>
+          {(data.isFull || data.fullError || data.error) && (
+            <button type="button" className="burger" style={{ width: "auto", padding: "0 18px" }} onClick={leaveDetail}>
+              Back to All Data
+            </button>
+          )}
+        </div>
+      </main>
+    );
+  }
 
   if (detail) {
     return (
@@ -496,7 +519,7 @@ export default function CuttingHistory({
           item={detail}
           canEdit
           canDelete
-          onBack={() => setDetailKey(null)}
+          onBack={leaveDetail}
           onEdit={setEditing}
           onDelete={doDelete}
           onSaveNotes={saveNotes}

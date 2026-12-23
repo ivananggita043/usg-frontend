@@ -11,7 +11,7 @@ export const BACK_TO_LINE = {
   types: [
     "BROKEN STITCH", "DIMPLE", "EXPOSED", "FULLNESS", "GAPING OPEN", "HIGH-LOW",
     "HIKING", "LOOSE STITCH", "MISS PLACED", "MISSING", "NEEDLE CHEW", "NEEDLE HOLE",
-    "OFF CENTER", "PLEATED", "POOR SAMPLE", "POOR SHAPE", "PUCKERING", "PULLING OUT", "RAW EDGE",
+    "OF CENTER", "PLEATED", "POOR SAMPLE", "POOR SHAPE", "PUCKERING", "PULLING OUT", "RAW EDGE",
     "ROLLING OUT", "RUN OF STITCH", "SKIP STITCH", "SLANTED", "TWISTED",
     "UNBALANCE", "UNEVEN", "UNFULL STITCH", "UNKISSING", "UNMATCH",
     "UNREMOVED STITCH", "UNSTRAIGHT", "VISIBLE STITCH", "WRONG DIRECTION",
@@ -74,28 +74,19 @@ export const FINISHING_CATEGORIES = [
 ];
 
 
-// Gabungan defect type: Back to Line + Trimming + Stain + Fabric Def + Others (tanpa duplikat, urut abjad)
-export const MERGED_TYPES = [
-  ...new Set([...BACK_TO_LINE.types, ...Object.values(TYPE_ONLY).flat()]),
-].sort((x, y) => x.localeCompare(y));
-
 export function categoriesFor(section) {
   if (section === "packing") {
     return [{ key: "PACKING", label: "PACKING", kind: "type", types: PACKING_TYPES }];
   }
 
-  // sewing / washing / finishing: kategori umum (BACK TO LINE, TRIMMING, STAIN, FABRIC DEF, OTHERS).
-  // Kelimanya memakai area dan defect type yang sama (type dari semua kategori dilebur jadi satu daftar).
+  // sewing / washing / finishing: kategori umum.
+  // Semua kategori memilih area yang sama (daftar area Back to Line); defect type tetap milik masing-masing.
   const base = [
-    "BACK TO LINE",
-    ...Object.keys(TYPE_ONLY),
-  ].map((label) => ({
-    key: label,
-    label,
-    kind: "areaType",
-    areas: BACK_TO_LINE.areas,
-    types: MERGED_TYPES,
-  }));
+    { key: "BACK TO LINE", label: "BACK TO LINE", kind: "areaType", areas: BACK_TO_LINE.areas, types: BACK_TO_LINE.types },
+    ...Object.entries(TYPE_ONLY).map(([label, types]) => ({
+      key: label, label, kind: "areaType", areas: BACK_TO_LINE.areas, types,
+    })),
+  ];
 
   if (section === "finishing") {
     // finishing mencakup defect semua section.

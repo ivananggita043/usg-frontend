@@ -1127,7 +1127,7 @@ export default function App() {
           withWashing={section === "washing"}
           withProcess={section === "finishing"}
           withCartons={section === "packing"}
-          allowBackdate={roleKey === "user"}
+          allowBackdate={true}
           lineIds={su?.lineIds ?? []}
           lineNames={su?.lineNames ?? []}
           onBack={() =>

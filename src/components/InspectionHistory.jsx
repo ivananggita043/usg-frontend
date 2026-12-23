@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   PREFIX,
@@ -39,7 +40,6 @@ const MENU = [
   { key: "profile", label: "PROFILE", icon: "profile" },
 ];
 
-/* ---------- field yang bisa diedit per section ---------- */
 const BASIC = [
   { k: "buyer", label: "Buyer", type: "select", required: true },
   { k: "style", label: "Style", type: "text", required: true },
@@ -103,16 +103,20 @@ function fieldsFor(section) {
   return f;
 }
 
-// satu data backend -> satu baris daftar
 function toRow(section, x) {
   const t = new Date(x.createdAt);
+  const inspectionDate = x.inspectionDate || isoOf(x.createdAt);
+  const [year, month, day] = inspectionDate.split("-").map(Number);
+  const inspectionTs = new Date(year, month - 1, day).getTime();
 
   return {
     key: x.id,
     raw: x,
     id: `${PREFIX[section]}-${String(x.id).slice(0, 4).toUpperCase()}`,
     ts: t.getTime(),
-    label: `${t.getDate()} ${SHORT[t.getMonth()]}`,
+    inspectionDate,
+    inspectionTs,
+    label: `${day} ${SHORT[month - 1]}`,
     time: `${pad(t.getHours())}.${pad(t.getMinutes())}`,
     buyer: x.buyerName,
     style: x.styleCode,
@@ -143,7 +147,6 @@ const niceCat = (c) =>
 const defectLabel = (t) =>
   t ? `${t.areaName || niceCat(t.category)} · ${t.name}` : "Defect";
 
-// nilai form -> body PUT
 function toBody(section, row, v, lineId, defects) {
   const body = {
     buyerName: v.buyer,
@@ -176,7 +179,6 @@ function toBody(section, row, v, lineId, defects) {
   return body;
 }
 
-/* ---------- lembar edit ---------- */
 function EditSheet({
   section,
   item,
@@ -539,7 +541,6 @@ function EditSheet({
   );
 }
 
-/* ---------- halaman ---------- */
 export default function InspectionHistory({
   user,
   section = "washing",
@@ -608,7 +609,7 @@ export default function InspectionHistory({
     () =>
       (data.items ?? [])
         .map((x) => toRow(section, x))
-        .sort((a, b) => b.ts - a.ts),
+        .sort((a, b) => b.inspectionTs - a.inspectionTs),
     [data.items, section],
   );
 
@@ -621,7 +622,7 @@ export default function InspectionHistory({
     const q = query.trim().toLowerCase();
 
     let list = all.filter((c) => {
-      const day = isoOf(c.ts);
+      const day = c.inspectionDate;
 
       return (
         (buyer === "all" || c.buyer === buyer) &&
@@ -709,7 +710,6 @@ export default function InspectionHistory({
     flash("Changes saved.");
   };
 
-  // Halaman detail tetap menggunakan tampilan detail yang sudah ada.
   if (detail) {
     return (
       <>

@@ -1076,3 +1076,12 @@
 .dash .btn-outline {
   margin-top: 10px;
 }
+
+.dash .check.click {
+  cursor: pointer;
+}
+
+.dash .check.click:hover {
+  border-color: #aab8e8;
+  transition: border-color 0.2s ease;
+}

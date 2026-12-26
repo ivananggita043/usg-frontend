@@ -99,6 +99,7 @@ export function cuttingUserDay(list, iso) {
     defect += d;
     const t = new Date(x.createdAt);
     return {
+      raw: x,
       id: `CUT-${String(x.id).slice(0, 4).toUpperCase()}`,
       time: `${pad2(t.getHours())}.${pad2(t.getMinutes())}`,
       status: d > 0 ? "Defect" : "Pass",

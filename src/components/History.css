@@ -1279,8 +1279,8 @@ main.dash .hs-empty {
 
   .hs-sheet.genie.in {
     animation:
-      hs-genie-in 0.40s var(--ease-spring-soft) both,
-      hs-fade-in 0.18s var(--ease-fade-in) both;
+      hs-genie-in 0.24s var(--ease-spring-soft) both,
+      hs-fade-in 0.16s var(--ease-fade-in) both;
   }
 
   .hs-sheet.genie.out {

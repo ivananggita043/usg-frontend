@@ -16,7 +16,7 @@ export const NavProvider = NavContext.Provider;
 export default function PageMenu({ active }) {
   const nav = useContext(NavContext);
   const [open, setOpen] = useState(false);
-  if (!nav || !nav.isAdmin) return null;
+  if (!nav) return null;
 
   const items = nav.isSuper ? MENU_SUPER : menuAdminFor(nav.section);
 

@@ -7,8 +7,11 @@ import {
   createCuttingInspection,
   PROCESS_ENUM,
 } from "../api/cutting.js";
-import "./CuttingCheck.css";
 import { useBuyers } from "../api/buyers.js";
+
+import "./DashboardUser.css";
+import "./AdminDashboard.css";
+import "./CuttingCheck.css";
 
 const emptyStyle = () => ({
   buyer: "",
@@ -24,7 +27,6 @@ const emptyStyle = () => ({
 
 const emptyProcess = () => ({ styles: [emptyStyle()] });
 
-// Tanggal lokal hari ini dalam format YYYY-MM-DD
 const getToday = () => {
   const today = new Date();
   const pad = (n) => String(n).padStart(2, "0");
@@ -32,7 +34,6 @@ const getToday = () => {
   return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 };
 
-// pending (kosong) -> started (sebagian terisi) -> ok / defect
 const styleStatus = (s) => {
   const insp = Number(s.inspect) || 0;
   const def = Number(s.defect) || 0;
@@ -40,7 +41,9 @@ const styleStatus = (s) => {
   if (def > 0) return "defect";
   if (insp > 0) return "ok";
 
-  return s.operator.trim() !== "" || s.defect !== "" || s.defectTypes.length > 0
+  return s.operator.trim() !== "" ||
+    s.defect !== "" ||
+    s.defectTypes.length > 0
     ? "started"
     : "pending";
 };
@@ -67,52 +70,58 @@ function Field({ label, className = "", ...input }) {
   );
 }
 
-function BuyerSelect({ value, onChange, buyers, loading, error, reload }) {
-  return (
-    <label className="cc-f">
-      <span>Buyer</span>
-      <select
-        className={value ? "filled" : ""}
-        value={value}
-        onChange={onChange}
-        disabled={loading || !!error}
-      >
-        <option value="">
-          {loading ? "Loading buyers…" : "Select buyer"}
+function BuyerSelect({
+  value,
+  onChange,
+  buyers,
+  loading,
+  error,
+  reload,
+}) {
+  return (<label className="cc-f cc-buyer-select">
+    <span>Buyer</span>
+
+    <select
+      className={value ? "filled" : ""}
+      value={value}
+      onChange={onChange}
+      disabled={loading || !!error}
+    >
+      <option value="">
+        {loading ? "Loading buyers…" : "Select buyer"}
+      </option>
+
+      {buyers.map((b) => (
+        <option key={b.id} value={b.name}>
+          {b.name}
         </option>
+      ))}
+    </select>
 
-        {buyers.map((b) => (
-          <option key={b.id} value={b.name}>
-            {b.name}
-          </option>
-        ))}
-      </select>
-
-      {error && (
-        <small className="cc-warn" role="alert">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            style={{
-              minHeight: 44,
-              font: "inherit",
-              textDecoration: "underline",
-              background: "none",
-              border: 0,
-              cursor: "pointer",
-            }}
-          >
-            Retry
-          </button>
-        </small>
-      )}
-    </label>
+    {error && (
+      <small className="cc-warn" role="alert">
+        {error}{" "}
+        <button
+          type="button"
+          onClick={reload}
+          className="cc-retry"
+        >
+          Retry
+        </button>
+      </small>
+    )}
+  </label>
   );
 }
 
-export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
-  const [step, setStep] = useState(0);
+export default function CuttingCheck({
+  onBack,
+  onFinish,
+  lineIds = [],
+}) {
+  // null = halaman pilihan proses
+  // selain null = halaman form proses
+  const [selectedProcess, setSelectedProcess] = useState(null);
 
   const [data, setData] = useState(() =>
     Object.fromEntries(
@@ -121,8 +130,6 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
   );
 
   const [lineId, setLineId] = useState(lineIds[0] ?? "");
-
-  // Tanggal inspeksi, default hari ini
   const [inspectionDate, setInspectionDate] = useState(getToday);
 
   const [types, setTypes] = useState({});
@@ -132,59 +139,44 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
 
   const buyerList = useBuyers();
 
-  const stepRefs = useRef([]);
   const lastRef = useRef(null);
   const grew = useRef(false);
 
-  const proc = CUTTING_PROCESSES[step];
-  const d = data[proc.key];
-  const typeList = types[proc.key] ?? [];
+  const proc = CUTTING_PROCESSES.find(
+    (p) => p.key === selectedProcess
+  );
+
+  const d = proc ? data[proc.key] : null;
+  const typeList = proc ? types[proc.key] ?? [] : [];
 
   const nameOf = (key, id) =>
     (types[key] ?? []).find((t) => t.id === id)?.name ?? id;
 
-  const filledStyles = d.styles.filter(
-    (s) => styleStatus(s) !== "pending"
-  );
+  const filledStyles = d
+    ? d.styles.filter((s) => styleStatus(s) !== "pending")
+    : [];
 
-  const canSwitch = filledStyles.length === 0;
-
-  const stepState = (p) =>
-    data[p.key].styles.some(
-      (s) => styleStatus(s) !== "pending"
-    )
-      ? "started"
-      : "pending";
-
-  const bannerState = d.styles.some(
+  const bannerState = d?.styles.some(
     (s) => styleStatus(s) === "defect"
   )
     ? "defect"
     : "";
 
-  // Geser stepper ke proses aktif dan kembali ke atas halaman
+  // Muat jenis defect hanya untuk proses yang sedang dibuka
   useEffect(() => {
-    stepRefs.current[step]?.scrollIntoView({
-      inline: "center",
-      block: "nearest",
-      behavior: "smooth",
-    });
-
-    window.scrollTo({ top: 0 });
-    setError("");
-  }, [step]);
-
-  // Muat jenis defect proses ini dari backend
-  useEffect(() => {
-    if (types[proc.key]) return;
+    if (!proc || types[proc.key]) return;
 
     const ctrl = new AbortController();
+
     setTypesError("");
 
     fetchDefectTypes(proc.key, ctrl.signal)
-      .then((list) =>
-        setTypes((t) => ({ ...t, [proc.key]: list }))
-      )
+      .then((list) => {
+        setTypes((current) => ({
+          ...current,
+          [proc.key]: list,
+        }));
+      })
       .catch((e) => {
         if (e?.name !== "AbortError") {
           setTypesError(
@@ -194,26 +186,49 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
       });
 
     return () => ctrl.abort();
-  }, [proc.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [proc?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Setelah Add New Style, geser ke form baru
+  // Setelah Add New Style, arahkan ke form baru
   useEffect(() => {
     if (grew.current) {
       grew.current = false;
+
       lastRef.current?.scrollIntoView({
         behavior: "smooth",
         block: "start",
       });
     }
-  }, [d.styles.length]);
+  }, [d?.styles.length]);
+
+  // Reset scroll dan error ketika berpindah halaman
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setError("");
+  }, [selectedProcess]);
+
+  /* ---------- navigasi ---------- */
+
+  const openProcess = (key) => {
+    setError("");
+    setSelectedProcess(key);
+  };
+
+  const backToProcesses = () => {
+    if (busy) return;
+
+    setError("");
+    setSelectedProcess(null);
+  };
 
   /* ---------- ubah data ---------- */
 
-  const upd = (i, change) =>
-    setData((all) => {
-      const p = all[proc.key];
+  const upd = (i, change) => {
+    if (!proc) return;
 
-      const styles = p.styles.map((s, idx) =>
+    setData((all) => {
+      const current = all[proc.key];
+
+      const styles = current.styles.map((s, idx) =>
         idx === i
           ? {
             ...s,
@@ -226,9 +241,10 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
 
       return {
         ...all,
-        [proc.key]: { ...p, styles },
+        [proc.key]: { ...current, styles },
       };
     });
+  };
 
   const onDigits = (i, field) => (e) =>
     upd(i, {
@@ -250,87 +266,45 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
     }));
 
   const addStyle = () => {
+    if (!proc) return;
+
     grew.current = true;
 
     setData((all) => {
-      const p = all[proc.key];
+      const current = all[proc.key];
 
       return {
         ...all,
         [proc.key]: {
-          ...p,
-          styles: [...p.styles, emptyStyle()],
+          ...current,
+          styles: [...current.styles, emptyStyle()],
         },
       };
     });
   };
 
-  const removeStyle = (i) =>
+  // Hapus style berdasarkan index
+  const removeStyle = (i) => {
+    if (!proc) return;
+
     setData((all) => {
-      const p = all[proc.key];
+      const current = all[proc.key];
 
       return {
         ...all,
         [proc.key]: {
-          ...p,
-          styles: p.styles.filter((_, idx) => idx !== i),
+          ...current,
+          styles: current.styles.filter((_, idx) => idx !== i),
         },
       };
     });
-
-  /* ---------- pilih proses lain ---------- */
-
-  const selectProcess = (i) => {
-    if (i === step) return;
-
-    if (!canSwitch) {
-      return setError(
-        "Submit this process first before choosing another one."
-      );
-    }
-
-    const nextKey = CUTTING_PROCESSES[i].key;
-
-    // Isi otomatis identitas style dari proses ini ke proses tujuan
-    setData((all) => {
-      const target = all[nextKey];
-
-      const pristine = target.styles.every(
-        (s) =>
-          styleStatus(s) === "pending" &&
-          !s.buyer &&
-          !s.style &&
-          !s.lot
-      );
-
-      if (!pristine) return all;
-
-      const carried = all[proc.key].styles
-        .filter((s) => s.buyer || s.style || s.lot)
-        .map((s) => ({
-          ...emptyStyle(),
-          buyer: s.buyer,
-          style: s.style,
-          lot: s.lot,
-        }));
-
-      return carried.length
-        ? {
-          ...all,
-          [nextKey]: {
-            ...target,
-            styles: carried,
-          },
-        }
-        : all;
-    });
-
-    setStep(i);
   };
 
-  /* ---------- kirim proses lalu akhiri sesi ---------- */
+  /* ---------- submit ---------- */
 
   const submitProcess = async () => {
+    if (!proc || !d) return;
+
     setError("");
 
     if (!inspectionDate) {
@@ -382,14 +356,15 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
         );
       }
 
-      if (Number(s.defect) > 0 && s.defectTypes.length !== 1) {
+      if (
+        Number(s.defect) > 0 &&
+        s.defectTypes.length !== 1
+      ) {
         return setError(`${tag}: select one defect type.`);
       }
 
       if (!s.operator.trim()) {
-        return setError(
-          `${tag}: operator name is required.`
-        );
+        return setError(`${tag}: operator name is required.`);
       }
     }
 
@@ -425,11 +400,15 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
         })),
       });
 
+      const finishedProcess = proc;
+
+      setSelectedProcess(null);
+
       onFinish?.({
         section: "cutting",
         processes: [
           {
-            process: proc.label,
+            process: finishedProcess.label,
             styles: filledStyles.map((s) => ({
               buyer: s.buyer.trim(),
               style: s.style.trim(),
@@ -438,7 +417,7 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
               inspect: Number(s.inspect) || 0,
               defect: Number(s.defect) || 0,
               defectTypes: s.defectTypes.map(
-                (id) => nameOf(proc.key, id)
+                (id) => nameOf(finishedProcess.key, id)
               ),
             })),
           },
@@ -453,279 +432,383 @@ export default function CuttingCheck({ onBack, onFinish, lineIds = [] }) {
     }
   };
 
+  /* ---------- header ---------- */
+
+  const Header = () => (
+    <header className="dash-head">
+      <div>
+        <h1 className="dash-greeting">New QC Check</h1>
+        <p className="dash-area">CUTTING</p>
+      </div>
+    </header>
+  );
+
+  /* ---------- halaman pilihan proses ---------- */
+
+  if (!selectedProcess) {
+    return (
+      <main className="dash admin-cutting cc">
+        <StatusBar />
+
+        <div className="dash-inner">
+          <Header />
+
+          <div className="cc-picker">
+            <div className="cc-picker-intro">
+              <span className="cc-eyebrow">
+                CUTTING DEPARTMENT
+              </span>
+
+              <h2>Select Inspection Process</h2>
+
+              <p>
+                Choose one process to start a new quality inspection.
+              </p>
+            </div>
+
+            <div className="cc-filter">
+              <Field
+                label="Inspection Date"
+                type="date"
+                value={inspectionDate}
+                onChange={(e) =>
+                  setInspectionDate(e.target.value)
+                }
+              />
+
+              {lineIds.length > 1 ? (
+                <label className="cc-f">
+                  <span>Line</span>
+
+                  <select
+                    value={lineId}
+                    onChange={(e) => setLineId(e.target.value)}
+                  >
+                    {lineIds.map((id, i) => (
+                      <option key={id} value={id}>
+                        Line {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <div className="cc-line-info">
+                  <span>Line</span>
+                  <strong>
+                    {lineId ? "DEFAULT" : "No line assigned"}
+                  </strong>
+                </div>
+              )}
+            </div>
+
+            <div className="cc-process-heading">
+              <div>
+                <h3>Available Processes</h3>
+                <p>
+                  Select a process to fill in its inspection data.
+                </p>
+              </div>
+            </div>
+
+            <div className="cc-process-grid">
+              {CUTTING_PROCESSES.map((p, i) => (
+                <button
+                  type="button"
+                  key={p.key}
+                  className="cc-process-card"
+                  disabled={!lineId}
+                  onClick={() => openProcess(p.key)}
+                >
+                  <span className="cc-process-number">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+
+                  <span className="cc-process-name">
+                    {p.label}
+                  </span>
+
+                  <span className="cc-process-status">
+                    Start inspection
+                  </span>
+
+                  <span
+                    className="cc-process-arrow"
+                    aria-hidden="true"
+                  >
+                    ›
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <p className="cc-picker-note">
+              Each process is submitted separately.
+            </p>
+
+            <button
+              type="button"
+              className="cc-back-bottom"
+              onClick={onBack}
+            >
+              Back
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  /* ---------- halaman form satu proses ---------- */
+
   return (
-    <main className="cc">
+    <main className="dash admin-cutting cc">
       <StatusBar />
 
-      <header className="cc-head">
-        <button
-          type="button"
-          className="cc-hback"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <svg
-            width="12"
-            height="20"
-            viewBox="0 0 12 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M10 2 2 10l8 8"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+      <div className="dash-inner">
+        <Header />
 
-        <h1 className="cc-title">New QC Check</h1>
-      </header>
+        <div className="cc-form-page">
+          <div className={`cc-banner ${bannerState}`}>
+            <span className="cc-banner-caption">
+              INSPECTION PROCESS
+            </span>
 
-      <p className="cc-hint">
-        Choose a process, fill it in, then tap Submit.
-        Submitting ends the session.
-      </p>
+            <strong>{proc.label}</strong>
+          </div>
 
-      {/* Pilihan proses */}
-      <nav className="cc-steps" aria-label="Process check">
-        <ol>
-          {CUTTING_PROCESSES.map((p, i) => (
-            <li
-              key={p.key}
-              ref={(el) => (stepRefs.current[i] = el)}
-              className={`cc-step ${stepState(p)} ${i === step ? "current" : ""}`}
-            >
-              <button
-                type="button"
-                aria-pressed={i === step}
-                aria-current={i === step ? "step" : undefined}
-                onClick={() => selectProcess(i)}
-              >
-                <span className="dot"></span>
-                <span className="lbl">{p.label}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
+          <div className="cc-form-meta">
+            <div>
+              <span>Inspection Date</span>
+              <strong>{inspectionDate}</strong>
+            </div>
 
-      <div className="cc-body">
-        <div className={`cc-banner ${bannerState}`}>
-          {proc.label}
-        </div>
+            <div>
+              <span>Line</span>
+              <strong>
+                {lineIds.length > 1
+                  ? `Line ${lineIds.indexOf(lineId) + 1}`
+                  : lineId
+                    ? "DEFAULT"
+                    : "-"}
+              </strong>
+            </div>
+          </div>
 
-        {/* Tanggal inspeksi */}
-        <Field
-          label="Inspection Date"
-          type="date"
-          value={inspectionDate}
-          onChange={(e) => setInspectionDate(e.target.value)}
-          disabled={busy}
-        />
+          <fieldset className="cc-set" disabled={busy}>
+            {d.styles.map((s, i) => {
+              const otherSelected = typeList.some(
+                (t) =>
+                  t.name === "Other" &&
+                  s.defectTypes.includes(t.id)
+              );
 
-        {lineIds.length > 1 && (
-          <label className="cc-f">
-            <span>Line</span>
-            <select
-              value={lineId}
-              onChange={(e) => setLineId(e.target.value)}
-              disabled={busy}
-            >
-              {lineIds.map((id, i) => (
-                <option key={id} value={id}>
-                  Line {i + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+              return (
+                <section
+                  key={i}
+                  className="cc-style"
+                  ref={i === d.styles.length - 1 ? lastRef : null}
+                  aria-label={`Style ${i + 1}`}
+                >
+                  <div className="cc-style-heading">
+                    <span className="cc-no">{i + 1}</span>
+                    <strong>Style Details</strong>
 
-        <fieldset className="cc-set" disabled={busy}>
-          {d.styles.map((s, i) => {
-            const otherSelected = typeList.some(
-              (t) =>
-                t.name === "Other" &&
-                s.defectTypes.includes(t.id)
-            );
+                    {i > 0 && (
+                      <button
+                        type="button"
+                        className="cc-remove"
+                        onClick={() => removeStyle(i)}
+                        aria-label={`Remove style ${i + 1}`}
+                        title="Remove style"
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4h8v2" />
+                          <path d="m19 6-1 14H6L5 6" />
+                          <path d="M10 11v5M14 11v5" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
 
-            return (
-              <section
-                key={i}
-                className="cc-style"
-                ref={i === d.styles.length - 1 ? lastRef : null}
-                aria-label={`Style ${i + 1}`}
-              >
-                <div className="cc-id">
-                  <span className="cc-no">{i + 1}</span>
+                  <div className="cc-id">
+                    <BuyerSelect
+                      value={s.buyer}
+                      onChange={(e) =>
+                        upd(i, { buyer: e.target.value })
+                      }
+                      {...buyerList}
+                    />
 
-                  <BuyerSelect
-                    value={s.buyer}
-                    onChange={(e) =>
-                      upd(i, { buyer: e.target.value })
-                    }
-                    {...buyerList}
+                    <Field
+                      label="Style Code"
+                      value={s.style}
+                      onChange={onText(i, "style")}
+                    />
+                  </div>
+
+                  <Field
+                    label="LOT"
+                    value={s.lot}
+                    onChange={onText(i, "lot")}
                   />
 
                   <Field
-                    label="Style Code"
-                    value={s.style}
-                    onChange={onText(i, "style")}
+                    label="Color"
+                    value={s.color}
+                    onChange={onText(i, "color")}
                   />
-                </div>
 
-                <Field
-                  label="LOT"
-                  value={s.lot}
-                  onChange={onText(i, "lot")}
-                />
+                  <div className="cc-qty-grid">
+                    <Field
+                      label="QTY INSP"
+                      inputMode="numeric"
+                      value={s.inspect}
+                      onChange={onDigits(i, "inspect")}
+                    />
 
-                <Field
-                  label="Color"
-                  value={s.color}
-                  onChange={onText(i, "color")}
-                />
+                    <Field
+                      label="QTY DEFF"
+                      inputMode="numeric"
+                      value={s.defect}
+                      onChange={onDigits(i, "defect")}
+                    />
 
-                <Field
-                  label="QTY INSP"
-                  inputMode="numeric"
-                  value={s.inspect}
-                  onChange={onDigits(i, "inspect")}
-                />
-
-                <Field
-                  label="QTY DEFF"
-                  inputMode="numeric"
-                  value={s.defect}
-                  onChange={onDigits(i, "defect")}
-                />
-
-                {s.inspect !== "" &&
-                  Number(s.defect) > Number(s.inspect) && (
-                    <p className="cc-warn">
-                      QTY DEFF is greater than QTY INSP.
-                    </p>
-                  )}
-
-                <Field
-                  label="% DEFF"
-                  className="ro"
-                  value={percent(s)}
-                  readOnly
-                  tabIndex={-1}
-                />
-
-                <Field
-                  label="Operator Name"
-                  value={s.operator}
-                  onChange={onText(i, "operator")}
-                />
-
-                {/* Detail defect */}
-                <div className="cc-block">
-                  <p className="cc-cap">
-                    Detail Defect
-                    <small>
-                      {Number(s.defect) > 0
-                        ? s.defectTypes.length > 0
-                          ? "1 selected"
-                          : "select one"
-                        : "only if there are defects"}
-                    </small>
-                  </p>
-
-                  {typesError && (
-                    <p className="cc-warn">{typesError}</p>
-                  )}
-
-                  <div
-                    className="cc-defects"
-                    role="group"
-                    aria-label="Detail defect"
-                  >
-                    {typeList.map((t) => {
-                      const on = s.defectTypes.includes(t.id);
-
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          className={`cc-chip ${on ? "on" : ""}`}
-                          aria-pressed={on}
-                          onClick={() => toggleDefect(i, t.id)}
-                        >
-                          <i aria-hidden="true">
-                            {on && (
-                              <svg
-                                width="10"
-                                height="10"
-                                viewBox="0 0 10 10"
-                                fill="none"
-                              >
-                                <path
-                                  d="M1.5 5.2 4 7.7l4.5-5"
-                                  stroke="#fff"
-                                  strokeWidth="1.8"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            )}
-                          </i>
-
-                          <span>{t.name}</span>
-                        </button>
-                      );
-                    })}
+                    <Field
+                      label="% DEFF"
+                      className="ro"
+                      value={percent(s)}
+                      readOnly
+                      tabIndex={-1}
+                    />
                   </div>
 
-                  {otherSelected && (
-                    <Field
-                      label="Other Description"
-                      value={s.otherNote}
-                      onChange={onText(i, "otherNote")}
-                    />
-                  )}
-                </div>
+                  {s.inspect !== "" &&
+                    Number(s.defect) > Number(s.inspect) && (
+                      <p className="cc-warn">
+                        QTY DEFF is greater than QTY INSP.
+                      </p>
+                    )}
 
-                {i > 0 && (
-                  <button
-                    type="button"
-                    className="cc-remove"
-                    onClick={() => removeStyle(i)}
-                  >
-                    Remove style {i + 1}
-                  </button>
-                )}
-              </section>
-            );
-          })}
+                  <Field
+                    label="Operator Name"
+                    value={s.operator}
+                    onChange={onText(i, "operator")}
+                  />
+
+                  <div className="cc-block">
+                    <p className="cc-cap">
+                      Detail Defect
+
+                      <small>
+                        {Number(s.defect) > 0
+                          ? s.defectTypes.length > 0
+                            ? "1 selected"
+                            : "select one"
+                          : "only if there are defects"}
+                      </small>
+                    </p>
+
+                    {typesError && (
+                      <p className="cc-warn">{typesError}</p>
+                    )}
+
+                    <div
+                      className="cc-defects"
+                      role="group"
+                      aria-label="Detail defect"
+                    >
+                      {typeList.map((t) => {
+                        const on = s.defectTypes.includes(t.id);
+
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className={`cc-chip ${on ? "on" : ""}`}
+                            aria-pressed={on}
+                            onClick={() => toggleDefect(i, t.id)}
+                          >
+                            <i aria-hidden="true">
+                              {on && (
+                                <svg
+                                  width="10"
+                                  height="10"
+                                  viewBox="0 0 10 10"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M1.5 5.2 4 7.7l4.5-5"
+                                    stroke="#fff"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </i>
+
+                            <span>{t.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {otherSelected && (
+                      <Field
+                        label="Other Description"
+                        value={s.otherNote}
+                        onChange={onText(i, "otherNote")}
+                      />
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+
+            <button
+              type="button"
+              className="cc-add"
+              onClick={addStyle}
+            >
+              + Add New Style
+            </button>
+          </fieldset>
+
+          {error && (
+            <p className="cc-warn cc-err" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="cc-actions">
+            <button
+              type="button"
+              className="cc-submit"
+              onClick={submitProcess}
+              disabled={busy}
+            >
+              {busy ? "Sending…" : "Submit"}
+            </button>
+          </div>
 
           <button
             type="button"
-            className="cc-add"
-            onClick={addStyle}
-          >
-            + Add New Style
-          </button>
-        </fieldset>
-
-        {error && (
-          <p className="cc-warn cc-err" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="cc-actions">
-          <button
-            type="button"
-            className="cc-submit"
-            onClick={submitProcess}
+            className="cc-back-bottom"
+            onClick={backToProcesses}
             disabled={busy}
           >
-            {busy ? "Sending…" : "Submit"}
+            Back
           </button>
         </div>
       </div>

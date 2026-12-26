@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useContext, useEffect, useMemo, useState } from "react";
 import {
   PROCESS_ENUM,
@@ -8,6 +9,10 @@ import {
   updateCuttingInspection,
   fetchCuttingPage,
 } from "../api/cutting.js";
+
+import StatusBar from "./StatusBar.jsx";
+import "./DashboardUser.css";
+import "./AdminDashboard.css";
 import "./History.css";
 import PageMenu, { NavContext } from "./PageMenu.jsx";
 import "./CuttingHistory.css";
@@ -18,18 +23,8 @@ import { usePagedList } from "../api/paged.js";
 import { useBuyers } from "../api/buyers.js";
 
 const SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sept",
-  "Oct",
-  "Nov",
-  "Dec",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
 ];
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -47,12 +42,21 @@ const KEY_OF = Object.fromEntries(
   Object.entries(PROCESS_ENUM).map(([k, v]) => [v, k]),
 );
 
-// satu laporan backend -> satu baris di daftar
+// Satu laporan backend menjadi satu baris di daftar
 function toRow(x) {
   const items = x.items ?? [];
   const t = new Date(x.createdAt);
-  const qty = items.reduce((s, i) => s + (i.quantityInspect || 0), 0);
-  const defect = items.reduce((s, i) => s + (i.quantityDefect || 0), 0);
+
+  const qty = items.reduce(
+    (s, i) => s + (i.quantityInspect || 0),
+    0,
+  );
+
+  const defect = items.reduce(
+    (s, i) => s + (i.quantityDefect || 0),
+    0,
+  );
+
   const first = items[0];
   const process = LABEL[x.processCheck] ?? x.processCheck;
   const id = `CUT-${String(x.id).slice(0, 4).toUpperCase()}`;
@@ -66,29 +70,40 @@ function toRow(x) {
     time: `${pad(t.getHours())}.${pad(t.getMinutes())}`,
     process,
     status: defect > 0 ? "Defect" : "Pass",
-    edited: Boolean(x.updatedAt) && new Date(x.updatedAt) - t > 1000,
+    edited:
+      Boolean(x.updatedAt) &&
+      new Date(x.updatedAt) - t > 1000,
+
     buyers: [...new Set(items.map((i) => i.buyerName))],
+
     buyer: first
       ? `${first.buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""}`
       : "-",
+
     summary: first
       ? `${first.styleCode}${items.length > 1 ? ` +${items.length - 1}` : ""}`
       : "-",
+
     qty,
+
     search: [
       id,
       process,
-      ...items.flatMap((i) => [i.buyerName, i.styleCode, i.lot]),
+      ...items.flatMap((i) => [
+        i.buyerName,
+        i.styleCode,
+        i.lot,
+      ]),
     ]
       .join(" ")
       .toLowerCase(),
   };
 }
 
-/* ---------- lembar edit ---------- */
+/* ---------- LEMBAR EDIT ---------- */
+
 export function EditSheet({ row, onClose: closeNow, onSave }) {
-  const g = useGenie(closeNow);
-  const onClose = g.close;
+  const onClose = closeNow;
   const raw = row.raw;
 
   const [comment, setComment] = useState(raw.comment ?? "");
@@ -115,6 +130,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Ambil defect types untuk proses yang sedang diedit
   useEffect(() => {
     const ctrl = new AbortController();
 
@@ -129,10 +145,13 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
     return () => ctrl.abort();
   }, [raw.processCheck]);
 
-  const upd = (n, change) =>
+  const upd = (n, change) => {
     setItems((list) =>
-      list.map((it, idx) => (idx === n ? { ...it, ...change } : it)),
+      list.map((it, idx) =>
+        idx === n ? { ...it, ...change } : it,
+      ),
     );
+  };
 
   const save = async () => {
     setErr("");
@@ -171,7 +190,9 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
       }
 
       if (Number(it.defect) > insp) {
-        return setErr(`${tag}: QTY DEFF is greater than QTY INSP.`);
+        return setErr(
+          `${tag}: QTY DEFF is greater than QTY INSP.`,
+        );
       }
 
       if (Number(it.defect) > 0 && !it.typeId) {
@@ -186,6 +207,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
         processCheck: raw.processCheck,
         lineId: raw.lineId,
         comment: comment.trim() || null,
+
         items: items.map((it) => ({
           buyerName: it.buyer.trim(),
           styleCode: it.style.trim(),
@@ -193,7 +215,8 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           operatorName: it.operator.trim(),
           quantityInspect: Number(it.inspect),
           quantityDefect: Number(it.defect),
-          defectTypeId: Number(it.defect) > 0 ? it.typeId : null,
+          defectTypeId:
+            Number(it.defect) > 0 ? it.typeId : null,
         })),
       });
     } catch (e) {
@@ -202,14 +225,10 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
     }
   };
 
-  return (
-    <div
-      className={`hs-overlay${g.overlayCls}`}
-      onClick={busy ? undefined : onClose}
-    >
+  return createPortal(
+    <div className="hs-overlay edit-overlay">
       <div
-        className={`hs-sheet${g.sheetCls}`}
-        style={g.style}
+        className="hs-sheet edit-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Edit check"
@@ -217,7 +236,10 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
       >
         <div className="hs-sheet-head">
           <div>
-            <h2 className="hs-sheet-title">Edit {row.id}</h2>
+            <h2 className="hs-sheet-title">
+              Edit {row.id}
+            </h2>
+
             <p className="hs-sheet-sub">
               CUTTING - {row.label} - {row.time}
             </p>
@@ -234,17 +256,22 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           </button>
         </div>
 
-        <p className="hs-proc">
-          <span className="hs-chip">Process</span>
+        <div className="hs-proc edit-process">
+          <span>PROCESS</span>
           <b>{row.process}</b>
-        </p>
+        </div>
 
         {items.map((it, n) => {
-          const options = types.some((t) => t.id === it.typeId)
+          const options = types.some(
+            (t) => String(t.id) === String(it.typeId),
+          )
             ? types
             : it.typeId
               ? [
-                { id: it.typeId, name: it.typeName || "Current type" },
+                {
+                  id: it.typeId,
+                  name: it.typeName || "Current type",
+                },
                 ...types,
               ]
               : types;
@@ -259,8 +286,11 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     type="button"
                     className="hs-item-remove"
                     onClick={() =>
-                      setItems((l) => l.filter((_, i) => i !== n))
+                      setItems((list) =>
+                        list.filter((_, i) => i !== n),
+                      )
                     }
+                    disabled={busy}
                   >
                     Remove
                   </button>
@@ -270,9 +300,13 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
               <div className="hs-grid">
                 <label className="hs-field full">
                   <span>Buyer *</span>
+
                   <select
                     value={it.buyer}
-                    onChange={(e) => upd(n, { buyer: e.target.value })}
+                    onChange={(e) =>
+                      upd(n, { buyer: e.target.value })
+                    }
+                    disabled={busy}
                   >
                     <option value="">Select buyer</option>
 
@@ -294,8 +328,10 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     className={`hs-field${k === "operator" ? " full" : ""}`}
                   >
                     <span>{label} *</span>
+
                     <input
                       value={it[k]}
+                      disabled={busy}
                       onChange={(e) =>
                         upd(n, {
                           [k]: e.target.value.toUpperCase(),
@@ -307,9 +343,11 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
                 <label className="hs-field">
                   <span>QTY INSP (pcs) *</span>
+
                   <input
                     inputMode="numeric"
                     value={it.inspect}
+                    disabled={busy}
                     onChange={(e) =>
                       upd(n, {
                         inspect: e.target.value.replace(/\D/g, ""),
@@ -320,9 +358,11 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
                 <label className="hs-field">
                   <span>QTY DEFF (pcs) *</span>
+
                   <input
                     inputMode="numeric"
                     value={it.defect}
+                    disabled={busy}
                     onChange={(e) =>
                       upd(n, {
                         defect: e.target.value.replace(/\D/g, ""),
@@ -338,10 +378,15 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
                   <select
                     value={it.typeId}
-                    onChange={(e) => upd(n, { typeId: e.target.value })}
+                    disabled={busy}
+                    onChange={(e) =>
+                      upd(n, { typeId: e.target.value })
+                    }
                   >
                     <option value="">
-                      {Number(it.defect) > 0 ? "- select -" : "- none -"}
+                      {Number(it.defect) > 0
+                        ? "- select -"
+                        : "- none -"}
                     </option>
 
                     {options.map((t) => (
@@ -358,9 +403,11 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
         <label className="hs-field hs-comment">
           <span>Comment</span>
+
           <textarea
             rows={3}
             value={comment}
+            disabled={busy}
             onChange={(e) => setComment(e.target.value)}
           />
         </label>
@@ -371,29 +418,33 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           </p>
         )}
 
-        <div className="hs-actions">
+        <div className="hs-actions edit-actions">
           <button
             type="button"
-            className="hs-btn ghost"
+            className="hs-btn save"
+            onClick={save}
+            disabled={busy}
+          >
+            {busy ? "Saving…" : "Save Changes"}
+          </button>
+
+          <button
+            type="button"
+            className="hs-btn ghost cancel"
             onClick={onClose}
             disabled={busy}
           >
             Cancel
           </button>
-
-          <button
-            type="button"
-            className="hs-btn"
-            onClick={save}
-            disabled={busy}
-          >
-            {busy ? "Saving…" : "Save"}
-          </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
+
+
+/* ---------- CUTTING HISTORY ---------- */
 
 export default function CuttingHistory({
   user,
@@ -401,10 +452,11 @@ export default function CuttingHistory({
   focus,
   sectionTabs,
   onBack,
-  openId, // dibuka dari All Data: langsung ke detail data ini
-  onExit, // kembali ke All Data
+  openId,
+  onExit,
 }) {
   const nav = useContext(NavContext);
+
   const [query, setQuery] = useState(
     focus?.kind === "style" ? focus.name : "",
   );
@@ -484,8 +536,14 @@ export default function CuttingHistory({
     flash("Notes saved.");
   };
 
-  // dari All Data: tombol kembali / setelah hapus -> balik ke All Data
-  const leaveDetail = () => (onExit ? onExit() : setDetailKey(null));
+  // Kembali ke History atau ke All Data sesuai asal halaman
+  const leaveDetail = () => {
+    if (onExit) {
+      onExit();
+    } else {
+      setDetailKey(null);
+    }
+  };
 
   const doDelete = async (row) => {
     await deleteCuttingInspection(row.key);
@@ -494,16 +552,26 @@ export default function CuttingHistory({
     flash("Check deleted.");
   };
 
-  // dibuka dari All Data: tunggu data selesai dimuat
+  // Jika dibuka dari All Data, tunggu data selesai dimuat
   if (openId && detailKey === openId && !detail) {
     return (
       <main className="dash">
         <div className="dash-inner">
           <p className="hs-empty" role="status">
-            {data.fullError || data.error || (data.isFull ? "This record was not found." : "Loading...")}
+            {data.fullError ||
+              data.error ||
+              (data.isFull
+                ? "This record was not found."
+                : "Loading...")}
           </p>
+
           {(data.isFull || data.fullError || data.error) && (
-            <button type="button" className="burger" style={{ width: "auto", padding: "0 18px" }} onClick={leaveDetail}>
+            <button
+              type="button"
+              className="burger"
+              style={{ width: "auto", padding: "0 18px" }}
+              onClick={leaveDetail}
+            >
               Back to All Data
             </button>
           )}
@@ -512,19 +580,170 @@ export default function CuttingHistory({
     );
   }
 
-  if (detail) {
-    return (
-      <>
-        <CuttingDetail
-          item={detail}
-          canEdit
-          canDelete
-          onBack={leaveDetail}
-          onEdit={setEditing}
-          onDelete={doDelete}
-          onSaveNotes={saveNotes}
-        />
+  return (
+    <main className="dash admin-cutting cut-history">
+      <StatusBar />
 
+      <div className="dash-inner">
+        <header className="dash-head">
+          <div>
+            <h1 className="dash-greeting">History</h1>
+            <p className="dash-area">{user?.area ?? "CUTTING"}</p>
+          </div>
+
+          <span className="ch-menu">
+            <PageMenu active="history" />
+          </span>
+        </header>
+
+        {sectionTabs}
+
+        <div className="hs-tools">
+          <label className="hs-search">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+
+            <input
+              type="search"
+              value={query}
+              placeholder="Search by buyer, style, or LOT..."
+              aria-label="Search history"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+
+          <div className="hs-filters">
+            <select
+              className="hs-select"
+              value={sort}
+              aria-label="sort"
+              onFocus={data.loadFull}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="recent">Recent</option>
+              <option value="oldest">Oldest</option>
+            </select>
+
+            <select
+              className="hs-select"
+              value={buyer}
+              aria-label="Filter buyer"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setBuyer(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Buyers</option>
+
+              {buyers.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {data.error || data.fullError ? (
+          <p className="hs-empty" role="alert">
+            {data.error || data.fullError}
+          </p>
+        ) : (data.loading && all.length === 0) || waitingAll ? (
+          <p className="hs-empty" role="status">
+            Loading…
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="hs-empty">
+            No matching history found.
+          </p>
+        ) : (
+          <>
+            <ul className="hs-list">
+              {(data.isFull
+                ? rows.slice((page - 1) * size, page * size)
+                : rows
+              ).map((c) => (
+                <li
+                  key={c.key}
+                  className="hs-card click"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open detail ${c.id}`}
+                  onClick={() => setDetailKey(c.key)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setDetailKey(c.key);
+                    }
+                  }}
+                >
+                  <span className="hs-id">
+                    {c.id}
+                    {c.edited && (
+                      <span className="ch-edited">Edited</span>
+                    )}
+                  </span>
+
+                  <span className="hs-badges">
+                    <span className="hs-badge buyer">
+                      {c.buyer}
+                    </span>
+                  </span>
+
+                  <span className="hs-meta">
+                    {c.label} - {c.time} - {c.process}
+                  </span>
+
+                  <span className="hs-meta r">
+                    {c.summary} - {c.qty} pcs
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <Pager
+              total={data.isFull ? rows.length : data.total}
+              page={page}
+              size={size}
+              onPage={setPage}
+              onSize={(n) => {
+                setSize(n);
+                setPage(1);
+              }}
+            />
+          </>
+        )}
+
+        {/* DETAIL MODAL: History tetap berada di belakang */}
+        {detail && (
+          <CuttingDetail
+            item={detail}
+            canEdit
+            canDelete
+            onBack={leaveDetail}
+            onEdit={setEditing}
+            onDelete={doDelete}
+            onSaveNotes={saveNotes}
+          />
+        )}
+
+        {/* EDIT MODAL */}
         {editing && (
           <EditSheet
             row={editing}
@@ -538,175 +757,7 @@ export default function CuttingHistory({
             {toast}
           </div>
         )}
-      </>
-    );
-  }
-
-  return (
-    <main className="hs">
-      <header className="hs-head">
-        {!nav?.isAdmin && (
-          <button
-            type="button"
-            className="hs-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
-            <svg
-              width="12"
-              height="20"
-              viewBox="0 0 12 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M10 2 2 10l8 8"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        )}
-
-        <h1 className="hs-title">{user?.area ?? "CUTTING"}</h1>
-
-        <span style={{ marginLeft: "auto" }}>
-          <PageMenu active="history" />
-        </span>
-      </header>
-
-      {sectionTabs}
-
-      <div className="hs-tools">
-        <label className="hs-search">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-
-          <input
-            type="search"
-            value={query}
-            placeholder="Search by buyer, style, or LOT..."
-            aria-label="Search history"
-            onFocus={data.loadFull}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-
-        <div className="hs-filters">
-          <select
-            className="hs-select"
-            value={sort}
-            aria-label="sort"
-            onFocus={data.loadFull}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value="recent">Recent</option>
-            <option value="oldest">Oldest</option>
-          </select>
-
-          <select
-            className="hs-select"
-            value={buyer}
-            aria-label="Filter buyer"
-            onFocus={data.loadFull}
-            onChange={(e) => {
-              setBuyer(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">All Buyers</option>
-
-            {buyers.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
-
-      {data.error || data.fullError ? (
-        <p className="hs-empty" role="alert">
-          {data.error || data.fullError}
-        </p>
-      ) : (data.loading && all.length === 0) || waitingAll ? (
-        <p className="hs-empty" role="status">
-          Loading…
-        </p>
-      ) : rows.length === 0 ? (
-        <p className="hs-empty">No matching history found.</p>
-      ) : (
-        <>
-          <ul className="hs-list">
-            {(data.isFull
-              ? rows.slice((page - 1) * size, page * size)
-              : rows
-            ).map((c) => (
-              <li
-                key={c.key}
-                className="hs-card click"
-                role="button"
-                tabIndex={0}
-                aria-label={`Open detail ${c.id}`}
-                onClick={() => setDetailKey(c.key)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setDetailKey(c.key);
-                  }
-                }}
-              >
-                <span className="hs-id">{c.id}</span>
-
-                <span className="hs-badges">
-                  <span className="hs-badge buyer">{c.buyer}</span>
-                </span>
-
-                <span className="hs-meta">
-                  {c.label} - {c.time} - {c.process}
-                </span>
-
-                <span className="hs-meta r">
-                  {c.summary} - {c.qty} pcs
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <Pager
-            total={data.isFull ? rows.length : data.total}
-            page={page}
-            size={size}
-            onPage={setPage}
-            onSize={(n) => {
-              setSize(n);
-              setPage(1);
-            }}
-          />
-        </>
-      )}
-
-      {toast && (
-        <div className="hs-toast" role="status">
-          {toast}
-        </div>
-      )}
     </main>
   );
 }

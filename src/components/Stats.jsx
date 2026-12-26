@@ -130,7 +130,13 @@ function scale(v) {
 }
 
 /* ---------- grafik garis ---------- */
-function LineChart({ dates, series }) {
+// hari Minggu tidak ada produksi, jadi tidak ditampilkan
+const isSunday = (iso) => new Date(`${iso}T00:00:00`).getDay() === 0;
+
+function LineChart({ dates: allDates, series: allSeries }) {
+  const keep = allDates.map((d, i) => (isSunday(d) ? -1 : i)).filter((i) => i >= 0);
+  const dates = keep.map((i) => allDates[i]);
+  const series = allSeries.map((s) => ({ ...s, values: keep.map((i) => s.values[i]) }));
   const [wrap, W] = useWidth();
   const H = W < 520 ? 240 : W < 800 ? 280 : 320;
   const multi = series.length > 1;
@@ -866,7 +872,9 @@ export default function Stats({
           {/* 1. tren */}
           <section className="card st-card wide">
             <h2>{trendHead}</h2>
-            {days === 1 ? (
+            {days === 1 && isSunday(endDate) ? (
+              <p className="st-note">Sunday: the defect rate is not shown.</p>
+            ) : days === 1 ? (
               <>
                 <p className="st-note">{dayWord} compared with the day before.</p>
                 <TodayCompare
@@ -880,8 +888,8 @@ export default function Stats({
             ) : (
               <>
                 <p className="st-note">
-                  Daily defect rate. Tap or hover over the chart to see each
-                  day's value.
+                  Daily defect rate (Sundays are not shown). Tap or hover over
+                  the chart to see each day's value.
                 </p>
                 <LineChart dates={trend.dates} series={series} />
                 {/* tombol "View as table" dan tabelnya tetap seperti semula */}

@@ -157,7 +157,7 @@ export default function Report({ user, isSuper, onBack }) {
     range = [date, date];
   } else if (period === "weekly") {
     const [s, e] = weekRange(week);
-    periodLabel = `${fmt(s)} â€“ ${fmt(e)}`;
+    periodLabel = `${fmt(s)}  ${fmt(e)}`;
     filePart = `${toISO(s)}_${toISO(e)}`;
     range = [toISO(s), toISO(e)];
   } else if (period === "monthly") {
@@ -166,7 +166,7 @@ export default function Report({ user, isSuper, onBack }) {
     filePart = month;
     range = [`${month}-01`, toISO(new Date(y, m, 0))];
   } else {
-    periodLabel = `Tahun ${year}`;
+    periodLabel = `Year ${year}`;
     filePart = year;
   }
 
@@ -398,7 +398,7 @@ export default function Report({ user, isSuper, onBack }) {
             <div>
               <p className="rp-file-name">{fileName}</p>
               <p className="rp-file-meta">
-                {sectionLabel} Â· {periodLabel}
+                {sectionLabel} Section {periodLabel}
               </p>
             </div>
           </div>
@@ -456,7 +456,7 @@ export default function Report({ user, isSuper, onBack }) {
             <path d="M7 11l5 5 5-5" />
             <path d="M5 20h14" />
           </svg>
-          {busy ? "Preparing fileâ€¦" : "Download Excel"}
+          {busy ? "Preparing file..." : "Download Excel"}
         </button>
       </div>
     </main>

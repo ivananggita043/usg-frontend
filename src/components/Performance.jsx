@@ -1,4 +1,3 @@
-﻿
 import { useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import PageMenu from "./PageMenu.jsx";
@@ -12,7 +11,6 @@ import "./Performance.css";
 const TZ = "Asia/Jakarta";
 const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
 
-/* ---------- tanggal ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -69,10 +67,9 @@ const label = (mode, [from, to]) => {
     return `${MONTHS[a.m]} ${a.y}`;
 
   const sa = `${a.d} ${MONTHS[a.m].slice(0, 3)}${a.y !== b.y ? ` ${a.y}` : ""}`;
-  return `${sa} â€“ ${b.d} ${MONTHS[b.m].slice(0, 3)} ${b.y}`;
+  return `${sa} - ${b.d} ${MONTHS[b.m].slice(0, 3)} ${b.y}`;
 };
 
-/* ---------- tampilan ---------- */
 const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 
 const lineName = (n) =>
@@ -93,7 +90,6 @@ const TONE_TEXT = {
 const naturalCmp = (a, b) =>
   a.name.localeCompare(b.name, undefined, { numeric: true });
 
-/* ---------- grafik garis Weekly dan Monthly ---------- */
 const W = 320, H = 170, PL = 34, PR = 10, PT = 14, PB = 28;
 
 function TrendChart({ trend, loading, mode }) {
@@ -102,7 +98,7 @@ function TrendChart({ trend, loading, mode }) {
   if (trend.length === 0 || pts.length === 0) {
     return (
       <p className="pf-empty">
-        {loading ? "Loadingâ€¦" : "No data to chart for this period."}
+        {loading ? "Loading\u2026" : "No data to chart for this period."}
       </p>
     );
   }
@@ -208,7 +204,7 @@ function TrendChart({ trend, loading, mode }) {
       </svg>
 
       <p className="pf-trend-sum">
-        Highest {Math.round(hi.rate)}% ({dl(hi)}) Â· Lowest {Math.round(lo.rate)}% ({dl(lo)})
+        Highest {Math.round(hi.rate)}% ({dl(hi)}) {"\u00B7"} Lowest {Math.round(lo.rate)}% ({dl(lo)})
       </p>
     </>
   );
@@ -350,7 +346,7 @@ export default function Performance() {
                   aria-label="Previous period"
                   onClick={() => setAnchor(shift(mode, anchor, -1))}
                 >
-                  â€¹
+                  {"\u2039"}
                 </button>
 
                 <span>{label(mode, range)}</span>
@@ -361,28 +357,27 @@ export default function Performance() {
                   disabled={nextDisabled}
                   onClick={() => setAnchor(shift(mode, anchor, 1))}
                 >
-                  â€º
+                  {"\u203A"}
                 </button>
               </div>
 
               <div className="pf-stats">
                 <div className={`pf-stat avg ${avgTone}`}>
-                  <b>{data?.avg == null ? "â€“" : `${Math.round(data.avg)}%`}</b>
+                  <b>{data?.avg == null ? "\u2013" : `${Math.round(data.avg)}%`}</b>
                   <span>Avg perf.</span>
                 </div>
 
                 <div className="pf-stat act">
-                  <b>{data ? fmt(data.actual) : "â€“"}</b>
+                  <b>{data ? fmt(data.actual) : "\u2013"}</b>
                   <span>Actual</span>
                 </div>
 
                 <div className="pf-stat tgt">
-                  <b>{data ? fmt(data.target) : "â€“"}</b>
+                  <b>{data ? fmt(data.target) : "\u2013"}</b>
                   <span>Target</span>
                 </div>
               </div>
 
-              {/* Daily chart hanya untuk SEWING */}
               {(mode !== "daily" || isSewing) && (
                 <section
                   className="pf-chart"
@@ -395,7 +390,7 @@ export default function Performance() {
                   {mode === "daily" ? (
                     natural.length === 0 ? (
                       <p className="pf-empty">
-                        {state.loading ? "Loadingâ€¦" : "No data to chart."}
+                        {state.loading ? "Loading\u2026" : "No data to chart."}
                       </p>
                     ) : (
                       <div className="pf-chart-scroll">
@@ -412,7 +407,7 @@ export default function Performance() {
                             return (
                               <div key={l.id} className="pf-col">
                                 <span className={`pf-v ${t}`}>
-                                  {l.rate == null ? "â€“" : `${Math.round(l.rate)}%`}
+                                  {l.rate == null ? "\u2013" : `${Math.round(l.rate)}%`}
                                 </span>
 
                                 <div className="pf-track">
@@ -441,7 +436,7 @@ export default function Performance() {
 
             <div className="pf-main">
               <div className="pf-listhead">
-                <span>Line Â· Tap for details</span>
+                <span>Line {"\u00B7"} Tap for details</span>
 
                 <div className="pf-sort">
                   <button
@@ -466,7 +461,7 @@ export default function Performance() {
 
               {state.loading && (
                 <p className="pf-empty" role="status">
-                  Loading performanceâ€¦
+                  Loading performance{"\u2026"}
                 </p>
               )}
 
@@ -505,14 +500,14 @@ export default function Performance() {
                         <span className="pf-top">
                           <b>{lineName(l.name)}</b>
                           <span className={`pf-pill ${t}`}>
-                            {l.rate == null ? "â€“" : `${Math.round(l.rate)}%`}
+                            {l.rate == null ? "\u2013" : `${Math.round(l.rate)}%`}
                           </span>
                         </span>
 
                         <span className="pf-sub">
                           {l.target > 0
                             ? `${l.actual}/${l.target} unit`
-                            : `${l.actual} unit Â· no target`}
+                            : `${l.actual} unit \u00B7 no target`}
                         </span>
 
                         <span className="pf-bar">
@@ -537,7 +532,7 @@ export default function Performance() {
                           </div>
                           <div>
                             <dt>Target</dt>
-                            <dd>{l.target > 0 ? `${fmt(l.target)} unit` : "â€“"}</dd>
+                            <dd>{l.target > 0 ? `${fmt(l.target)} unit` : "\u2013"}</dd>
                           </div>
                           <div>
                             <dt>Operators</dt>

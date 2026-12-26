@@ -446,6 +446,9 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
 /* ---------- CUTTING HISTORY ---------- */
 
+const dayOf = (ts) =>
+  new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+
 export default function CuttingHistory({
   user,
   isAdmin = false,
@@ -463,6 +466,7 @@ export default function CuttingHistory({
 
   const [sort, setSort] = useState("recent");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
+  const [date, setDate] = useState("");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   const [editing, setEditing] = useState(null);
@@ -483,7 +487,7 @@ export default function CuttingHistory({
   }, []);
 
   const filtering =
-    query.trim() !== "" || buyer !== "all" || sort === "oldest";
+    query.trim() !== "" || buyer !== "all" || date !== "" || sort === "oldest";
 
   const waitingAll = filtering && !data.isFull;
 
@@ -503,6 +507,7 @@ export default function CuttingHistory({
     const list = all.filter(
       (r) =>
         (buyer === "all" || r.buyers.includes(buyer)) &&
+        (!date || dayOf(r.ts) === date) &&
         (!q ||
           `${r.search} ${r.label} ${r.time} ${r.status}`
             .toLowerCase()
@@ -512,7 +517,7 @@ export default function CuttingHistory({
     return list.sort((a, b) =>
       sort === "recent" ? b.ts - a.ts : a.ts - b.ts,
     );
-  }, [all, query, buyer, sort]);
+  }, [all, query, buyer, sort, date]);
 
   const detail = detailKey
     ? all.find((r) => r.key === detailKey)
@@ -657,6 +662,34 @@ export default function CuttingHistory({
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="hs-dates">
+            <label className="hs-date">
+              <span>Date</span>
+              <input
+                type="date"
+                value={date}
+                onFocus={data.loadFull}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+
+            {date && (
+              <button
+                type="button"
+                className="hs-date-clear"
+                onClick={() => {
+                  setDate("");
+                  setPage(1);
+                }}
+              >
+                All dates
+              </button>
+            )}
           </div>
         </div>
 

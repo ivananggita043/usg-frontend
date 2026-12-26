@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   PREFIX,
@@ -1114,51 +1113,35 @@ export default function InspectionHistory({
             </select>
           </div>
 
-          {isAdmin && (
-            <div className="hs-dates">
-              <label className="hs-date">
-                <span>From</span>
-                <input
-                  type="date"
-                  value={from}
-                  max={to || undefined}
-                  onFocus={data.loadFull}
-                  onChange={(e) => {
-                    setFrom(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
+          <div className="hs-dates">
+            <label className="hs-date">
+              <span>Date</span>
+              <input
+                type="date"
+                value={from}
+                onFocus={data.loadFull}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setTo(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
 
-              <label className="hs-date">
-                <span>To</span>
-                <input
-                  type="date"
-                  value={to}
-                  min={from || undefined}
-                  onFocus={data.loadFull}
-                  onChange={(e) => {
-                    setTo(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </label>
-
-              {(from || to) && (
-                <button
-                  type="button"
-                  className="hs-date-clear"
-                  onClick={() => {
-                    setFrom("");
-                    setTo("");
-                    setPage(1);
-                  }}
-                >
-                  Clear dates
-                </button>
-              )}
-            </div>
-          )}
+            {(from || to) && (
+              <button
+                type="button"
+                className="hs-date-clear"
+                onClick={() => {
+                  setFrom("");
+                  setTo("");
+                  setPage(1);
+                }}
+              >
+                All dates
+              </button>
+            )}
+          </div>
         </div>
 
         {data.error || data.fullError ? (

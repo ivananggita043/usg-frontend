@@ -24,22 +24,36 @@ const readPage = (p) => ({
 /* ---------- satu baris seragam untuk History & dashboard ---------- */
 export function preRow(x) {
   const reject = x.inspectionResult === "SHIPMENT_REJECT";
+
+  const style = [
+    x.styleCode,
+    ...(x.styles ?? []).flatMap((s) => [
+      s.styleCode,
+      s.code,
+      s.styleName,
+      s.name,
+    ]),
+  ]
+    .filter((v) => v != null && String(v).trim() !== "")
+    .map((v) => String(v).trim());
+
   return {
     key: x.id,
     tab: "pre",
     id: x.poNumber?.trim() ? `PO ${x.poNumber.trim()}` : `FIN-${code(x.id)}`,
     date: x.inspectionDate,
     buyer: x.buyerName ?? "-",
-    style: x.styleCode ?? x.styles?.[0]?.styleCode ?? "-",
+    style: [...new Set(style)].join(", ") || "-",
     title: PURPOSE_LABEL[x.purpose] ?? x.purposeLabel ?? x.purpose,
-    po: "", // PO sudah jadi judul baris
+    po: "",
     qty: x.totalInspected ?? 0,
     defect: x.totalDefect ?? 0,
-    result: x.inspectionResult ? (reject ? "Reject" : "Release") : "No result",
+    result: x.inspectionResult
+      ? reject ? "Reject" : "Release"
+      : "No result",
     bad: reject,
   };
 }
-
 export function inlineRow(x) {
   const reject = x.inspectionResult === "REJECT";
   return {

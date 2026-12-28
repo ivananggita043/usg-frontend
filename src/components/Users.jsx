@@ -29,6 +29,7 @@ export default function Users({ isSuper, mySection, meId }) {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [sec, setSec] = useState("all"); // filter section (super admin)
   const [form, setForm] = useState(null);
   const [toast, setToast] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -119,22 +120,37 @@ export default function Users({ isSuper, mySection, meId }) {
     };
   }, [users]);
 
+  // Filter by role chip (used by the list and by the section counts).
+  const byRole = useCallback(
+    (u) => {
+      if (filter === "super") return u.active && u.role === "super_admin";
+      if (filter === "admin") return u.active && u.role === "admin";
+      if (filter === "qc") return u.active && u.role === "user";
+      if (filter === "inactive") return !u.active;
+      return true;
+    },
+    [filter],
+  );
+
+  const secOf = (u) => String(u.section ?? "").toLowerCase();
+
+  // Section counts follow the role filter.
+  const secCounts = useMemo(() => {
+    const base = (users ?? []).filter(byRole);
+    const c = { all: base.length };
+    Object.keys(SECTIONS).forEach((k) => {
+      c[k] = base.filter((u) => secOf(u) === k).length;
+    });
+    return c;
+  }, [users, byRole]);
+
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     return (users ?? [])
       .filter((u) => {
-        if (filter === "super" && !(u.active && u.role === "super_admin"))
-          return false;
-
-        if (filter === "admin" && !(u.active && u.role === "admin"))
-          return false;
-
-        if (filter === "qc" && !(u.active && u.role === "user"))
-          return false;
-
-        if (filter === "inactive" && u.active)
-          return false;
+        if (!byRole(u)) return false;
+        if (isSuper && sec !== "all" && secOf(u) !== sec) return false;
 
         return (
           !q ||
@@ -152,7 +168,7 @@ export default function Users({ isSuper, mySection, meId }) {
           b.nama || b.username,
         );
       });
-  }, [users, query, filter, meId]);
+  }, [users, query, byRole, sec, isSuper, meId]);
 
   // Determine who can manage each account.
   const canManage = (u) =>
@@ -260,6 +276,30 @@ export default function Users({ isSuper, mySection, meId }) {
               </button>
             ))}
           </div>
+
+          {isSuper && (
+            <div className="us-chips us-secs" role="tablist" aria-label="Filter by section">
+              {[
+                { key: "all", label: "ALL SECTIONS" },
+                ...Object.keys(SECTIONS).map((k) => ({
+                  key: k,
+                  label: sectionLabel(k).toUpperCase(),
+                })),
+              ].map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={sec === c.key}
+                  className={sec === c.key ? "on" : ""}
+                  onClick={() => setSec(c.key)}
+                >
+                  {c.label}
+                  <span className="n">{secCounts[c.key]}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="us-actions">
             <span className="us-result-count">

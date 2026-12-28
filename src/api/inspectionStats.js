@@ -182,6 +182,53 @@ export function buildLineDefects(list, typesById, endISO, days) {
     .sort((a, b) => b.rate - a.rate || b.inspections - a.inspections);
 }
 
+// defect rate per line per jam pada satu tanggal (heatmap hourly)
+export function buildLineHourly(list, typesById, dateISO) {
+  const lines = new Map();
+  const used = new Set();
+  list.forEach((x) => {
+    if (x.inspectionDate !== dateISO) return;
+    const h = hourOfSlot(x.inspectionTimeSlot);
+    if (h === null) return;
+    const ln = (x.lineName || "-").trim();
+    const l = lines.get(ln.toUpperCase()) ?? { name: ln, cells: new Map() };
+    const c = l.cells.get(h) ?? { checks: 0, insp: 0, def: 0, types: new Map() };
+    c.checks += 1;
+    c.insp += x.inspectQuantity || 0;
+    c.def += x.totalDefect || 0;
+    addDefects(c.types, x, typesById);
+    l.cells.set(h, c);
+    lines.set(ln.toUpperCase(), l);
+    used.add(h);
+  });
+  if (!used.size) return { hours: [], lines: [] };
+  const lo = Math.min(...used);
+  const hi = Math.max(...used);
+  const hours = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  const rows = [...lines.values()]
+    .map((l) => {
+      const cells = hours.map((hour) => {
+        const c = l.cells.get(hour);
+        return c
+          ? {
+              hour,
+              inspections: c.checks,
+              defects: c.def,
+              rate: rateOf(c.def, c.insp),
+              top: topOf(c.types, 3),
+            }
+          : { hour, inspections: 0, defects: 0, rate: null, top: [] };
+      });
+      const tIns = [...l.cells.values()].reduce((a, c) => a + c.insp, 0);
+      const tDef = [...l.cells.values()].reduce((a, c) => a + c.def, 0);
+      return { name: l.name, cells, rate: rateOf(tDef, tIns) };
+    })
+    .sort((a, b) =>
+      String(a.name).localeCompare(String(b.name), undefined, { numeric: true }),
+    );
+  return { hours, lines: rows };
+}
+
 export function buildBuyerStyleStats(list, typesById, endISO, days) {
   const [y, m, d] = endISO.split("-").map(Number);
   const dates = [];
@@ -249,4 +296,4 @@ export function buildBuyerStyleStats(list, typesById, endISO, days) {
   });
 
   return { dates, buyers, styles };
-}
+}

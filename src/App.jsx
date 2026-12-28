@@ -795,6 +795,7 @@ export default function App() {
           onMenu={() => setScreen("dashboard")}
           onBack={() => setScreen("dashboard")}
           onLogout={() => handleLogout()}
+          onOpenFinal={(row) => openFinalRow(row, "history")}
           onNavigate={goUserMenu}
         />
       );
@@ -1275,4 +1276,4 @@ export default function App() {
       )}
     </>
   );
-}
+}

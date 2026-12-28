@@ -10,11 +10,13 @@ import "./Stats.css";
 import { SECTIONS } from "../config/sections.js";
 import StatsBuyerStyle from "./StatsBuyerStyle.jsx";
 import StatsLineDefects from "./StatsLineDefects.jsx";
+import StatsLineHourly from "./StatsLineHourly.jsx";
 import { buildCuttingStats, useCuttingStatsData } from "../api/cutting.js";
 import { useQcCounts } from "../api/users.js";
 import {
   buildInspectionStats,
   buildLineDefects,
+  buildLineHourly,
   buildBuyerStyleStats,
   useInspectionStatsData,
 } from "../api/inspectionStats.js";
@@ -583,6 +585,12 @@ export default function Stats({
     return null;
   }, [isCut, isIns, liveCut.list, liveIns.list, liveIns.types, days, endDate]);
 
+  const lineHourly = useMemo(() => {
+    if (secs.length === 1 && secs[0] === "sewing" && days === 1 && liveIns.list)
+      return buildLineHourly(liveIns.list, liveIns.types, endDate);
+    return null;
+  }, [secs[0], secs.length, days, liveIns.list, liveIns.types, endDate]);
+
   const trend = useMemo(
     () => (cut ? cut.cur.trend : statsTrend(secs, endDate, days)),
     [key, days, cut, endDate],
@@ -923,6 +931,11 @@ export default function Stats({
             )}
           </section>
 
+          {/* 2b. hourly defect per line sewing (hanya 1 hari) */}
+          {secs.length === 1 && secs[0] === "sewing" && days === 1 && (
+            <StatsLineHourly data={lineHourly} dateISO={endDate} />
+          )}
+
           {/* 3. jenis defect */}
           <section className="card st-card tall">
             <h2>
@@ -1055,4 +1068,4 @@ export default function Stats({
       )}
     </main>
   );
-}
+}

@@ -1431,3 +1431,5 @@
   text-transform: none !important;
   text-shadow: none !important;
 }
+/* Section filter (super admin): second row of chips */
+.us-chips.us-secs { margin-top: 8px; }

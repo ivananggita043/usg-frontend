@@ -14,7 +14,9 @@ import {
   deleteCuttingInspection,
 } from "../api/cutting.js";
 import "./StatsLineDefects.css";
-import { useInspectionDay } from "../api/inspectionReports.js";
+import { useInspectionDay, useInspectionDayDetail } from "../api/inspectionReports.js";
+import SewingDayDetail from "./SewingDayDetail.jsx";
+import TopDefectSplit from "./TopDefectSplit.jsx";
 import { useBuyerStyleReport } from "../api/buyerStyleReport.js";
 import CuttingDetail from "./CuttingDetail.jsx";
 import { EditSheet } from "./CuttingHistory.jsx";
@@ -192,6 +194,7 @@ export default function AdminDashboard({
   const [date, setDate] = useState(TODAY);
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("home");
+  const [openStyle, setOpenStyle] = useState(null);
   const dateRef = useRef(null);
 
   // Data inspeksi Cutting untuk daftar harian
@@ -209,11 +212,48 @@ export default function AdminDashboard({
   const isCutting = sec === "cutting";
   const isInsp = INSPECTION_LIVE.includes(sec);
   const isLive = isCutting || isInsp;
+  const isSewing = sec === "sewing" || sec === "finishing"; // rincian per line
 
   const liveCut = useCuttingDay(date, isCutting);
   const liveInsp = useInspectionDay(sec, date, isInsp);
   const buyerStyle = useBuyerStyleReport(date, isInsp);
+  const sewDetail = useInspectionDayDetail(sec, date, isInsp);
   const live = isCutting ? liveCut : liveInsp;
+
+  // laporan buyer & style belum membawa daftar defect: lengkapi dari daftar inspeksi
+  const buyerLive = useMemo(() => {
+    const extra = sewDetail.data?.buyers;
+    if (!isInsp || !buyerStyle?.data || !extra) return buyerStyle;
+    const k = (v) => String(v ?? "").trim().toUpperCase();
+    const byBuyer = new Map(extra.map((b) => [k(b.name), b]));
+    return {
+      ...buyerStyle,
+      data: buyerStyle.data.map((b) => {
+        const eb = byBuyer.get(k(b.name));
+        const byStyle = new Map((eb?.styles ?? []).map((x) => [k(x.name), x]));
+        return {
+          ...b,
+          topDefects: eb?.topDefects ?? b.topDefects,
+          styles: (b.styles ?? []).map((st) => ({
+            ...st,
+            topDefects: byStyle.get(k(st.name))?.topDefects ?? st.topDefects,
+            allDefects: byStyle.get(k(st.name))?.allDefects ?? [],
+          })),
+        };
+      }),
+    };
+  }, [isInsp, buyerStyle, sewDetail.data]);
+
+  // 3 style dengan jumlah defect terbanyak
+  const topStyles = useMemo(
+    () =>
+      (buyerLive?.data ?? [])
+        .flatMap((b) => (b.styles ?? []).map((st) => ({ ...st, buyer: b.name })))
+        .filter((st) => st.defects > 0)
+        .sort((a, b) => b.defects - a.defects || b.rate - a.rate)
+        .slice(0, 3),
+    [buyerLive],
+  );
 
   const mock = useMemo(() => adminDay(sec, date), [sec, date]);
 
@@ -225,6 +265,7 @@ export default function AdminDashboard({
     washingTypes = [],
   } = isLive ? (live.data ?? EMPTY) : mock;
 
+  // top 3 defect: pakai versi dengan area bila daftar inspeksi sudah dimuat
   const isToday = date === TODAY;
 
   useEffect(() => {
@@ -337,7 +378,7 @@ export default function AdminDashboard({
   };
 
   return (
-    <main className={`dash ${isCutting ? "admin-cutting" : ""} `}>
+    <main className={`dash ${isCutting || isInsp ? "admin-cutting" : ""} `}>
       <StatusBar />
 
       <div className="dash-inner">
@@ -421,6 +462,136 @@ export default function AdminDashboard({
           </div>
         </section>
 
+        {/* Top 3 area defect & Top 3 jenis defect */}
+        {isInsp && (
+          <TopDefectSplit
+            overall={sewDetail.data?.overall}
+            fallbackTypes={topDefects}
+            color={colorAt}
+            inspected={overview.total}
+            scope={`All ${sec} ${sec === "sewing" || sec === "finishing" ? "lines" : "checks"}`}
+          />
+        )}
+
+        {/* Top 3 style dengan defect terbanyak */}
+        {isInsp && topStyles.length > 0 && (
+          <section className="cut-section">
+            <h2 className="recent-title">Top 3 Styles by Defects</h2>
+
+            <ul className="sld-list sd-single">
+              <li className="sld-line" style={{ "--accent": colorAt(1) }}>
+                <span className="sld-meta" style={{ marginTop: 0 }}>
+                  Styles with the most defects today
+                </span>
+
+                <ol className="sld-top">
+                  {topStyles.map((st, k) => {
+                    const id = `${st.buyer}|${st.name}`;
+                    const on = openStyle === id;
+
+                    return (
+                      <li key={id} className="sd-sli">
+                        <button
+                          type="button"
+                          className={`sd-sty ${on ? "on" : ""}`}
+                          aria-expanded={on}
+                          onClick={() => setOpenStyle(on ? null : id)}
+                        >
+                          <span className="sld-rank">{k + 1}</span>
+
+                          <div className="sld-grow">
+                            <div className="row">
+                              <span>
+                                {st.name}
+                                <small className="sd-area"> · {st.buyer}</small>
+                              </span>
+                              <b>{num(st.defects)}</b>
+                            </div>
+
+                            <div className="bar">
+                              <i
+                                style={{
+                                  width: `${(st.defects / topStyles[0].defects) * 100}%`,
+                                }}
+                              />
+                            </div>
+
+                            <span className="sd-sub">
+                              {num(st.inspections)} inspections · defect rate{" "}
+                              {Number(st.rate).toLocaleString("en-US", {
+                                maximumFractionDigits: 1,
+                              })}
+                              %
+                            </span>
+                          </div>
+
+                          <span className="sd-chev" aria-hidden="true">
+                            {on ? "⌃" : "⌄"}
+                          </span>
+                        </button>
+
+                        {on && (
+                          <div className="sd-open">
+                            <dl>
+                              <div>
+                                <dt>Buyer</dt>
+                                <dd>{st.buyer}</dd>
+                              </div>
+                              <div>
+                                <dt>Inspections</dt>
+                                <dd>{num(st.inspections)}</dd>
+                              </div>
+                              <div>
+                                <dt>Inspected</dt>
+                                <dd>{num(st.qty)} pcs</dd>
+                              </div>
+                              <div>
+                                <dt>Defects</dt>
+                                <dd>{num(st.defects)}</dd>
+                              </div>
+                              <div>
+                                <dt>Defect rate</dt>
+                                <dd>
+                                  {Number(st.rate).toLocaleString("en-US", {
+                                    maximumFractionDigits: 1,
+                                  })}
+                                  %
+                                </dd>
+                              </div>
+                            </dl>
+
+                            <p className="sd-open-title">
+                              All defects (area · type)
+                            </p>
+                            {(st.allDefects?.length ? st.allDefects : st.topDefects)?.length ? (
+                              <ol className="sd-open-list">
+                                {(st.allDefects?.length ? st.allDefects : st.topDefects).map((d, i) => (
+                                  <li key={`${d.area ?? ""}|${d.name}`}>
+                                    <span className="sld-rank">{i + 1}</span>
+                                    <span>
+                                      {d.area ? <small>{d.area}</small> : null}
+                                      {d.name}
+                                    </span>
+                                    <b>{num(d.count)}</b>
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <p className="sd-open-empty">
+                                No defect detail for this style.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </li>
+            </ul>
+          </section>
+        )}
+
         {isLive && live.loading && <p className="empty">Loading…</p>}
 
         {isLive && live.error && (
@@ -494,7 +665,17 @@ export default function AdminDashboard({
           </section>
         )}
 
+        {isSewing && !live.loading && !live.error && (
+          <SewingDayDetail
+            detail={sewDetail}
+            lines={lines}
+            isToday={isToday}
+            dateLabel={shortDate(date)}
+          />
+        )}
+
         {/* Performa per line / proses */}
+        {!isSewing && (
         <div className={isCutting ? "cut-section" : undefined}>
           <h2 className="recent-title">
             {isCutting
@@ -581,6 +762,7 @@ export default function AdminDashboard({
             </>
           )}
         </div>
+        )}
 
         {/* Daftar inspeksi harian Cutting */}
         {isCutting && (
@@ -641,35 +823,6 @@ export default function AdminDashboard({
           </section>
         )}
 
-        {isInsp && topDefects.length > 0 && (
-          <>
-            <h2 className="recent-title">Top 3 Defects</h2>
-
-            <ul className="card sa-top">
-              {topDefects.map((d, i) => {
-                const max = Math.max(1, topDefects[0].count);
-
-                return (
-                  <li key={d.name}>
-                    <span className="rank">{i + 1}</span>
-
-                    <div className="grow">
-                      <div className="top">
-                        <span className="nm">{d.name}</span>
-                        <strong>{d.count}</strong>
-                      </div>
-
-                      <div className="bar red">
-                        <i style={{ width: `${(d.count / max) * 100}% ` }} />
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-
         {sec === "washing" && washingTypes.length > 0 && (
           <>
             <h2 className="recent-title">Bulk vs Repair</h2>
@@ -704,7 +857,7 @@ export default function AdminDashboard({
           <BuyerPerformance
             sections={[sec]}
             date={date}
-            live={isInsp ? buyerStyle : undefined}
+            live={isInsp ? buyerLive : undefined}
           />
         )}
       </div>
@@ -895,4 +1048,4 @@ function Stat({ value, label, tone }) {
       <span>{label}</span>
     </div>
   );
-}
+}

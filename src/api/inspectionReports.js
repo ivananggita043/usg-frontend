@@ -3,6 +3,7 @@ import { apiFetch } from "./client.js";
 import { fetchMyInspections, loadDefectTypes } from "./inspections.js";
 import { loadSession } from "../auth/session.js";
 import { fetchMyCuttingInspections } from "./cutting.js";
+import { PREFIX } from "./inspections.js";
 
 const isSuper = () => loadSession()?.user?.role === "super_admin";
 
@@ -126,6 +127,7 @@ const finish = (name, a, extra = {}) => ({
   rate: a.qty ? +((a.defects / a.qty) * 100).toFixed(1) : 0,
   delta: 0,
   topDefects: [...a.d.values()].sort((x, y) => y.count - x.count).slice(0, 3),
+  allDefects: [...a.d.values()].sort((x, y) => y.count - x.count), // semua defect (area, jenis, jumlah)
 });
 
 // daftar inspeksi -> [{ name, rate, topDefects, styles: [...] }] untuk satu tanggal
@@ -215,6 +217,120 @@ export function useBuyerStyleDay(section, date, enabled, refreshKey = 0) {
   const data = useMemo(
     () => (raw.list ? buildBuyerStyle(raw.list, raw.types, date) : null),
     [raw, date],
+  );
+  return { data, loading: enabled && raw.list === null && !raw.error, error: raw.error };
+}
+
+/* ---------- rincian harian per line (sewing): top defect, per jam, daftar inspeksi ---------- */
+const hourOf = (slot) => {
+  const m = /^(\d{1,2})[.:]/.exec(slot ?? "");
+  return m ? Number(m[1]) : null;
+};
+const rateOf = (d, q) => (q ? +((d / q) * 100).toFixed(1) : 0);
+
+// 3 defect teratas seluruh section pada satu tanggal (dengan area)
+export function topOfDay(list, typesById, iso) {
+  const a = newAgg();
+  list.filter((x) => x.inspectionDate === iso).forEach((x) => addTo(a, x, typesById));
+  return finish("", a).topDefects;
+}
+
+export function buildLineDay(list, typesById, iso, section = "sewing") {
+  const rows = list
+    .filter((x) => x.inspectionDate === iso)
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const lines = new Map();
+  const used = new Set();
+  rows.forEach((x) => {
+    const name = String(x.lineName || "-").trim();
+    const k = key(name);
+    const l = lines.get(k) ?? { name, agg: newAgg(), cells: new Map() };
+    addTo(l.agg, x, typesById);
+    const h = hourOf(x.inspectionTimeSlot) ?? new Date(x.createdAt).getHours();
+    const c = l.cells.get(h) ?? newAgg();
+    addTo(c, x, typesById);
+    l.cells.set(h, c);
+    used.add(h);
+    lines.set(k, l);
+  });
+
+  const hours = used.size
+    ? Array.from(
+        { length: Math.max(...used) - Math.min(...used) + 1 },
+        (_, i) => Math.min(...used) + i,
+      )
+    : [];
+
+  const byLine = [...lines.values()]
+    .map((l) => ({
+      ...finish(l.name, l.agg),
+      cells: hours.map((hour) => {
+        const c = l.cells.get(hour);
+        return c
+          ? { hour, ...finish("", c) }
+          : { hour, inspections: 0, qty: 0, defects: 0, rate: null, topDefects: [] };
+      }),
+    }))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+
+  const checks = rows.map((x) => {
+    const t = new Date(x.createdAt);
+    return {
+      key: x.id,
+      id: `${PREFIX[section] ?? "INS"}-${String(x.id).slice(0, 4).toUpperCase()}`,
+      line: String(x.lineName || "-").trim(),
+      time: `${pad2(t.getHours())}.${pad2(t.getMinutes())}`,
+      buyer: x.buyerName || "-",
+      style: x.styleCode || "-",
+      qty: x.inspectQuantity || 0,
+      defects: x.totalDefect || 0,
+    };
+  });
+
+  return { lines: byLine, hours, checks };
+}
+
+// semua defect pada satu tanggal: [{ name, area, count }] (area terpisah)
+export function buildOverallDefects(list, typesById, iso) {
+  const a = newAgg();
+  list.filter((x) => x.inspectionDate === iso).forEach((x) => addTo(a, x, typesById));
+  return [...a.d.values()].sort((x, y) => y.count - x.count);
+}
+
+// daftar inspeksi section + jenis defect, diunduh sekali; dihitung ulang per tanggal
+export function useInspectionDayDetail(section, date, enabled) {
+  const [raw, setRaw] = useState({ list: null, types: {}, error: "" });
+
+  useEffect(() => {
+    if (!enabled) return;
+    const ctrl = new AbortController();
+    setRaw({ list: null, types: {}, error: "" });
+    Promise.all([
+      fetchMyInspections(section, ctrl.signal),
+      loadDefectTypes().catch(() => []),
+    ])
+      .then(([list, types]) =>
+        setRaw({ list, types: Object.fromEntries(types.map((t) => [t.id, t])), error: "" }),
+      )
+      .catch((e) => {
+        if (e?.name === "AbortError") return;
+        setRaw({ list: null, types: {}, error: e.message || "Failed to load details." });
+      });
+    return () => ctrl.abort();
+  }, [section, enabled]);
+
+  const data = useMemo(
+    () =>
+      raw.list
+        ? {
+            ...buildLineDay(raw.list, raw.types, date, section),
+            buyers: buildBuyerStyle(raw.list, raw.types, date),
+            overall: buildOverallDefects(raw.list, raw.types, date),
+            top: topOfDay(raw.list, raw.types, date),
+          }
+        : null,
+    [raw, date, section],
   );
   return { data, loading: enabled && raw.list === null && !raw.error, error: raw.error };
 }

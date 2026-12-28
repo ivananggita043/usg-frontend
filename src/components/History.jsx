@@ -42,6 +42,26 @@ const formatDate = (value) => {
   });
 };
 
+// tanggal saja (inspeksi Final hanya punya tanggal, bukan jam)
+const formatDay = (value) => {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+};
+
+// Final: pakai tanggal inspeksi (bukan waktu input), diletakkan jam 12 WIB supaya hari tidak bergeser
+const finalStamp = (x) => (x.inspectionDate ? `${x.inspectionDate}T12:00:00+07:00` : x.createdAt);
+
+// filter diingat sebentar saat membuka detail Final, supaya kembali ke daftar yang sama
+const RESTORE_KEY = "usg.allData.restore";
+const readRestore = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(RESTORE_KEY)) ?? null;
+  } catch {
+    return null;
+  }
+};
+
 // kode pendek seperti di History tiap section, mis. SEW-1A2B (sama dengan InspectionHistory)
 const PREFIX = { CUTTING: "CUT", SEWING: "SEW", WASHING: "WSH", FINISHING: "FIN", PACKING: "PCK" };
 const shortId = (item) => {
@@ -181,6 +201,8 @@ const fetchFinalHistory = async (filters, signal) => {
       id: x.id,
       displayId: x.poNumber?.trim() ? `PO ${x.poNumber.trim()}` : `FIN-${code5(x.id)}`,
       section: "FINAL",
+      finalTab: "pre",
+      dateOnly: true,
       buyer: x.buyerName ?? x.buyer ?? "",
       styleCode: style || "-",
       colorName: pretty(x.purposeLabel ?? x.purpose) || "-",
@@ -188,7 +210,7 @@ const fetchFinalHistory = async (filters, signal) => {
       inspectQuantity: qty,
       totalDefect: defect,
       goodQc: Math.max(0, qty - defect),
-      createdAt: x.createdAt ?? x.inspectionDate,
+      createdAt: finalStamp(x),
     });
   });
   inline.filter(byBuyer).forEach((x) => {
@@ -197,14 +219,16 @@ const fetchFinalHistory = async (filters, signal) => {
       id: x.id,
       displayId: `INL-${code5(x.id)}`,
       section: "FINAL",
+      finalTab: "inline",
+      dateOnly: true,
       buyer: x.buyerName ?? x.buyer ?? "",
       styleCode: x.styleCode ?? "-",
-      colorName: `IN LINE ${pretty(x.purpose)}`.trim(),
+      colorName: `IN LINE ${pretty(x.purpose).replace(/^IN\s*LINE\s*/i, "")}`.trim(),
       lineName: x.lineName ?? "-",
       inspectQuantity: qty,
       totalDefect: null, // daftar inline dari backend tidak membawa total defect
       goodQc: null,
-      createdAt: x.createdAt ?? x.inspectionDate,
+      createdAt: finalStamp(x),
     });
   });
   return rows;
@@ -221,17 +245,19 @@ const fetchAnySection = (section, filters, signal) =>
    MAIN HISTORY COMPONENT
 ===================================================== */
 
-export default function History({ user, onMenu, focus }) {
+export default function History({ user, onMenu, focus, onOpenFinal }) {
+  const [restored] = useState(readRestore);
+
   const nav = useContext(NavContext);
   // focus: dibuka dari Buyer performance (super admin) -> section, buyer, style, dan tanggal sudah terisi
-  const [query, setQuery] = useState(focus?.kind === "style" ? focus.name : "");
-  const [sort, setSort] = useState("recent");
-  const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
-  const [onlyDate, setOnlyDate] = useState(focus?.date ?? "");
+  const [query, setQuery] = useState(restored?.query ?? (focus?.kind === "style" ? focus.name : ""));
+  const [sort, setSort] = useState(restored?.sort ?? "recent");
+  const [buyer, setBuyer] = useState(restored?.buyer ?? focus?.buyer ?? "all");
+  const [onlyDate, setOnlyDate] = useState(restored?.onlyDate ?? focus?.date ?? "");
 
   // Section selector.
   const [selectedSection, setSelectedSection] = useState(
-    focus?.section ? String(focus.section).toUpperCase() : "all",
+    restored?.section ?? (focus?.section ? String(focus.section).toUpperCase() : "all"),
   );
 
   // Frontend pagination.
@@ -245,6 +271,22 @@ export default function History({ user, onMenu, focus }) {
 
   // kartu yang dibuka (edit/hapus lewat halaman detail section) dan penanda muat ulang
   const [open, setOpen] = useState(null);
+
+  useEffect(() => {
+    sessionStorage.removeItem(RESTORE_KEY);
+  }, []);
+
+  const openFinal = (item) => {
+    try {
+      sessionStorage.setItem(
+        RESTORE_KEY,
+        JSON.stringify({ section: selectedSection, query, sort, buyer, onlyDate }),
+      );
+    } catch {
+      /* diabaikan */
+    }
+    onOpenFinal({ key: item.id, tab: item.finalTab });
+  };
   const [refresh, setRefresh] = useState(0);
 
   // Request state.
@@ -635,9 +677,22 @@ export default function History({ user, onMenu, focus }) {
                 {data.map((item) => (
                   <li
                     key={item.id}
-                    className={EDITABLE.includes(item.section) ? "hs-card click" : "hs-card"}
-                    style={EDITABLE.includes(item.section) ? { cursor: "pointer" } : undefined}
-                    {...(EDITABLE.includes(item.section)
+                    className={EDITABLE.includes(item.section) || (item.section === "FINAL" && onOpenFinal) ? "hs-card click" : "hs-card"}
+                    style={EDITABLE.includes(item.section) || (item.section === "FINAL" && onOpenFinal) ? { cursor: "pointer" } : undefined}
+                    {...(item.section === "FINAL" && onOpenFinal
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          "aria-label": `Open ${shortId(item)}`,
+                          onClick: () => openFinal(item),
+                          onKeyDown: (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openFinal(item);
+                            }
+                          },
+                        }
+                      : EDITABLE.includes(item.section)
                       ? {
                           role: "button",
                           tabIndex: 0,
@@ -663,7 +718,7 @@ export default function History({ user, onMenu, focus }) {
                     </span>
 
                     <span className="hs-meta">
-                      {formatDate(item.createdAt)}
+                      {item.dateOnly ? formatDay(item.createdAt) : formatDate(item.createdAt)}
                     </span>
 
                     <span className="hs-meta">
@@ -703,4 +758,4 @@ export default function History({ user, onMenu, focus }) {
       </div>
     </main>
   );
-}
+}

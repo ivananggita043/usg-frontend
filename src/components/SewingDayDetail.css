@@ -1,0 +1,72 @@
+.admin-cutting .sd-area { color: #788099; font-weight: 500; }
+.admin-cutting .sd-more {
+  display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 1.5px solid #d9ddf0; border-radius: 12px;
+  background: #fff; color: #3748a1; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.admin-cutting .sd-more:focus-visible { outline: 3px solid #f28c45; outline-offset: 2px; }
+.admin-cutting .sd-single { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Buyer performance & Style: seragam dengan bagian lain ---------- */
+.admin-cutting .bp { margin-top: 0; }
+.admin-cutting .bp-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 28px 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.35px;
+  color: var(--cut-blue);
+}
+.admin-cutting .bp-title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 21px;
+  border-radius: 4px;
+  background: var(--cut-blue);
+}
+.admin-cutting .bp-sub { margin: 0 0 4px 13px; font-size: 14px; color: var(--cut-muted); }
+.admin-cutting .bp-row {
+  padding: 15px 15px 15px 19px;
+  border: 1px solid var(--cut-border);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.035);
+}
+.admin-cutting .bp-row .nm { font-size: 15px; color: var(--cut-text); }
+.admin-cutting .bp-row .rank { background: var(--cut-blue-light); color: var(--cut-blue); }
+.admin-cutting .bp-legend { font-size: 12px; color: var(--cut-muted); }
+
+.admin-cutting .sd-sub { display: block; margin-top: 5px; font-size: 12px; color: var(--cut-muted); }
+
+/* Top 3 Styles: baris bisa dibuka */
+.admin-cutting .sd-sty {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px;
+  width: 100%; min-height: 48px; padding: 6px; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; text-align: left; color: inherit; cursor: pointer;
+}
+.admin-cutting .sd-sty:hover, .admin-cutting .sd-sty.on { background: #f6f7ff; }
+.admin-cutting .sd-sty:focus-visible { outline: 3px solid #f28c45; outline-offset: 1px; }
+.admin-cutting .sd-chev { align-self: center; font-size: 18px; font-weight: 700; color: var(--cut-blue); }
+.admin-cutting .sd-open { margin: 4px 0 4px 6px; padding: 12px; border-radius: 12px; background: #f6f7ff; border: 1px solid #e8ebf5; }
+.admin-cutting .sd-open dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.admin-cutting .sd-open dl div { padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #e8ebf5; min-width: 0; }
+.admin-cutting .sd-open dt { font-size: 12px; color: var(--cut-muted); }
+.admin-cutting .sd-open dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; color: var(--cut-text); overflow-wrap: anywhere; }
+.admin-cutting .sd-open-title { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--cut-blue); }
+.admin-cutting .sd-open-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.admin-cutting .sd-open-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--cut-text); }
+.admin-cutting .sd-open-list small { display: block; font-size: 11px; font-weight: 600; color: var(--cut-muted); }
+.admin-cutting .sd-open-list b { color: #d34b4b; }
+.admin-cutting .sd-open-empty { margin: 0; font-size: 14px; color: var(--cut-muted); }
+@media (min-width: 700px) { .admin-cutting .sd-open dl { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.admin-cutting .sld-top li.sd-sli { display: block; }
+.admin-cutting .sd-sty .sld-grow { min-width: 0; }
+
+/* area defect di atas nama defect */
+.admin-cutting .sd-darea { display: block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--cut-muted); }
+.admin-cutting .sd-open-note { margin: 10px 0 0; font-size: 12px; color: var(--cut-muted); }
+
+.admin-cutting .sd-share { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--cut-muted); text-align: right; }

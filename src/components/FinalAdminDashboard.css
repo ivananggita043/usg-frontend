@@ -1,47 +1,88 @@
-.fad-seg { display: flex; gap: 8px; margin: 4px 0 6px; }
-.fad-seg button { flex: 1; min-height: 48px; font: inherit; font-size: 16px; color: #666; background: #fff; border: 1px solid #ccc; border-radius: 10px; cursor: pointer; }
-.fad-seg button.on { color: #fff; font-weight: 600; background: var(--indigo); border-color: var(--indigo); }
-.fad-seg button:focus-visible, .fad-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.fad-range { margin: 0 0 12px; font-size: 16px; color: #555; }
-.fad-sub { margin-top: 10px; }
+/* Dashboard admin Final: kartu ringkasan memakai gaya dashboard section lain (DashboardUser.css),
+   daftar inspeksi memakai gaya History (History.css). */
+.fad .fad-range { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #788099; }
+.fad .fad-sub { margin-top: 10px; }
 
-.fad-split { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #eee; }
+/* tab PRE & FINAL / IN LINE */
+.fad .fad-seg {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 14px;
+  padding: 4px;
+  border: 1px solid #e0e5f7;
+  border-radius: 16px;
+  background: #eef1fc;
+}
+.fad .fad-seg button {
+  flex: 1;
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #3748a1;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.fad .fad-seg button:hover:not(.on) { background: rgba(255, 255, 255, 0.7); }
+.fad .fad-seg button.on {
+  background: linear-gradient(120deg, #3748a1, #596dc9);
+  box-shadow: 0 5px 12px rgba(55, 72, 161, 0.22);
+  color: #fff;
+}
+.fad .fad-seg button:focus-visible,
+.fad .hs-card:focus-visible,
+.fad .fad-all:focus-visible { outline: 3px solid #f28c45; outline-offset: 2px; }
+
+.fad .fad-search { margin: 0 0 14px; }
+
+/* hasil pengiriman */
+.fad .fad-res { padding: 18px 18px 16px 22px; }
+.fad-split { display: flex; height: 20px; border-radius: 10px; overflow: hidden; background: #eceef5; }
 .fad-split i { display: block; min-width: 0; }
-.fad-split .rel, .dot.rel { background: #2e7d32; }
-.fad-split .rej, .dot.rej { background: #c62828; }
-.fad-split .pen, .dot.pen { background: #9e9e9e; }
-.fad-legend { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; gap: 6px; font-size: 16px; }
-.fad-legend li { display: flex; align-items: center; gap: 8px; }
+.fad-split .rel, .dot.rel { background: #16834c; }
+.fad-split .rej, .dot.rej { background: #e5312b; }
+.fad-split .pen, .dot.pen { background: #c3c8da; }
+.fad-legend { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 8px; font-size: 16px; font-weight: 600; color: #29345f; }
+.fad-legend li { display: flex; align-items: center; gap: 10px; }
 .fad-legend b { margin-left: auto; }
 .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.fad-note { margin: 8px 0 0; font-size: 16px; color: #555; }
+.fad-note { margin: 10px 0 0; font-size: 15px; color: #788099; }
+.fad-note b { color: #29345f; }
 
-.fad-list { list-style: none; margin: 0 0 8px; padding: 0 14px; }
-.fad-list li { padding: 12px 0; border-bottom: 1px solid #eee; }
+/* per tujuan dan per buyer */
+.fad .fad-list { list-style: none; margin: 0 0 8px; padding: 6px 18px 6px 22px; }
+.fad-list li { padding: 14px 0; border-bottom: 1px solid #e8ebf5; }
 .fad-list li:last-child { border-bottom: 0; }
-.fad-list .top { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; }
-.fad-list .nm { overflow-wrap: anywhere; }
-.fad-list .meta { margin: 4px 0 0; font-size: 14px; color: #666; }
-.fad-list .bar { height: 8px; margin-top: 6px; background: #eee; border-radius: 4px; overflow: hidden; }
-.fad-list .bar i { display: block; height: 100%; background: #c62828; }
+.fad-list .top { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; color: #29345f; }
+.fad-list .nm { font-weight: 600; overflow-wrap: anywhere; }
+.fad-list .meta { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #788099; }
+.fad-list .bar { height: 8px; margin-top: 8px; background: #eceef5; border-radius: 4px; overflow: hidden; }
+.fad-list .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #e5312b, #f28c45); }
 
-.fad-recent { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
-.fad-card { width: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 4px; padding: 14px; text-align: left; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; cursor: pointer; }
-.fad-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.fad-card .dim { color: #666; overflow-wrap: anywhere; }
-.fad-badge { padding: 4px 10px; font-size: 14px; font-weight: 600; color: #1b5e20; background: #e8f5e9; border-radius: 999px; white-space: nowrap; }
-.fad-badge.bad { color: #b71c1c; background: #fdecea; }
-
-@media (min-width: 768px) {
-  .fad-recent { grid-template-columns: 1fr 1fr; }
+/* daftar inspeksi (kartu hs-card dari History.css) */
+.fad .hs-list { margin: 0 0 14px; }
+@media (max-width: 700px) {
+  .fad .hs-list { grid-template-columns: minmax(0, 1fr); }
 }
 
-.fad-search { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; font-size: 16px; }
-.fad-search input { min-height: 48px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid #bbb; border-radius: 10px; background: #fff; width: 100%; box-sizing: border-box; }
-.fad-search input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-
 /* "Showing the latest 6 of N" + tombol View all data */
-.fad-more { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 0 18px; }
-.fad-more .dim { margin: 0; font-size: 14px; }
-.fad-all { min-height: 48px; padding: 0 28px; font: inherit; font-size: 16px; color: var(--indigo); background: #fff; border: 1px solid var(--indigo); border-radius: 10px; cursor: pointer; }
-.fad-all:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.fad-more { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0 0 18px; }
+.fad-more .dim { margin: 0; font-size: 14px; color: #788099; }
+.fad-all {
+  min-height: 48px;
+  padding: 0 28px;
+  border: 1px solid #dfe3f3;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.04);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3748a1;
+  cursor: pointer;
+}
+.fad-all:hover { border-color: #3748a1; background: #f5f6ff; }

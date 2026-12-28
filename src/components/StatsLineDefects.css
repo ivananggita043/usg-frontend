@@ -705,3 +705,159 @@
   color: var(--c);
   font-size: 14px;
 }
+/* ---------- Top 3 defects per line (halaman Statistics) ---------- */
+.st-card .sld-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-card .sld-line {
+  min-width: 0;
+  padding: 16px 16px 16px 20px;
+  border: 1px solid #e4e7f1;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff, #f8f9ff);
+  box-shadow: 0 4px 12px rgba(35, 47, 100, 0.045);
+  position: relative;
+  overflow: hidden;
+}
+
+.st-card .sld-line::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, #3748a1, #f28c45);
+}
+
+.st-card .sld-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.st-card .sld-nm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-card .sld-pos {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #eef1ff;
+  font-size: 14px;
+  font-weight: 750;
+  color: #3748a1;
+}
+
+.st-card .sld-title {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 750;
+  color: #29345f;
+  overflow-wrap: anywhere;
+}
+
+.st-card .sld-rate {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: 9px;
+  background: #fff1f0;
+  font-size: 15px;
+  font-weight: 750;
+  color: #c93c3c;
+}
+
+.st-card .sld-meta {
+  display: block;
+  margin: 6px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e8ebf5;
+  font-size: 14px;
+  color: #788099;
+}
+
+.st-card .sld-top {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-card .sld-top li {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-card .sld-rank {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 8px;
+  background: #f1f3fa;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5d6585;
+}
+
+.st-card .sld-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-card .sld-top .row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #29345f;
+}
+
+.st-card .sld-top .row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.st-card .sld-top .row b {
+  flex: none;
+  font-weight: 750;
+}
+
+.st-card .sld-top .bar {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eceef5;
+}
+
+.st-card .sld-top .bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e5312b, #f28c45);
+}
+
+.st-card .sbs-more { margin-top: 14px; }
+
+@media (min-width: 768px) {
+  .st-card .sld-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

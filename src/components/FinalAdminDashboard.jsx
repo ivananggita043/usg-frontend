@@ -6,6 +6,8 @@ import { useFinalAdmin } from "../api/finalAdmin.js";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
 import { useRemembered } from "../hooks/useRemembered.js";
 import "./DashboardUser.css";
+import "./History.css";
+import "./FinalCards.css";
 import "./FinalAdminDashboard.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -74,7 +76,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
             aria-label="Choose date" onChange={(e) => e.target.value && setDate(e.target.value)} />
         </div>
 
-        <p className="fad-range">{rangeText}</p>
+        {data && data.range[0] !== data.range[1] && <p className="fad-range">{rangeText}</p>}
 
         {loading && <p className="empty">Loading…</p>}
         {error && <p className="empty" role="alert">{error}</p>}
@@ -150,7 +152,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
                         <i style={{ width: `${(b.rate / max) * 100}%` }} />
                       </div>
                       <p className="meta">
-                        {num(b.inspections)} inspections · {num(b.inspected)} pcs · {num(b.defects)} defects ·
+                        {num(b.inspections)} {b.inspections === 1 ? "inspection" : "inspections"} · {num(b.inspected)} pcs · {num(b.defects)} defects ·
                         Release {num(b.release)} / Reject {num(b.reject)}
                       </p>
                     </li>
@@ -234,32 +236,53 @@ function FinalList({ range, ready, onOpen, onViewAll }) {
           </button>
         ))}
       </div>
-      <label className="fad-search">
-        <span>Search</span>
-        <input type="search" value={word} maxLength={60} placeholder="PO, style or buyer"
-          onChange={(e) => setWord(e.target.value)} />
+
+      <label className="hs-search fad-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input type="search" value={word} maxLength={60} placeholder="Search by PO, style, or buyer..."
+          aria-label="Search inspections" onChange={(e) => setWord(e.target.value)} />
       </label>
 
-      {st.loading && <p className="empty">Loading…</p>}
-      {st.error && <p className="empty" role="alert">{st.error}</p>}
+      {st.loading && <p className="hs-empty">Loading inspections…</p>}
+      {st.error && <p className="hs-empty" role="alert">{st.error}</p>}
       {!st.loading && !st.error && st.rows.length === 0 && (
-        <p className="empty">No inspections in this period.</p>
+        <p className="hs-empty">No inspections in this period.</p>
       )}
 
-      <ul className="fad-recent">
-        {st.rows.map((r) => (
-          <li key={r.key}>
-            <button type="button" className="fad-card" onClick={() => onOpen?.(r)}>
-              <span className="top"><b>{r.id}</b><span className={`fad-badge${r.bad ? " bad" : ""}`}>{r.result}</span></span>
-              <span>{r.title}</span>
-              <span className="dim">{r.buyer} · {r.style}{r.po ? ` · PO ${r.po}` : ""}</span>
-              <span className="dim">
-                {shortDate(r.date)} · {num(r.qty)} pcs{r.defect != null ? ` · ${r.defect} defect` : ""}
+      {st.rows.length > 0 && (
+        <ul className="hs-list">
+          {st.rows.map((r) => (
+            <li
+              key={r.key}
+              className="hs-card fcard click"
+              role="button"
+              tabIndex={0}
+              aria-label={`Open detail ${r.id}`}
+              onClick={() => onOpen?.(r)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpen?.(r);
+                }
+              }}
+            >
+              <span className="fc-top">
+                <span className="hs-id">{r.id}</span>
+                <span className={`hs-badge ${r.bad ? "reject" : r.result === "No result" ? "other" : "pass"}`}>{r.result}</span>
               </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+
+              <span className="fc-line strong">{r.buyer} - {r.style}</span>
+              <span className="fc-line">{shortDate(r.date)} - {r.title}</span>
+              <span className="fc-line">
+                {num(r.qty)} pcs{r.defect != null ? ` - ${r.defect} defect` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {!st.loading && !st.error && st.total > 0 && (
         <div className="fad-more">
           <p className="dim">
@@ -274,4 +297,4 @@ function FinalList({ range, ready, onOpen, onViewAll }) {
       )}
     </section>
   );
-}
+}

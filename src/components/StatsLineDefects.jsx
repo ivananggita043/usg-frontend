@@ -37,14 +37,16 @@ export default function StatsLineDefects({
             <li key={l.name} className="sld-line">
               <div className="sld-head">
                 <span className="sld-nm">
-                  <b>{i + 1}.</b>{" "}
-                  {unit == "line" && !/^line\b/i.test(String(l.name)) ? "Line " : ""}
-                  {l.name}
+                  <span className="sld-pos">{i + 1}</span>
+                  <span className="sld-title">
+                    {unit === "line" && !/^line\b/i.test(String(l.name)) ? "Line " : ""}
+                    {l.name}
+                  </span>
                 </span>
                 <span className="sld-rate">{pct(l.rate)}</span>
               </div>
               <span className="sld-meta">
-                {num(l.inspections)} inspections · {num(l.defects)} defects
+                {num(l.inspections)} {l.inspections === 1 ? "inspection" : "inspections"} · {num(l.defects)} {l.defects === 1 ? "defect" : "defects"}
               </span>
 
               {l.top.length === 0 ? (
@@ -53,14 +55,15 @@ export default function StatsLineDefects({
                 <ol className="sld-top">
                   {l.top.map((d, k) => (
                     <li key={d.name}>
-                      <div className="row">
-                        <span>
-                          {k + 1}. {d.name}
-                        </span>
-                        <b>{num(d.count)}</b>
-                      </div>
-                      <div className="bar">
-                        <i style={{ width: `${(d.count / max) * 100}%` }} />
+                      <span className="sld-rank">{k + 1}</span>
+                      <div className="sld-grow">
+                        <div className="row">
+                          <span>{d.name}</span>
+                          <b>{num(d.count)}</b>
+                        </div>
+                        <div className="bar">
+                          <i style={{ width: `${(d.count / max) * 100}%` }} />
+                        </div>
                       </div>
                     </li>
                   ))}

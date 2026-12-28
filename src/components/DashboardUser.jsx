@@ -268,20 +268,15 @@ export default function DashboardUser({
           </h2>
 
           <div className="stats">
-            <Stat value={summary.inspections} label="inspections" />
+            <Stat value={summary.pieces ?? summary.qty} label="total pieces" />
 
             <Stat value={summary.defect} label="defect" red />
 
             <Stat value={`${summary.defectPct}%`} label="% defect" red />
 
-            <Stat
-              value={summary.qty}
-              label={
-                ["sewing", "finishing"].includes(user.section)
-                  ? "QTY Transfer"
-                  : "QTY Inspect"
-              }
-            />
+            {["sewing", "finishing"].includes(user.section) && (
+              <Stat value={summary.qty} label="QTY Transfer" />
+            )}
           </div>
         </section>
 
@@ -470,4 +465,4 @@ function Stat({ value, label, red }) {
       <span>{label}</span>
     </div>
   );
-}
+}

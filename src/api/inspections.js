@@ -213,9 +213,10 @@ export function inspectionUserDay(list, section, iso) {
     summary: {
       inspections: rows.length,
       defect,
+      pieces: insp, // total piece yang diinspeksi
       defectPct: insp ? +((defect / insp) * 100).toFixed(1) : 0,
       qty,
     },
     checks,
   };
-}
+}

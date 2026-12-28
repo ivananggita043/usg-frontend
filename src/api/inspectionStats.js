@@ -136,7 +136,7 @@ export function buildInspectionStats(list, typesById, endISO, days, section) {
           values: day.map((r) => rateOf(r.def, r.insp)),
         },
       ],
-      totals: { inspections: sum("checks"), defects: def, rate: rateOf(def, insp) },
+      totals: { inspections: sum("checks"), pieces: insp, defects: def, rate: rateOf(def, insp) },
     },
     hourly: {
       applicable: SECTIONS[section]?.frequency === "hourly",

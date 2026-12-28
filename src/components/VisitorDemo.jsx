@@ -54,7 +54,7 @@ export default function VisitorDemo({ onExit }) {
         </div>
 
         <div className="sa-kpis">
-          <Kpi label="Total Inspection" value={num(d.kpi.inspections.value)} delta={d.kpi.inspections.delta} upIsGood />
+          <Kpi label="Total Pieces" value={num(d.kpi.inspections.value)} delta={d.kpi.inspections.delta} upIsGood />
           <Kpi label="Pass Rate" value={pct(d.kpi.passRate.value)} delta={d.kpi.passRate.delta} upIsGood tone="green" />
           <Kpi label="Defects" value={num(d.kpi.defects.value)} delta={d.kpi.defects.delta} upIsGood={false} tone="red" />
           <Kpi label="Active QC" value={num(d.kpi.activeQc.value)} delta={d.kpi.activeQc.delta} upIsGood />
@@ -68,7 +68,7 @@ export default function VisitorDemo({ onExit }) {
                 <div className="top"><span className="nm">{s.name}</span><strong>{s.pct}%</strong></div>
                 <div className="bar" role="img" aria-label={`${s.name} ${s.pct} percent`}><i style={{ width: `${s.pct}%` }} /></div>
                 <div className="meta">
-                  <span>{num(s.inspections)} inspections</span>
+                  <span>{num(s.pieces ?? s.inspections)} pcs</span>
                   <span>{num(s.defects)} defect</span>
                 </div>
               </div>
@@ -118,4 +118,4 @@ function Kpi({ label, value, delta, upIsGood, tone }) {
       </p>
     </div>
   );
-}
+}

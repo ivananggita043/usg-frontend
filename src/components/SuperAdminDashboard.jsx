@@ -157,7 +157,7 @@ export default function SuperAdminDashboard({
             {/* KPI */}
             <div className="sa-kpis">
               <Kpi
-                label="Total Inspection"
+                label="Total Pieces"
                 value={num(kpi.inspections.value)}
                 delta={kpi.inspections.delta}
                 upIsGood
@@ -229,7 +229,7 @@ export default function SuperAdminDashboard({
                             <i style={{ width: `${s.pct}%` }} />
                           </div>
                           <div className="meta">
-                            <span>{num(s.inspections)} inspections</span>
+                            <span>{num(s.pieces ?? s.inspections)} pcs</span>
                             <span>{num(s.defects)} defect</span>
                           </div>
                         </div>
@@ -364,4 +364,4 @@ function Kpi({ label, value, delta, upIsGood, tone }) {
       </p>
     </div>
   );
-}
+}

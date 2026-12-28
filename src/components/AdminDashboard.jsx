@@ -451,14 +451,13 @@ export default function AdminDashboard({
           </h2>
 
           <div className="stats filled">
-            <Stat value={overview.inspections} label="inspections" />
+            <Stat value={overview.total} label="total pieces" />
             <Stat value={overview.defect} label="defect" tone="red" />
             <Stat
               value={`${overview.passRate}% `}
               label="pass rate"
               tone="green"
             />
-            <Stat value={overview.total} label="total amount" />
           </div>
         </section>
 

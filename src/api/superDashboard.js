@@ -180,6 +180,7 @@ export function useSuperDay(date, mock) {
           name: SECTION_NAME[r.key],
           pct: Math.round(passOf(r.cur.qty, r.cur.defects)),
           inspections: r.cur.inspections,
+          pieces: r.cur.qty,
           defects: r.cur.defects,
           top: [...r.cur.types].sort((a, b) => b.count - a.count).slice(0, 3),
         }));
@@ -204,8 +205,8 @@ export function useSuperDay(date, mock) {
         data: {
           kpi: {
             inspections: {
-              value: cur.inspections,
-              delta: pctChange(curCmp.inspections, prev.inspections),
+              value: cur.qty, // total piece yang diinspeksi
+              delta: pctChange(curCmp.qty, prev.qty),
             },
             passRate: {
               value: curPass,
@@ -229,4 +230,4 @@ export function useSuperDay(date, mock) {
   }, [date, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return state;
-}
+}

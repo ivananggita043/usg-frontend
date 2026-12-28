@@ -452,8 +452,8 @@ function TodayCompare({ series, prevSeries, totals, prevTotals, label = "Today" 
           <span>defect rate today</span>
         </div>
         <div>
-          <strong>{num(totals.inspections)}</strong>
-          <span>inspections</span>
+          <strong>{num(totals.pieces ?? totals.inspections)}</strong>
+          <span>total pieces</span>
         </div>
         <div>
           <strong>{num(totals.defects)}</strong>
@@ -461,8 +461,8 @@ function TodayCompare({ series, prevSeries, totals, prevTotals, label = "Today" 
         </div>
       </div>
       <p className="td-prev">
-        Yesterday: {pct(prevTotals.rate)} · {num(prevTotals.inspections)}{" "}
-        inspections · {num(prevTotals.defects)} defects
+        Yesterday: {pct(prevTotals.rate)} · {num(prevTotals.pieces ?? prevTotals.inspections)}{" "}
+        pieces · {num(prevTotals.defects)} defects
       </p>
       <ul className="td-rows">
         {series.map((s) => {
@@ -865,9 +865,9 @@ export default function Stats({
             </span>
           </div>
           <div className="st-kpi">
-            <span className="lb">Total inspections</span>
-            <span className="v">{num(trend.totals.inspections)}</span>
-            <span className="un">checks</span>
+            <span className="lb">Total pieces</span>
+            <span className="v">{num(trend.totals.pieces ?? trend.totals.inspections)}</span>
+            <span className="un">pcs inspected</span>
           </div>
           <div className="st-kpi">
             <span className="lb">Total defects</span>
@@ -1069,4 +1069,4 @@ export default function Stats({
       )}
     </main>
   );
-}
+}

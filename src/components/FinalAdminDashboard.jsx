@@ -87,8 +87,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
             <section className="card summary">
               <h2 className="summary-title">Overview</h2>
               <div className="stats filled">
-                <Stat value={num(data.inspections)} label="inspections" />
-                <Stat value={num(data.inspected)} label="pcs inspected" />
+                <Stat value={num(data.inspected)} label="total pieces" />
                 <Stat value={num(data.defects)} label="defect" tone="red" />
                 <Stat value={`${data.defectRate}%`} label="% defect" tone="red" />
               </div>

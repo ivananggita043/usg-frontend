@@ -1,3 +1,4 @@
+
 import { apiFetch } from "./client.js";
 import { useEffect, useState } from "react";
 import { loadSession } from "../auth/session.js";
@@ -5,15 +6,17 @@ import { buyerIdOf } from "./buyers.js";
 
 const BASE = "/user/cutting/inspections";
 
-// path menurut role. Admin di backend saat ini "/cutting-inspections" (tanpa /admin).
+// Path menurut role.
 const base = () => {
   const role = loadSession()?.user?.role;
+
   if (role === "super_admin") return "/super-admin/cutting-inspections";
   if (role === "admin") return "/cutting-inspections";
+
   return BASE;
 };
 
-// key proses di form -> enum backend
+// Key proses di form -> enum backend.
 export const PROCESS_ENUM = {
   marker: "MARKER",
   fabric: "FABRIC",
@@ -22,31 +25,6 @@ export const PROCESS_ENUM = {
   fuse: "FUSE",
   bundle: "BUNDLE_AND_NUMBERING",
 };
-
-export async function fetchDefectTypes(processKey, signal) {
-  const data = await apiFetch(`${base()}/search?processCheck=${PROCESS_ENUM[processKey]}`, { signal });
-  return (Array.isArray(data) ? data : []).map((t) => ({ id: t.id, name: t.name }));
-}
-
-// form mengirim buyerName (nama dari dropdown); backend butuh buyerId dan tidak lagi memakai colorName
-async function withBuyerIds(body) {
-  const items = await Promise.all(
-    (body.items ?? []).map(async ({ buyerName, colorName, ...rest }) => ({
-      ...rest,
-      buyerId: rest.buyerId || (await buyerIdOf(buyerName)),
-    })),
-  );
-  return { ...body, items };
-}
-
-export const createCuttingInspection = async (body) =>
-  apiFetch(BASE, {
-    method: "POST",
-    body: await withBuyerIds({
-      ...body,
-      inspectionDate: body.inspectionDate,
-    }),
-  });
 
 const PROCESS_LABEL = {
   MARKER: "Marker",
@@ -58,46 +36,190 @@ const PROCESS_LABEL = {
 };
 
 const pad2 = (n) => String(n).padStart(2, "0");
+
 const localISO = (d) =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
-// ambil laporan cutting milik user yang login
+const isoOfDate = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+const rateOf = (d, i) =>
+  i ? +((d / i) * 100).toFixed(1) : 0;
+
+// ======================================================
+// DEFECT TYPES
+// ======================================================
+
+export async function fetchDefectTypes(processKey, signal) {
+  const data = await apiFetch(
+    `${base()}/search?processCheck=${PROCESS_ENUM[processKey]}`,
+    { signal },
+  );
+
+  return (Array.isArray(data) ? data : []).map((t) => ({
+    id: t.id,
+    name: t.name,
+  }));
+}
+
+// ======================================================
+// BUYER ID CONVERTER
+// ======================================================
+
+// Form mengirim buyerName.
+// Backend membutuhkan buyerId dan tidak lagi memakai colorName.
+async function withBuyerIds(body) {
+  const items = await Promise.all(
+    (body.items ?? []).map(async ({ buyerName, colorName, ...rest }) => ({
+      ...rest,
+      buyerId: rest.buyerId || (await buyerIdOf(buyerName)),
+    })),
+  );
+
+  return { ...body, items };
+}
+
+// ======================================================
+// CREATE INSPECTION
+// ======================================================
+
+export const createCuttingInspection = async (body) =>
+  apiFetch(BASE, {
+    method: "POST",
+    body: await withBuyerIds({
+      ...body,
+      inspectionDate: body.inspectionDate,
+    }),
+  });
+
+// ======================================================
+// FETCH INSPECTIONS
+// ======================================================
+
+// Ambil seluruh inspeksi berdasarkan role yang login.
+export const fetchMyCuttingInspections = (signal) =>
+  apiFetch(`${base()}/all`, { signal }).then((data) =>
+    Array.isArray(data) ? data : [],
+  );
+
+// Ambil inspeksi secara paginated.
+// Dipakai dashboard Admin agar tidak harus meminta endpoint /all.
+export const fetchCuttingPage = (page, size, signal) =>
+  apiFetch(`${base()}/paginated?page=${page}&size=${size}`, { signal });
+
+// ======================================================
+// UPDATE / COMMENT / DELETE
+// ======================================================
+
+export const updateCuttingInspection = async (id, body) =>
+  apiFetch(`${base()}/${id}`, {
+    method: "PUT",
+    body: await withBuyerIds(body),
+  });
+
+export const patchCuttingComment = (id, comment) =>
+  apiFetch(`${base()}/${id}/comment`, {
+    method: "PATCH",
+    body: { comment },
+  });
+
+export const deleteCuttingInspection = (id) =>
+  apiFetch(`${base()}/${id}`, {
+    method: "DELETE",
+  });
+
+// ======================================================
+// USER CUTTING INSPECTIONS HOOK
+// ======================================================
+
 export function useCuttingInspections(enabled) {
-  const [state, setState] = useState({ list: [], loading: enabled, error: "" });
+  const [state, setState] = useState({
+    list: [],
+    loading: enabled,
+    error: "",
+  });
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setState({
+        list: [],
+        loading: false,
+        error: "",
+      });
+      return;
+    }
+
     const ctrl = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: "" }));
-    apiFetch(`${BASE}/all`, { signal: ctrl.signal })
-      .then((data) =>
-        setState({ list: Array.isArray(data) ? data : [], loading: false, error: "" })
-      )
+
+    setState((current) => ({
+      ...current,
+      loading: true,
+      error: "",
+    }));
+
+    fetchMyCuttingInspections(ctrl.signal)
+      .then((list) => {
+        setState({
+          list,
+          loading: false,
+          error: "",
+        });
+      })
       .catch((e) => {
         if (e?.name === "AbortError") return;
-        setState((s) => ({ ...s, loading: false, error: e.message || "Failed to load data." }));
+
+        setState({
+          list: [],
+          loading: false,
+          error: e?.message || "Failed to load Cutting inspections.",
+        });
       });
+
     return () => ctrl.abort();
   }, [enabled]);
 
   return state;
 }
 
-// bentuk data sama dengan userDay() di mock: { summary, checks }
+// ======================================================
+// USER CUTTING DAILY DATA
+// ======================================================
+
+// Bentuk data sama dengan userDay() di mock:
+// { summary, checks }
 export function cuttingUserDay(list, iso) {
   const rows = list
-    .filter((x) => x.createdAt && localISO(new Date(x.createdAt)) === iso)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    .filter(
+      (x) =>
+        x.createdAt &&
+        localISO(new Date(x.createdAt)) === iso,
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt) - new Date(a.createdAt),
+    );
 
   let qty = 0;
   let defect = 0;
+
   const checks = rows.map((x) => {
     const items = x.items ?? [];
-    const q = items.reduce((s, i) => s + (i.quantityInspect || 0), 0);
-    const d = items.reduce((s, i) => s + (i.quantityDefect || 0), 0);
+
+    const q = items.reduce(
+      (s, i) => s + (i.quantityInspect || 0),
+      0,
+    );
+
+    const d = items.reduce(
+      (s, i) => s + (i.quantityDefect || 0),
+      0,
+    );
+
     qty += q;
     defect += d;
+
     const t = new Date(x.createdAt);
+
     return {
       raw: x,
       id: `CUT-${String(x.id).slice(0, 4).toUpperCase()}`,
@@ -107,7 +229,8 @@ export function cuttingUserDay(list, iso) {
       qty: q,
       process: PROCESS_LABEL[x.processCheck] ?? x.processCheck,
       buyer: items[0]
-        ? `${items[0].buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""}`
+        ? `${items[0].buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""
+        }`
         : "-",
     };
   });
@@ -123,46 +246,52 @@ export function cuttingUserDay(list, iso) {
   };
 }
 
-export const fetchMyCuttingInspections = (signal) =>
-  apiFetch(`${base()}/all`, { signal }).then((d) => (Array.isArray(d) ? d : []));
-
-export const fetchCuttingPage = (page, size, signal) =>
-  apiFetch(`${base()}/paginated?page=${page}&size=${size}`, { signal });
-
-export const updateCuttingInspection = async (id, body) =>
-  apiFetch(`${base()}/${id}`, { method: "PUT", body: await withBuyerIds(body) });
-
-export const patchCuttingComment = (id, comment) =>
-  apiFetch(`${base()}/${id}/comment`, { method: "PATCH", body: { comment } });
-
-export const deleteCuttingInspection = (id) =>
-  apiFetch(`${base()}/${id}`, { method: "DELETE" });
+// ======================================================
+// CUTTING REPORTS
+// ======================================================
 
 const reportBase = () =>
-  loadSession()?.user?.role === "super_admin" ? "/super-admin/cutting-reports" : "/admin/cutting-reports";
+  loadSession()?.user?.role === "super_admin"
+    ? "/super-admin/cutting-reports"
+    : "/admin/cutting-reports";
 
-// kind: "daily" | "weekly" (arg = "YYYY-MM-DD") | "monthly" (arg = { year, month })
+// kind: "daily" | "weekly" (arg = "YYYY-MM-DD")
+//      | "monthly" (arg = { year, month })
 export function fetchCuttingReport(kind, arg, signal) {
-  const q = kind === "monthly" ? `year=${arg.year}&month=${arg.month}` : `date=${arg}`;
+  const q =
+    kind === "monthly"
+      ? `year=${arg.year}&month=${arg.month}`
+      : `date=${arg}`;
+
   return apiFetch(`${reportBase()}/${kind}?${q}`, { signal });
 }
 
-// laporan backend -> bentuk yang dipakai halaman QC Records
+// ======================================================
+// ADAPT CUTTING REPORT
+// ======================================================
+
 export function adaptCuttingReport(r) {
   const insp = r?.totalQuantityInspect ?? 0;
   const defects = r?.totalDefects ?? 0;
+
   const byType = {};
+
   (r?.processSummaries ?? []).forEach((ps) =>
     (ps.detailRows ?? []).forEach((row) => {
-      byType[row.defectTypeName] = (byType[row.defectTypeName] || 0) + (row.quantityDefect || 0);
-    })
+      byType[row.defectTypeName] =
+        (byType[row.defectTypeName] || 0) +
+        (row.quantityDefect || 0);
+    }),
   );
+
   return {
     section: "cutting",
     name: "Cutting",
     inspections: insp,
     defects,
-    passRate: insp ? +((1 - defects / insp) * 100).toFixed(1) : 0,
+    passRate: insp
+      ? +((1 - defects / insp) * 100).toFixed(1)
+      : 0,
     activeQc: null,
     unit: "pcs",
     topDefects: Object.entries(byType)
@@ -173,68 +302,120 @@ export function adaptCuttingReport(r) {
   };
 }
 
-// ambil banyak laporan sekaligus; hasil disimpan per id supaya tidak diminta ulang
+// ======================================================
+// CUTTING STATS HOOK
+// ======================================================
+
+// Ambil banyak laporan sekaligus.
+// Hasil disimpan per id supaya tidak diminta ulang.
 // requests: [{ id, kind, arg }]
 export function useCuttingStats(requests, enabled) {
   const [cache, setCache] = useState({});
-  const need = enabled ? requests.filter((r) => !(r.id in cache)) : [];
+
+  const need = enabled
+    ? requests.filter((r) => !(r.id in cache))
+    : [];
+
   const sig = need.map((r) => r.id).join(",");
 
   useEffect(() => {
     if (!sig) return;
+
     const ctrl = new AbortController();
+
     need.forEach((r) =>
       fetchCuttingReport(r.kind, r.arg, ctrl.signal)
-        .then((rep) => setCache((c) => ({ ...c, [r.id]: adaptCuttingReport(rep) })))
+        .then((rep) =>
+          setCache((c) => ({
+            ...c,
+            [r.id]: adaptCuttingReport(rep),
+          })),
+        )
         .catch((e) => {
           if (e?.name === "AbortError") return;
-          setCache((c) => ({ ...c, [r.id]: { error: e.message || "Failed to load Cutting data." } }));
-        })
+
+          setCache((c) => ({
+            ...c,
+            [r.id]: {
+              error: e.message || "Failed to load Cutting data.",
+            },
+          }));
+        }),
     );
+
     return () => ctrl.abort();
   }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return cache;
 }
 
-// laporan harian backend -> bentuk dashboard admin: { overview, lines }
-// "lines" untuk cutting = performa per proses
+// ======================================================
+// ADMIN CUTTING DAILY DASHBOARD
+// ======================================================
+
+// Laporan harian backend -> bentuk dashboard admin:
+// { overview, lines, processes }
 export function cuttingAdminDay(rep) {
   const insp = rep?.totalQuantityInspect ?? 0;
   const def = rep?.totalDefects ?? 0;
+
   const order = Object.values(PROCESS_ENUM);
+
   const lines = (rep?.processSummaries ?? [])
     .filter((p) => (p.totalQuantityInspect ?? 0) > 0)
-    .sort((a, b) => order.indexOf(a.processCheck) - order.indexOf(b.processCheck))
+    .sort(
+      (a, b) =>
+        order.indexOf(a.processCheck) -
+        order.indexOf(b.processCheck),
+    )
     .map((p) => ({
       name: PROCESS_LABEL[p.processCheck] ?? p.processCheck,
-      pct: Math.round(100 - (p.totalDefects / p.totalQuantityInspect) * 100),
+      pct: Math.round(
+        100 -
+        (p.totalDefects / p.totalQuantityInspect) * 100,
+      ),
     }));
+
   const processes = (rep?.processSummaries ?? [])
     .filter((p) => (p.totalQuantityInspect ?? 0) > 0)
-    .sort((a, b) => order.indexOf(a.processCheck) - order.indexOf(b.processCheck))
+    .sort(
+      (a, b) =>
+        order.indexOf(a.processCheck) -
+        order.indexOf(b.processCheck),
+    )
     .map((p) => {
       const byType = {};
+
       (p.detailRows ?? []).forEach((r) => {
-        if (r.defectTypeName && r.quantityDefect > 0)
-          byType[r.defectTypeName] = (byType[r.defectTypeName] || 0) + r.quantityDefect;
+        if (r.defectTypeName && r.quantityDefect > 0) {
+          byType[r.defectTypeName] =
+            (byType[r.defectTypeName] || 0) +
+            r.quantityDefect;
+        }
       });
+
       return {
         name: PROCESS_LABEL[p.processCheck] ?? p.processCheck,
         inspected: p.totalQuantityInspect,
         defects: p.totalDefects,
-        rate: +((p.totalDefects / p.totalQuantityInspect) * 100).toFixed(1),
+        rate: +(
+          (p.totalDefects / p.totalQuantityInspect) *
+          100
+        ).toFixed(1),
         top: Object.entries(byType)
           .map(([name, count]) => ({ name, count }))
           .sort((a, b) => b.count - a.count)
           .slice(0, 3),
       };
     });
+
   return {
     overview: {
       inspections: rep?.totalInspections ?? 0,
       defect: def,
-      passRate: insp ? +(100 - (def / insp) * 100).toFixed(1) : 0,
+      passRate: insp
+        ? +(100 - (def / insp) * 100).toFixed(1)
+        : 0,
       total: insp,
     },
     lines,
@@ -242,141 +423,289 @@ export function cuttingAdminDay(rep) {
   };
 }
 
+// ======================================================
+// CUTTING DAY HOOK
+// ======================================================
+
 export function useCuttingDay(date, enabled) {
-  const [state, setState] = useState({ data: null, loading: enabled, error: "" });
+  const [state, setState] = useState({
+    data: null,
+    loading: enabled,
+    error: "",
+  });
 
   useEffect(() => {
     if (!enabled) return;
+
     const ctrl = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: "" }));
+
+    setState((s) => ({
+      ...s,
+      loading: true,
+      error: "",
+    }));
+
     fetchCuttingReport("daily", date, ctrl.signal)
-      .then((rep) => setState({ data: cuttingAdminDay(rep), loading: false, error: "" }))
+      .then((rep) =>
+        setState({
+          data: cuttingAdminDay(rep),
+          loading: false,
+          error: "",
+        }),
+      )
       .catch((e) => {
         if (e?.name === "AbortError") return;
-        setState({ data: null, loading: false, error: e.message || "Failed to load Cutting data." });
+
+        setState({
+          data: null,
+          loading: false,
+          error: e.message || "Failed to load Cutting data.",
+        });
       });
+
     return () => ctrl.abort();
   }, [date, enabled]);
 
   return state;
 }
 
-/* ---------- statistik cutting (dihitung dari seluruh data inspeksi) ---------- */
-//const pad2 = (n) => String(n).padStart(2, "0");
-const isoOfDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const rateOf = (d, i) => (i ? +((d / i) * 100).toFixed(1) : 0);
+// ======================================================
+// CUTTING STATS DATA
+// ======================================================
 
-// unduh sekali semua inspeksi cutting (admin / super admin)
+// Unduh sekali semua inspeksi Cutting (admin / super admin).
 export function useCuttingStatsData(enabled) {
-  const [state, setState] = useState({ list: null, loading: enabled, error: "" });
+  const [state, setState] = useState({
+    list: null,
+    loading: enabled,
+    error: "",
+  });
 
   useEffect(() => {
     if (!enabled) return;
+
     const ctrl = new AbortController();
-    setState({ list: null, loading: true, error: "" });
+
+    setState({
+      list: null,
+      loading: true,
+      error: "",
+    });
+
     fetchMyCuttingInspections(ctrl.signal)
-      .then((list) => setState({ list, loading: false, error: "" }))
+      .then((list) =>
+        setState({
+          list,
+          loading: false,
+          error: "",
+        }),
+      )
       .catch((e) => {
         if (e?.name === "AbortError") return;
-        setState({ list: null, loading: false, error: e.message || "Failed to load Cutting data." });
+
+        setState({
+          list: null,
+          loading: false,
+          error: e.message || "Failed to load Cutting data.",
+        });
       });
+
     return () => ctrl.abort();
   }, [enabled]);
 
   return state;
 }
 
-// bentuk hasil sama dengan fungsi mock di halaman Statistics
+// ======================================================
+// BUILD CUTTING STATISTICS
+// ======================================================
+
+// Bentuk hasil sama dengan fungsi mock di halaman Statistics.
 export function buildCuttingStats(list, endISO, days) {
   const [y, m, d] = endISO.split("-").map(Number);
+
   const dates = [];
-  for (let k = days - 1; k >= 0; k--) dates.push(isoOfDate(new Date(y, m - 1, d - k)));
-  const idx = Object.fromEntries(dates.map((iso, i) => [iso, i]));
-  const day = dates.map(() => ({ checks: 0, insp: 0, def: 0 }));
+
+  for (let k = days - 1; k >= 0; k--) {
+    dates.push(
+      isoOfDate(new Date(y, m - 1, d - k)),
+    );
+  }
+
+  const idx = Object.fromEntries(
+    dates.map((iso, i) => [iso, i]),
+  );
+
+  const day = dates.map(() => ({
+    checks: 0,
+    insp: 0,
+    def: 0,
+  }));
+
   const proc = new Map();
   const types = new Map();
 
   list.forEach((x) => {
     if (!x.createdAt) return;
+
     const i = idx[isoOfDate(new Date(x.createdAt))];
+
     if (i === undefined) return;
-    const name = PROCESS_LABEL[x.processCheck] ?? x.processCheck;
-    const p = proc.get(name) ?? { insp: 0, def: 0, checks: 0 };
+
+    const name =
+      PROCESS_LABEL[x.processCheck] ?? x.processCheck;
+
+    const p = proc.get(name) ?? {
+      insp: 0,
+      def: 0,
+      checks: 0,
+    };
+
     day[i].checks += 1;
     p.checks += 1;
+
     (x.items ?? []).forEach((it) => {
       const q = it.quantityInspect || 0;
       const f = it.quantityDefect || 0;
+
       day[i].insp += q;
       day[i].def += f;
+
       p.insp += q;
       p.def += f;
+
       if (f > 0) {
         const n = (it.defectTypeName || "Defect").trim();
+
         types.set(n, (types.get(n) ?? 0) + f);
       }
     });
+
     proc.set(name, p);
   });
 
-  const sum = (k) => day.reduce((a, r) => a + r[k], 0);
+  const sum = (k) =>
+    day.reduce((a, r) => a + r[k], 0);
+
   const insp = sum("insp");
   const def = sum("def");
+
   const typeList = [...types.entries()]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
-  const typeTotal = typeList.reduce((a, b) => a + b.count, 0);
+
+  const typeTotal = typeList.reduce(
+    (a, b) => a + b.count,
+    0,
+  );
+
   let cum = 0;
 
   return {
     trend: {
       dates,
-      series: [{ section: "cutting", name: "Cutting", values: day.map((r) => rateOf(r.def, r.insp)) }],
-      totals: { inspections: sum("checks"), defects: def, rate: rateOf(def, insp) },
+      series: [
+        {
+          section: "cutting",
+          name: "Cutting",
+          values: day.map((r) => rateOf(r.def, r.insp)),
+        },
+      ],
+      totals: {
+        inspections: sum("checks"),
+        defects: def,
+        rate: rateOf(def, insp),
+      },
     },
-    hourly: { applicable: false, hours: [] },
+
+    hourly: {
+      applicable: false,
+      hours: [],
+    },
+
     defects: {
       total: typeTotal,
       rows: typeList.slice(0, 8).map((r) => {
         cum += r.count;
+
         return {
           ...r,
-          share: typeTotal ? +((r.count / typeTotal) * 100).toFixed(1) : 0,
-          cum: typeTotal ? Math.round((cum / typeTotal) * 100) : 0,
+          share: typeTotal
+            ? +((r.count / typeTotal) * 100).toFixed(1)
+            : 0,
+          cum: typeTotal
+            ? Math.round((cum / typeTotal) * 100)
+            : 0,
         };
       }),
     },
+
     lines: {
       kind: "process",
       rows: [...proc.entries()]
-        .map(([name, p]) => ({ name, rate: rateOf(p.def, p.insp), inspections: p.checks }))
+        .map(([name, p]) => ({
+          name,
+          rate: rateOf(p.def, p.insp),
+          inspections: p.checks,
+        }))
         .sort((a, b) => b.rate - a.rate),
     },
-    volume: { dates, values: day.map((r) => r.checks) },
+
+    volume: {
+      dates,
+      values: day.map((r) => r.checks),
+    },
   };
 }
 
-// top 3 defect untuk tiap proses cutting (dari seluruh data inspeksi)
+// ======================================================
+// BUILD CUTTING PROCESS DEFECTS
+// ======================================================
+
+// Top 3 defect untuk tiap proses Cutting.
 export function buildCuttingProcessDefects(list, endISO, days) {
   const [y, m, d] = endISO.split("-").map(Number);
-  const from = isoOfDate(new Date(y, m - 1, d - (days - 1)));
+
+  const from = isoOfDate(
+    new Date(y, m - 1, d - (days - 1)),
+  );
+
   const proc = new Map(
-    Object.values(PROCESS_LABEL).map((n) => [n, { checks: 0, insp: 0, def: 0, types: new Map() }]),
+    Object.values(PROCESS_LABEL).map((n) => [
+      n,
+      {
+        checks: 0,
+        insp: 0,
+        def: 0,
+        types: new Map(),
+      },
+    ]),
   );
 
   list.forEach((x) => {
     if (!x.createdAt) return;
+
     const iso = isoOfDate(new Date(x.createdAt));
+
     if (iso < from || iso > endISO) return;
-    const p = proc.get(PROCESS_LABEL[x.processCheck] ?? x.processCheck);
+
+    const p = proc.get(
+      PROCESS_LABEL[x.processCheck] ?? x.processCheck,
+    );
+
     if (!p) return;
+
     p.checks += 1;
+
     (x.items ?? []).forEach((it) => {
       const f = it.quantityDefect || 0;
+
       p.insp += it.quantityInspect || 0;
       p.def += f;
+
       if (f > 0) {
         const n = (it.defectTypeName || "Defect").trim();
+
         p.types.set(n, (p.types.get(n) ?? 0) + f);
       }
     });
@@ -389,9 +718,16 @@ export function buildCuttingProcessDefects(list, endISO, days) {
       defects: p.def,
       rate: rateOf(p.def, p.insp),
       top: [...p.types.entries()]
-        .map(([n, count]) => ({ name: n, count }))
+        .map(([n, count]) => ({
+          name: n,
+          count,
+        }))
         .sort((a, b) => b.count - a.count)
         .slice(0, 3),
     }))
-    .sort((a, b) => b.rate - a.rate || b.inspections - a.inspections);
+    .sort(
+      (a, b) =>
+        b.rate - a.rate ||
+        b.inspections - a.inspections,
+    );
 }

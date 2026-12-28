@@ -465,7 +465,7 @@ export default function AttendanceAdmin({ isSuper, onBack }) {
               </h1>
 
               <p className="dash-area">
-                Manage employee attendance
+                Manage QC attendance
               </p>
             </div>
           </div>

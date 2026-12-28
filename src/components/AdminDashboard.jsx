@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MENU_SUPER, menuAdminFor } from "../config/menus.js";
 import { adminDay } from "../mock/dashboardData.js";
 import StatusBar from "./StatusBar.jsx";
@@ -6,31 +6,46 @@ import MenuDrawer from "./MenuDrawer.jsx";
 import "./DashboardUser.css";
 import "./AdminDashboard.css";
 import BuyerPerformance from "./BuyerPerformance.jsx";
-import { useCuttingDay } from "../api/cutting.js";
+import {
+  useCuttingDay,
+  fetchCuttingPage,
+  updateCuttingInspection,
+  patchCuttingComment,
+  deleteCuttingInspection,
+} from "../api/cutting.js";
 import "./StatsLineDefects.css";
 import { useInspectionDay } from "../api/inspectionReports.js";
 import { useBuyerStyleReport } from "../api/buyerStyleReport.js";
+import CuttingDetail from "./CuttingDetail.jsx";
+import { EditSheet } from "./CuttingHistory.jsx";
+import "./History.css";
+import "./CuttingHistory.css";
 
-/* ---------- helper tanggal ---------- */
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
+
 const SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
 ];
+
 const pad = (n) => String(n).padStart(2, "0");
+
 const toISO = (d) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 const fromISO = (s) => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
+
 const longDate = (s) => {
   const d = fromISO(s);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
+
 const shortDate = (s) => {
   const d = fromISO(s);
   return `${d.getDate()} ${SHORT[d.getMonth()]}`;
@@ -46,26 +61,125 @@ const greeting = () => {
 
 const TODAY = toISO(new Date());
 
-// 90% ke atas hijau, 80-89% oranye, di bawah 80% merah
 const level = (p) => (p >= 90 ? "good" : p >= 80 ? "warn" : "bad");
+
 const INSPECTION_LIVE = ["sewing", "washing", "finishing", "packing"];
+
 const EMPTY = {
   overview: { inspections: 0, defect: 0, passRate: 0, total: 0 },
   lines: [],
 };
 
-/* ---------- helper grafik ---------- */
 const BAR_COLORS = [
   "#4674b8", "#74c0d0", "#2d4d68", "#a8c5e2", "#66a7dc", "#80cbe0",
 ];
+
 const colorAt = (i) => BAR_COLORS[i % BAR_COLORS.length];
+
 const num = (v) => (Number(v) || 0).toLocaleString("en-US");
 
-// Jarak angka sumbu Y yang "bulat": 1, 2, 5, 10, 20, ...
 const niceStep = (raw) => {
   if (raw <= 1) return 1;
   const pow = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].find((m) => m * pow >= raw) * pow;
+};
+
+const CUTTING_LABEL = {
+  MARKER: "Marker",
+  FABRIC: "Fabric",
+  SPREADING: "Spreading",
+  CUTTING: "Cutting",
+  FUSE: "Fuse",
+  BUNDLE_AND_NUMBERING: "Bundle & Numbering",
+};
+
+const toCuttingRow = (x) => {
+  const items = x.items ?? [];
+  const t = new Date(x.createdAt);
+
+  const qty = items.reduce(
+    (s, i) => s + (i.quantityInspect || 0),
+    0,
+  );
+
+  const defect = items.reduce(
+    (s, i) => s + (i.quantityDefect || 0),
+    0,
+  );
+
+  const first = items[0];
+
+  return {
+    key: x.id,
+    raw: x,
+    id: `CUT - ${String(x.id).slice(0, 4).toUpperCase()} `,
+    ts: t.getTime(),
+    label: `${t.getDate()} ${SHORT[t.getMonth()]} `,
+    time: `${pad(t.getHours())}.${pad(t.getMinutes())} `,
+    process: CUTTING_LABEL[x.processCheck] ?? x.processCheck,
+    status: defect > 0 ? "Defect" : "Pass",
+    edited:
+      Boolean(x.updatedAt) &&
+      new Date(x.updatedAt) - t > 1000,
+    buyers: [...new Set(items.map((i) => i.buyerName))],
+    buyer: first
+      ? `${first.buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""} `
+      : "-",
+    summary: first
+      ? `${first.styleCode}${items.length > 1 ? ` +${items.length - 1}` : ""} `
+      : "-",
+    qty,
+    search: [
+      `CUT - ${String(x.id).slice(0, 4).toUpperCase()} `,
+      CUTTING_LABEL[x.processCheck] ?? x.processCheck,
+      ...items.flatMap((i) => [
+        i.buyerName,
+        i.styleCode,
+        i.lot,
+      ]),
+    ]
+      .join(" ")
+      .toLowerCase(),
+  };
+};
+
+const cuttingDayOf = (ts) =>
+  new Date(ts).toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Jakarta",
+  });
+
+const fetchAllCuttingPages = async () => {
+  const size = 100;
+  let page = 0;
+  let allRows = [];
+
+  while (true) {
+    const result = await fetchCuttingPage(page, size);
+    const response = result?.data ?? result;
+
+    const rows = Array.isArray(response)
+      ? response
+      : response?.content ??
+      response?.items ??
+      response?.results ??
+      [];
+
+    allRows = allRows.concat(rows);
+
+    if (Array.isArray(response)) break;
+
+    if (typeof response?.totalPages === "number") {
+      if (page + 1 >= response.totalPages) break;
+    } else if (response?.last === true) {
+      break;
+    } else if (rows.length < size) {
+      break;
+    }
+
+    page++;
+  }
+
+  return allRows;
 };
 
 export default function AdminDashboard({
@@ -80,17 +194,29 @@ export default function AdminDashboard({
   const [page, setPage] = useState("home");
   const dateRef = useRef(null);
 
+  // Data inspeksi Cutting untuk daftar harian
+  const [cuttingRows, setCuttingRows] = useState([]);
+  const [cuttingLoading, setCuttingLoading] = useState(false);
+  const [cuttingError, setCuttingError] = useState("");
+  const [selectedCutting, setSelectedCutting] = useState(null);
+  const [editingCutting, setEditingCutting] = useState(null);
+  const [cuttingToast, setCuttingToast] = useState("");
+
   const sec = String(
     section ?? user.section ?? user.process ?? "sewing",
   ).toLowerCase();
+
   const isCutting = sec === "cutting";
   const isInsp = INSPECTION_LIVE.includes(sec);
   const isLive = isCutting || isInsp;
+
   const liveCut = useCuttingDay(date, isCutting);
   const liveInsp = useInspectionDay(sec, date, isInsp);
   const buyerStyle = useBuyerStyleReport(date, isInsp);
   const live = isCutting ? liveCut : liveInsp;
+
   const mock = useMemo(() => adminDay(sec, date), [sec, date]);
+
   const {
     overview,
     lines,
@@ -98,7 +224,111 @@ export default function AdminDashboard({
     topDefects = [],
     washingTypes = [],
   } = isLive ? (live.data ?? EMPTY) : mock;
+
   const isToday = date === TODAY;
+
+  useEffect(() => {
+    if (!isCutting) return;
+
+    let active = true;
+
+    const load = async () => {
+      setCuttingLoading(true);
+      setCuttingError("");
+
+      try {
+        const result = await fetchAllCuttingPages();
+
+        if (active) {
+          setCuttingRows(result.map(toCuttingRow));
+        }
+      } catch (e) {
+        if (active) {
+          setCuttingError(
+            e?.message || "Failed to load cutting inspections.",
+          );
+        }
+      } finally {
+        if (active) {
+          setCuttingLoading(false);
+        }
+      }
+    };
+
+    load();
+
+    return () => {
+      active = false;
+    };
+  }, [isCutting]);
+
+  /* ---------- filter inspeksi sesuai tanggal dashboard ---------- */
+  const selectedDayCutting = useMemo(
+    () =>
+      cuttingRows
+        .filter((r) => cuttingDayOf(r.ts) === date)
+        .sort((a, b) => b.ts - a.ts),
+    [cuttingRows, date],
+  );
+
+  const cuttingDetail = selectedCutting
+    ? cuttingRows.find((r) => r.key === selectedCutting)
+    : null;
+
+  /* ---------- toast ---------- */
+  useEffect(() => {
+    if (!cuttingToast) return;
+
+    const timer = setTimeout(() => {
+      setCuttingToast("");
+    }, 2200);
+
+    return () => clearTimeout(timer);
+  }, [cuttingToast]);
+
+  const showCuttingToast = (message) => {
+    setCuttingToast(message);
+  };
+
+  /* ---------- simpan edit inspeksi ---------- */
+  const saveCuttingEdit = async (body) => {
+    await updateCuttingInspection(editingCutting.key, body);
+
+    setEditingCutting(null);
+
+    const result = await fetchAllCuttingPages();
+    setCuttingRows(result.map(toCuttingRow));
+
+    showCuttingToast("Changes saved.");
+  };
+
+  /* ---------- simpan catatan ---------- */
+  const saveCuttingNotes = async (row, note) => {
+    const saved = await patchCuttingComment(
+      row.key,
+      note || null,
+    );
+
+    setCuttingRows((current) =>
+      current.map((r) =>
+        r.key === row.key ? toCuttingRow(saved) : r,
+      ),
+    );
+
+    showCuttingToast("Notes saved.");
+  };
+
+  /* ---------- hapus inspeksi ---------- */
+  const deleteCutting = async (row) => {
+    await deleteCuttingInspection(row.key);
+
+    setCuttingRows((current) =>
+      current.filter((r) => r.key !== row.key),
+    );
+
+    setSelectedCutting(null);
+    showCuttingToast("Check deleted.");
+  };
 
   const openCalendar = () => {
     const el = dateRef.current;
@@ -107,7 +337,7 @@ export default function AdminDashboard({
   };
 
   return (
-    <main className={`dash ${isCutting ? "admin-cutting" : ""}`}>
+    <main className={`dash ${isCutting ? "admin-cutting" : ""} `}>
       <StatusBar />
 
       <div className="dash-inner">
@@ -116,6 +346,7 @@ export default function AdminDashboard({
             ‹ All sections
           </button>
         )}
+
         <header className="dash-head">
           <div>
             <h1 className="dash-greeting">
@@ -124,6 +355,7 @@ export default function AdminDashboard({
             </h1>
             <p className="dash-area">{sec.toUpperCase()} QC</p>
           </div>
+
           <button
             type="button"
             className="burger"
@@ -154,6 +386,7 @@ export default function AdminDashboard({
             </svg>
             {longDate(date)}
           </button>
+
           <input
             ref={dateRef}
             className="date-native"
@@ -173,13 +406,14 @@ export default function AdminDashboard({
               ? "Overview"
               : isToday
                 ? "Today’s Overview"
-                : `Overview – ${shortDate(date)}`}
+                : `Overview – ${shortDate(date)} `}
           </h2>
+
           <div className="stats filled">
             <Stat value={overview.inspections} label="inspections" />
             <Stat value={overview.defect} label="defect" tone="red" />
             <Stat
-              value={`${overview.passRate}%`}
+              value={`${overview.passRate}% `}
               label="pass rate"
               tone="green"
             />
@@ -188,6 +422,7 @@ export default function AdminDashboard({
         </section>
 
         {isLive && live.loading && <p className="empty">Loading…</p>}
+
         {isLive && live.error && (
           <p className="empty" role="alert">
             {live.error}
@@ -198,10 +433,12 @@ export default function AdminDashboard({
         {isCutting && processes.length > 0 && (
           <section className="cut-section">
             <h2 className="recent-title">Top 3 Defects per Process</h2>
+
             <ul className="sld-list">
               {processes.map((p, i) => {
                 const top = p.top ?? [];
                 const max = Math.max(1, ...top.map((d) => d.count));
+
                 return (
                   <li
                     key={p.name}
@@ -212,10 +449,12 @@ export default function AdminDashboard({
                       <span className="sld-nm">{p.name}</span>
                       <span className="sld-rate">{p.rate}%</span>
                     </div>
+
                     <span className="sld-meta">
                       {num(p.inspected)} pcs inspected · {num(p.defects)}{" "}
                       defects
                     </span>
+
                     {top.length === 0 ? (
                       <p className="sld-empty">No defects found.</p>
                     ) : (
@@ -223,14 +462,16 @@ export default function AdminDashboard({
                         {top.map((d, k) => (
                           <li key={d.name}>
                             <span className="sld-rank">{k + 1}</span>
+
                             <div className="sld-grow">
                               <div className="row">
                                 <span>{d.name}</span>
                                 <b>{num(d.count)}</b>
                               </div>
+
                               <div className="bar">
                                 <i
-                                  style={{ width: `${(d.count / max) * 100}%` }}
+                                  style={{ width: `${(d.count / max) * 100}% ` }}
                                 />
                               </div>
                             </div>
@@ -260,7 +501,7 @@ export default function AdminDashboard({
               ? "Process Performance"
               : isToday
                 ? "Today’s Line Performance"
-                : `Line Performance – ${shortDate(date)}`}
+                : `Line Performance – ${shortDate(date)} `}
           </h2>
 
           {lines.length === 0 ? (
@@ -273,84 +514,153 @@ export default function AdminDashboard({
                 <ul className="card perf">
                   {lines.map((l) => {
                     const info = processes.find((p) => p.name === l.name);
-                    return (
-                      <li key={l.name} className={`perf-row ${level(l.pct)}`}>
-                        <details className="pp">
-                          <summary>
-                            <div className="top">
-                              <span className="nm">{l.name}</span>
-                              <strong>{l.pct}%</strong>
+
+                    return (<li key={l.name} className={`perf-row ${level(l.pct)}`}>
+                      <details className="pp">
+                        <summary>
+                          <div className="top">
+                            <span className="nm">{l.name}</span>
+                            <strong>{l.pct}%</strong>
+                          </div>
+
+                          <div className="bar" aria-hidden="true">
+                            <i style={{ width: `${l.pct}% ` }} />
+                          </div>
+                        </summary>
+
+                        {info ? (
+                          <dl>
+                            <div>
+                              <dt>Inspected</dt>
+                              <dd>{num(info.inspected)} pcs</dd>
                             </div>
-                            <div className="bar" aria-hidden="true">
-                              <i style={{ width: `${l.pct}%` }} />
+
+                            <div>
+                              <dt>Defects</dt>
+                              <dd>{num(info.defects)}</dd>
                             </div>
-                          </summary>
-                          {info ? (
-                            <dl>
-                              <div>
-                                <dt>Inspected</dt>
-                                <dd>{num(info.inspected)} pcs</dd>
-                              </div>
-                              <div>
-                                <dt>Defects</dt>
-                                <dd>{num(info.defects)}</dd>
-                              </div>
-                              <div>
-                                <dt>Defect rate</dt>
-                                <dd>{(Number(info.rate) || 0).toFixed(2)}%</dd>
-                              </div>
-                            </dl>
-                          ) : (
-                            <p>No detail for this process.</p>
-                          )}
-                        </details>
-                      </li>
+
+                            <div>
+                              <dt>Defect rate</dt>
+                              <dd>
+                                {(Number(info.rate) || 0).toFixed(2)}%
+                              </dd>
+                            </div>
+                          </dl>
+                        ) : (
+                          <p>No detail for this process.</p>
+                        )}
+                      </details>
+                    </li>
                     );
                   })}
                 </ul>
               ) : (
                 <ul className="card perf">
-                  {lines.map((l) => (
-                    <li key={l.name} className={`perf-row ${level(l.pct)}`}>
-                      <div className="top">
-                        <span className="nm">{l.name}</span>
-                        <strong>{l.pct}%</strong>
-                      </div>
-                      <div
-                        className="bar"
-                        role="img"
-                        aria-label={`${l.name} ${l.pct} percent`}
-                      >
-                        <i style={{ width: `${l.pct}%` }} />
-                      </div>
-                    </li>
+                  {lines.map((l) => (<li key={l.name} className={`perf-row ${level(l.pct)}`}>
+                    <div className="top">
+                      <span className="nm">{l.name}</span>
+                      <strong>{l.pct}%</strong>
+                    </div>
+
+                    <div
+                      className="bar"
+                      role="img"
+                      aria-label={`${l.name} ${l.pct} percent`}
+                    >
+                      <i style={{ width: `${l.pct}% ` }} />
+                    </div>
+                  </li>
                   ))}
                 </ul>
               )}
+
               <p className="perf-legend">
                 Green 90% above · Orange 80–89% · Red below 80%
               </p>
             </>
           )}
-
         </div>
+
+        {/* Daftar inspeksi harian Cutting */}
+        {isCutting && (
+          <section className="cut-section">
+            <h2 className="recent-title">Inspections</h2>
+
+            {cuttingLoading ? (
+              <p className="hs-empty">Loading inspections…</p>
+            ) : cuttingError ? (
+              <p className="hs-empty" role="alert">
+                {cuttingError}
+              </p>
+            ) : selectedDayCutting.length === 0 ? (
+              <p className="hs-empty">
+                No inspections for this date.
+              </p>
+            ) : (
+              <ul className="hs-list">
+                {selectedDayCutting.map((c) => (
+                  <li
+                    key={c.key}
+                    className="hs-card click"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Open detail ${c.id} `}
+                    onClick={() => setSelectedCutting(c.key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedCutting(c.key);
+                      }
+                    }}
+                  >
+                    <span className="hs-id">
+                      {c.id}
+                      {c.edited && (
+                        <span className="ch-edited">Edited</span>
+                      )}
+                    </span>
+
+                    <span className="hs-badges">
+                      <span className="hs-badge buyer">
+                        {c.buyer}
+                      </span>
+                    </span>
+
+                    <span className="hs-meta">
+                      {c.label} - {c.time} - {c.process}
+                    </span>
+
+                    <span className="hs-meta r">
+                      {c.summary} - {c.qty} pcs
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         {isInsp && topDefects.length > 0 && (
           <>
             <h2 className="recent-title">Top 3 Defects</h2>
+
             <ul className="card sa-top">
               {topDefects.map((d, i) => {
                 const max = Math.max(1, topDefects[0].count);
+
                 return (
                   <li key={d.name}>
                     <span className="rank">{i + 1}</span>
+
                     <div className="grow">
                       <div className="top">
                         <span className="nm">{d.name}</span>
                         <strong>{d.count}</strong>
                       </div>
+
                       <div className="bar red">
-                        <i style={{ width: `${(d.count / max) * 100}%` }} />
+                        <i style={{ width: `${(d.count / max) * 100}% ` }} />
                       </div>
                     </div>
                   </li>
@@ -359,23 +669,27 @@ export default function AdminDashboard({
             </ul>
           </>
         )}
+
         {sec === "washing" && washingTypes.length > 0 && (
           <>
             <h2 className="recent-title">Bulk vs Repair</h2>
+
             <ul className="card perf">
               {washingTypes.map((w) => (
-                <li key={w.name} className={`perf-row ${level(w.pct)}`}>
+                <li key={w.name} className={`perf - row ${level(w.pct)} `}>
                   <div className="top">
                     <span className="nm">{w.name}</span>
                     <strong>{w.pct}%</strong>
                   </div>
+
                   <div
                     className="bar"
                     role="img"
                     aria-label={`${w.name} ${w.pct} percent`}
                   >
-                    <i style={{ width: `${w.pct}%` }} />
+                    <i style={{ width: `${w.pct}% ` }} />
                   </div>
+
                   <p className="sld-meta" style={{ margin: "6px 0 0" }}>
                     {w.inspections} inspections · {w.qty} pcs · {w.defects}{" "}
                     defects
@@ -385,6 +699,7 @@ export default function AdminDashboard({
             </ul>
           </>
         )}
+
         {!isCutting && (
           <BuyerPerformance
             sections={[sec]}
@@ -406,6 +721,34 @@ export default function AdminDashboard({
         }}
         onLogout={onLogout}
       />
+
+      {/* Detail inspeksi Cutting */}
+      {cuttingDetail && (
+        <CuttingDetail
+          item={cuttingDetail}
+          canEdit
+          canDelete
+          onBack={() => setSelectedCutting(null)}
+          onEdit={setEditingCutting}
+          onDelete={deleteCutting}
+          onSaveNotes={saveCuttingNotes}
+        />
+      )}
+
+      {/* Form edit menggunakan EditSheet dari CuttingHistory */}
+      {editingCutting && (
+        <EditSheet
+          row={editingCutting}
+          onClose={() => setEditingCutting(null)}
+          onSave={saveCuttingEdit}
+        />
+      )}
+
+      {cuttingToast && (
+        <div className="hs-toast" role="status">
+          {cuttingToast}
+        </div>
+      )}
     </main>
   );
 }
@@ -415,10 +758,18 @@ function DefectChart({ processes }) {
   const [hover, setHover] = useState(null);
   const [pinned, setPinned] = useState(null);
 
-  const max = Math.max(1, ...processes.map((p) => Number(p.defects) || 0));
+  const max = Math.max(
+    1,
+    ...processes.map((p) => Number(p.defects) || 0),
+  );
+
   const step = niceStep(max / 8);
   const yMax = Math.ceil(max / step) * step;
-  const ticks = Array.from({ length: yMax / step + 1 }, (_, i) => i * step);
+
+  const ticks = Array.from(
+    { length: yMax / step + 1 },
+    (_, i) => i * step,
+  );
 
   const activeName = hover ?? pinned;
   const index = processes.findIndex((p) => p.name === activeName);
@@ -438,7 +789,10 @@ function DefectChart({ processes }) {
             <span
               key={t}
               className={t > yMax * 0.35 ? "boxed" : ""}
-              style={{ bottom: `${(t / yMax) * 100}%`, "--box": colorAt(i) }}
+              style={{
+                bottom: `${(t / yMax) * 100}% `,
+                "--box": colorAt(i),
+              }}
             >
               {t}
             </span>
@@ -450,7 +804,7 @@ function DefectChart({ processes }) {
             <i
               key={t}
               className="dc-grid"
-              style={{ bottom: `${(t / yMax) * 100}%` }}
+              style={{ bottom: `${(t / yMax) * 100}% ` }}
             />
           ))}
 
@@ -459,8 +813,7 @@ function DefectChart({ processes }) {
               <button
                 type="button"
                 key={p.name}
-                className={`dc-col ${active && active.name !== p.name ? "dim" : ""
-                  }`}
+                className={`dc-col ${active && active.name !== p.name ? "dim" : ""}`}
                 aria-label={`${p.name}: ${num(p.defects)} defects`}
                 aria-pressed={pinned === p.name}
                 onPointerEnter={(e) =>
@@ -479,7 +832,7 @@ function DefectChart({ processes }) {
                 <span
                   className="dc-bar"
                   style={{
-                    height: `${((Number(p.defects) || 0) / yMax) * 100}%`,
+                    height: `${((Number(p.defects) || 0) / yMax) * 100}% `,
                     background: colorAt(i),
                   }}
                 />
@@ -492,11 +845,12 @@ function DefectChart({ processes }) {
               className="dc-tip"
               role="status"
               style={{
-                left: `${position}%`,
-                transform: `translateX(-${position}%)`,
+                left: `${position}% `,
+                transform: `translateX(-${position} %)`,
               }}
             >
               <strong>{active.name}</strong>
+
               <dl>
                 <dt>Defects</dt>
                 <dd>{num(active.defects)}</dd>
@@ -505,6 +859,7 @@ function DefectChart({ processes }) {
                 <dt>Defect rate</dt>
                 <dd>{(Number(active.rate) || 0).toFixed(2)}%</dd>
               </dl>
+
               {active.top?.length > 0 && (
                 <ol>
                   {active.top.map((d) => (
@@ -525,14 +880,17 @@ function DefectChart({ processes }) {
           <span key={p.name}>{p.name}</span>
         ))}
       </div>
-      <p className="dc-hint">Hover or tap a bar to see details.</p>
+
+      <p className="dc-hint">
+        Hover or tap a bar to see details.
+      </p>
     </div>
   );
 }
 
 function Stat({ value, label, tone }) {
   return (
-    <div className={`stat ${tone ?? ""}`}>
+    <div className={`stat ${tone ?? ""} `}>
       <strong>{value}</strong>
       <span>{label}</span>
     </div>

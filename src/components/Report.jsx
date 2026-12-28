@@ -231,7 +231,7 @@ export default function Report({ user, isSuper, onBack }) {
                 <span className="code">Report</span>
               </h1>
               <p className="dash-area">
-                Download and manage QC inspection reports
+                QC inspection reports
               </p>
             </div>
           </div>

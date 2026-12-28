@@ -208,7 +208,7 @@ export default function AttendanceDetail({ userId, name, head, range, rangeLabel
             <div>
               <span className="ad-eyebrow">ATTENDANCE REPORT</span>
               <h1 id="ad-modal-title">Attendance Details</h1>
-              <p>Employee attendance and performance summary</p>
+              <p>QC attendance and performance summary</p>
             </div>
 
             <button

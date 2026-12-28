@@ -660,3 +660,248 @@
     transition: none !important;
   }
 }
+
+
+/* =========================================
+   ADMIN CUTTING - INSPECTION LIST
+========================================= */
+
+.admin-cutting .hs-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.admin-cutting .hs-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 15px;
+
+  border: 1px solid #e1e6f2 !important;
+  border-left: 1px solid #e1e6f2 !important;
+  border-radius: 13px;
+
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.04) !important;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.admin-cutting .hs-card:hover {
+  border: 1px solid #b8c8ed !important;
+  border-left: 1px solid #b8c8ed !important;
+  box-shadow: 0 4px 14px rgba(55, 72, 161, 0.09) !important;
+  transform: translateY(-2px);
+}
+
+.admin-cutting .hs-card:focus-visible {
+  outline: 2px solid var(--cut-blue);
+  outline-offset: 3px;
+}
+
+.admin-cutting .hs-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--cut-blue);
+}
+
+.admin-cutting .ch-edited {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #fff4df;
+  color: #b77916;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.admin-cutting .hs-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.admin-cutting .hs-badge {
+  max-width: 100%;
+  padding: 5px 9px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--cut-blue-light);
+  color: var(--cut-blue);
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-cutting .hs-meta {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--cut-muted);
+}
+
+.admin-cutting .hs-meta.r {
+  color: var(--cut-text);
+  font-weight: 600;
+}
+
+.admin-cutting .hs-empty {
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed #dce1ef;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--cut-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.admin-cutting .hs-toast {
+  position: fixed;
+  z-index: 1000;
+  right: 22px;
+  bottom: 24px;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 9px;
+  background: var(--cut-blue-dark);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 5px 18px rgba(35, 47, 100, 0.2);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .admin-cutting .hs-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .admin-cutting .hs-card {
+    padding: 14px;
+  }
+
+  .admin-cutting .hs-id {
+    font-size: 13px;
+  }
+
+  .admin-cutting .hs-meta {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-cutting .hs-card {
+    transition: none;
+  }
+}
+
+/* Hilangkan garis dekorasi tiga warna pada kartu inspeksi */
+.admin-cutting .hs-card::before,
+.admin-cutting .hs-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+.admin-cutting .hs-card {
+  border: 1px solid #e1e6f2 !important;
+  border-left: 1px solid #e1e6f2 !important;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.04) !important;
+  background: #fff !important;
+}
+
+/* Kartu inspeksi dengan aksen biru minimalis */
+.admin-cutting .hs-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e1e6f2 !important;
+  border-left: 3px solid #a9bce9 !important;
+  border-radius: 12px;
+  background: #fff !important;
+  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.04) !important;
+}
+
+.admin-cutting .hs-card::before,
+.admin-cutting .hs-card::after {
+  display: none !important;
+  content: none !important;
+}
+
+.admin-cutting .hs-card:hover {
+  border-color: #b8c8ed !important;
+  border-left-color: #718bd0 !important;
+  box-shadow: 0 4px 14px rgba(55, 72, 161, 0.09) !important;
+}
+
+/* =========================================
+   FIX ADMIN CUTTING - PROCESS PERFORMANCE
+========================================= */
+
+.admin-cutting .perf {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 18px !important;
+  margin: 0;
+}
+
+.admin-cutting .perf-row {
+  display: block !important;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 0 !important;
+}
+
+.admin-cutting .perf-row .top {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100%;
+  gap: 12px;
+}
+
+.admin-cutting .perf-row .nm {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-cutting .perf-row strong {
+  flex: none;
+  white-space: nowrap;
+}
+
+.admin-cutting .perf-row .bar {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  height: 9px !important;
+  margin-top: 9px;
+  overflow: hidden;
+}
+
+.admin-cutting .perf-row .bar i {
+  display: block !important;
+  max-width: 100%;
+}

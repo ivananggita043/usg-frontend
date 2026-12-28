@@ -74,7 +74,7 @@ export default function Profile({
               </h1>
 
               <p className="dash-area">
-                Your personal and work information
+                Account information
               </p>
             </div>
           </div>

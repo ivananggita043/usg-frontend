@@ -73,6 +73,7 @@ import FinalStatistics from "./components/FinalStatistics.jsx";
 
 import LiveDashboard from "./components/LiveDashboard.jsx";
 import { NavProvider } from "./components/PageMenu.jsx";
+
 const PROTECTED = [
   "dashboard",
   "profile",
@@ -138,7 +139,8 @@ const makeInspectionId = (section) =>
   `#${PREFIX[section]}${Math.random()
     .toString(16)
     .slice(2, 7)
-    .toUpperCase()}`;
+    .toUpperCase()
+  } `;
 
 function buildStandardResult(section, label, data) {
   const total = data.defects.reduce(
@@ -201,8 +203,7 @@ function buildStandardResult(section, label, data) {
 
     lines: data.defects.map(
       (defect) =>
-        `${defect.category}${defect.area ? ` · ${defect.area}` : ""
-        } · ${defect.type} ×${defect.count}`,
+        `${defect.category}${defect.area ? ` · ${defect.area}` : ""} · ${defect.type} ×${defect.count}`,
     ),
   };
 }
@@ -475,14 +476,46 @@ export default function App() {
     }
   };
 
+  // Navigasi menu USER.
+  // Diletakkan di luar renderScreen agar dapat digunakan
+  // oleh DashboardUser maupun FinalDetail.
+  const goUserMenu = (key) => {
+    if (key === "home") {
+      setScreen("dashboard");
+      return;
+    }
+
+    if (key === "profile") {
+      setScreen("profile");
+      return;
+    }
+
+    if (key === "records") {
+      setRecordFocus(null);
+      setScreen("records");
+      return;
+    }
+
+    if (key === "attendance") {
+      setScreen("attendance");
+      return;
+    }
+
+    if (key === "history") {
+      forgetRemembered("fh.");
+      setHistoryFocus(null);
+      setHistSec(null);
+      setScreen("history");
+      return;
+    }
+  };
+
   // Navigasi menu Admin dan Super Admin.
   const goAdminMenu = (key) => {
     if (key === "history") {
       forgetRemembered("fh.");
       setHistoryFocus(null);
 
-      // Super Admin membuka seluruh pilihan riwayat.
-      // Admin membuka riwayat section aktif.
       setHistSec(isSuper ? "all" : null);
 
       setScreen("history");
@@ -590,19 +623,10 @@ export default function App() {
       return (
         <FinalDetail
           data={finalSaved}
+          user={user}
+          onNavigate={goUserMenu}
+          onLogout={() => handleLogout()}
           onBack={() => setScreen(detailBack)}
-        />
-      );
-    }
-
-    if (current === "live") {
-      return <LiveDashboard onExit={() => setScreen("login")} />;
-    }
-
-    if (current === "visitor") {
-      return (
-        <VisitorDemo
-          onExit={() => setScreen("login")}
         />
       );
     }
@@ -623,21 +647,12 @@ export default function App() {
         <AttendanceHistory
           user={user}
           onBack={() => setScreen("dashboard")}
-          onNavigate={(key) => {
-            if (key === "home") setScreen("dashboard");
-            if (key === "profile") setScreen("profile");
-            if (key === "records") setScreen("records");
-            if (key === "history") {
-              forgetRemembered("fh.");
-              setHistoryFocus(null);
-              setHistSec(null);
-              setScreen("history");
-            }
-          }}
+          onNavigate={goUserMenu}
           onLogout={() => handleLogout()}
         />
       );
     }
+
     if (current === "adminattendance") {
       return (
         <AttendanceAdmin
@@ -740,7 +755,6 @@ export default function App() {
     }
 
     // Riwayat Final.
-    // Super Admin dengan histSec "all" masuk ke History umum.
     if (
       current === "history" &&
       section === "final" &&
@@ -748,10 +762,11 @@ export default function App() {
     ) {
       return (
         <FinalHistory
+          user={user}
+          onNavigate={goUserMenu}
+          onLogout={() => handleLogout()}
           onBack={() => setScreen("dashboard")}
-          onOpen={(row) =>
-            openFinalRow(row, "history")
-          }
+          onOpen={(row) => openFinalRow(row, "history")}
         />
       );
     }
@@ -780,27 +795,7 @@ export default function App() {
           onMenu={() => setScreen("dashboard")}
           onBack={() => setScreen("dashboard")}
           onLogout={() => handleLogout()}
-          onNavigate={(key) => {
-            if (key === "home") {
-              setScreen("dashboard");
-            }
-
-            if (key === "history") {
-              setScreen("history");
-            }
-
-            if (key === "profile") {
-              setScreen("profile");
-            }
-
-            if (key === "attendance") {
-              setScreen(
-                isAdmin
-                  ? "adminattendance"
-                  : "attendance",
-              );
-            }
-          }}
+          onNavigate={goUserMenu}
         />
       );
     }
@@ -821,23 +816,13 @@ export default function App() {
         />
       );
     }
+
     if (current === "profile") {
       return (
         <Profile
           user={user}
           onBack={() => setScreen("dashboard")}
-          onNavigate={(key) => {
-            if (key === "home") setScreen("dashboard");
-            if (key === "attendance") {
-              setScreen(isAdmin ? "adminattendance" : "attendance");
-            }
-            if (key === "history") {
-              forgetRemembered("fh.");
-              setHistoryFocus(null);
-              setHistSec(null);
-              setScreen("history");
-            }
-          }}
+          onNavigate={goUserMenu}
           onLogout={() => handleLogout()}
         />
       );
@@ -1090,9 +1075,7 @@ export default function App() {
                 cfg.label,
                 data,
               ),
-              id: `#${PREFIX[section]}${String(
-                saved.id,
-              )
+              id: `#${PREFIX[section]}${String(saved.id)
                 .slice(0, 5)
                 .toUpperCase()}`,
             });
@@ -1150,33 +1133,7 @@ export default function App() {
       );
     }
 
-
     if (current === "dashboard") {
-      const goUserMenu = (key) => {
-        if (key === "home") {
-          setScreen("dashboard");
-        }
-
-        if (key === "profile") {
-          setScreen("profile");
-        }
-
-        if (key === "records") {
-          setScreen("records");
-        }
-
-        if (key === "attendance") {
-          setScreen("attendance");
-        }
-
-        if (key === "history") {
-          forgetRemembered("fh.");
-          setHistoryFocus(null);
-          setHistSec(null);
-          setScreen("history");
-        }
-      };
-
       if (onSuperOverview) {
         return (
           <SuperAdminDashboard
@@ -1190,7 +1147,6 @@ export default function App() {
               setHistoryFocus(filter);
 
               if (filter.section === "cutting") {
-                // Cutting tidak ada di halaman semua data; tetap ke History Cutting
                 setViewSection("cutting");
                 setHistSec(null);
               } else {
@@ -1264,6 +1220,18 @@ export default function App() {
             setNotice("");
             setScreen("dashboard");
           }}
+        />
+      );
+    }
+
+    if (current === "live") {
+      return <LiveDashboard onExit={() => setScreen("login")} />;
+    }
+
+    if (current === "visitor") {
+      return (
+        <VisitorDemo
+          onExit={() => setScreen("login")}
         />
       );
     }

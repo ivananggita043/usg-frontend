@@ -120,7 +120,7 @@ function toRow(section, x) {
     inspectionTs,
     label: `${day} ${SHORT[month - 1]}`,
     time: `${pad(t.getHours())}.${pad(t.getMinutes())}`,
-    buyer: x.buyerName,
+    buyer: x.buyerName ?? x.buyer ?? "",
     style: x.styleCode,
     color: x.colorName,
     qty: x.inspectQuantity,
@@ -405,6 +405,7 @@ function toBody(section, row, v, lineId, defects) {
     styleCode: v.style,
     colorName: v.color,
     lineId,
+    inspectionDate: row.inspectionDate,
     inspectedQuantity: Number(v.qty),
     transferQuantity:
       section === "sewing" || section === "finishing"
@@ -430,6 +431,7 @@ function toBody(section, row, v, lineId, defects) {
 
   return body;
 }
+
 
 function EditSheet({
   section,

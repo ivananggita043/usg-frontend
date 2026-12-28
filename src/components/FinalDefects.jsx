@@ -173,184 +173,160 @@ export default function FinalDefects({ initial, onBack, onNext, fetchList = fetc
 
   const usable = !list.loading && !list.error;
 
+  const qtyInput = (r, field, label, isBad) => (
+    <div className={`fd-${field}`}>
+      <label className="fi-l" htmlFor={`fd-${field}-${r.key}`}>{label}</label>
+      <input
+        id={`fd-${field}-${r.key}`}
+        className={`fi-in num${isBad ? " bad" : ""}`}
+        inputMode="numeric"
+        placeholder="0"
+        value={r[field]}
+        onChange={(e) => upd(r.key, { [field]: digits(e.target.value) })}
+      />
+    </div>
+  );
+
   return (
     <main className="fi">
       <StatusBar />
 
-      <header className="fi-head">
-        <button type="button" className="fi-back" aria-label="Back" onClick={onBack}>
-          <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-            <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="fi-title">Final Inspection</h1>
-      </header>
-
-      <div className="fi-body">
-        {error && (
-          <p className="fi-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <section className="fi-card" aria-labelledby="fd-title">
-          <h2 id="fd-title" className="fi-h">Defects</h2>
-
-          {list.loading && <p className="fi-hint" role="status">Loading defects…</p>}
-          {list.error && (
-            <p className="fi-hint warn" role="alert">
-              {list.error}{" "}
-              <button type="button" className="fi-link" onClick={() => setTick((t) => t + 1)}>
-                Retry
-              </button>
-            </p>
-          )}
-          {usable && cats.length === 0 && <p className="fi-hint">No defect types available.</p>}
-          {usable && cats.length > 0 && rows.length === 0 && (
-            <p className="fi-hint">No defects added. If you found none, tap Next.</p>
-          )}
-          {withSeverity && rows.length > 0 && (
-            <p className="fd-count" role="status">
-              Major {major} · Minor {minor}
-            </p>
-          )}
-
-          <div className="fd-cats">
-            {cats.map((c) => {
-              const open = openCat === c;
-              const mine = rows.filter((r) => catOf(r) === c);
-              return (
-                <div key={c} className={`fd-cat${open ? " open" : ""}`}>
-                  <button
-                    type="button"
-                    className="fd-cat-h"
-                    aria-expanded={open}
-                    aria-controls={`fd-cat-${c}`}
-                    onClick={() => setOpenCat(open ? "" : c)}
-                  >
-                    <span className="fd-cat-t">
-                      {catLabel(c)}
-                      {mine.length > 0 && <span className="fd-cat-n"> ({mine.length})</span>}
-                    </span>
-                    <span className="fd-cat-i" aria-hidden="true">{open ? "−" : "+"}</span>
-                  </button>
-
-                  {open && (
-                    <div id={`fd-cat-${c}`} className="fd-cat-b">
-                      <ul className="fd-rows">
-                        {mine.map((r, i) => {
-                          const b = tried ? bad(r) : {};
-                          const isDup = dup.has(r.key);
-                          return (
-                            <li key={r.key} className="fd-row">
-                              <span className="fd-no" aria-hidden="true">{i + 1}</span>
-
-                              <div className={`fd-fields${withSeverity ? "" : " nosev"}`}>
-                                <div className="fd-area">
-                                  <label className="fi-l" htmlFor={`fd-area-${r.key}`}>Defect area</label>
-                                  <Sel
-                                    id={`fd-area-${r.key}`}
-                                    value={r.areaKey}
-                                    bad={b.area}
-                                    onChange={(e) => upd(r.key, { areaKey: e.target.value, defectId: "" })}
-                                  >
-                                    <option value="">Select area</option>
-                                    {areasOf(c).map((a) => (
-                                      <option key={a.key} value={a.key}>
-                                        {a.name}
-                                      </option>
-                                    ))}
-                                  </Sel>
-                                </div>
-
-                                <div className="fd-defect">
-                                  <label className="fi-l" htmlFor={`fd-defect-${r.key}`}>Defect</label>
-                                  <Sel
-                                    id={`fd-defect-${r.key}`}
-                                    value={r.defectId}
-                                    bad={b.defect || isDup}
-                                    disabled={!r.areaKey}
-                                    onChange={(e) => upd(r.key, { defectId: e.target.value })}
-                                  >
-                                    <option value="">{r.areaKey ? "Select defect" : "Select area first"}</option>
-                                    {defectsOf(c, r.areaKey).map((d) => (
-                                      <option key={d.id} value={d.id}>
-                                        {d.name}
-                                      </option>
-                                    ))}
-                                  </Sel>
-                                </div>
-
-                                {withSeverity ? (
-                                  <>
-                                    <div className="fd-major">
-                                      <label className="fi-l" htmlFor={`fd-major-${r.key}`}>Major</label>
-                                      <input
-                                        id={`fd-major-${r.key}`}
-                                        className={`fi-in num${b.qty ? " bad" : ""}`}
-                                        inputMode="numeric"
-                                        placeholder="0"
-                                        value={r.major}
-                                        onChange={(e) => upd(r.key, { major: digits(e.target.value) })}
-                                      />
-                                    </div>
-                                    <div className="fd-minor">
-                                      <label className="fi-l" htmlFor={`fd-minor-${r.key}`}>Minor</label>
-                                      <input
-                                        id={`fd-minor-${r.key}`}
-                                        className={`fi-in num${b.qty ? " bad" : ""}`}
-                                        inputMode="numeric"
-                                        placeholder="0"
-                                        value={r.minor}
-                                        onChange={(e) => upd(r.key, { minor: digits(e.target.value) })}
-                                      />
-                                    </div>
-                                  </>
-                                ) : (
-                                  <div className="fd-qty">
-                                    <label className="fi-l" htmlFor={`fd-qty-${r.key}`}>Qty</label>
-                                    <input
-                                      id={`fd-qty-${r.key}`}
-                                      className={`fi-in num${b.qty ? " bad" : ""}`}
-                                      inputMode="numeric"
-                                      placeholder="0"
-                                      value={r.qty}
-                                      onChange={(e) => upd(r.key, { qty: digits(e.target.value) })}
-                                    />
-                                  </div>
-                                )}
-
-                                {isDup && <p className="fd-dup" role="alert">This defect is already listed.</p>}
-                              </div>
-
-                              <button type="button" className="fi-del" aria-label={`Remove defect row ${i + 1}`} onClick={() => del(r.key)}>
-                                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                                  <path d="M3 3l12 12M15 3L3 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                                </svg>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-
-                      <button type="button" className="fi-add fd-add" onClick={() => add(c)}>
-                        + Add Defect
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+      <div className="fi-inner">
+        <header className="dash-head fi-head">
+          <div>
+            <h1 className="dash-greeting">Final Inspection</h1>
+            <p className="dash-area">PRE & FINAL QUALITY CONTROL</p>
           </div>
-        </section>
+        </header>
 
-        <div className="fi-actions">
-          <button type="button" className="fi-btn outline" onClick={onBack}>
-            Back
-          </button>
-          <button type="button" className="fi-btn primary" onClick={next} disabled={list.loading}>
-            Next
-          </button>
+        <div className="fi-body">
+          {error && (
+            <p className="fi-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <section className="fi-card" aria-labelledby="fd-title">
+            <h2 id="fd-title" className="fi-h">Defects</h2>
+
+            {list.loading && <p className="fi-hint" role="status">Loading defects…</p>}
+            {list.error && (
+              <p className="fi-hint warn" role="alert">
+                {list.error}{" "}
+                <button type="button" className="fi-link" onClick={() => setTick((t) => t + 1)}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {usable && cats.length === 0 && <p className="fi-hint">No defect types available.</p>}
+            {usable && cats.length > 0 && rows.length === 0 && (
+              <p className="fi-hint">No defects added. If you found none, tap Next.</p>
+            )}
+            {withSeverity && rows.length > 0 && (
+              <p className="fd-count" role="status">
+                <span className="major">Major {major}</span>
+                <span>Minor {minor}</span>
+              </p>
+            )}
+
+            <div className="fd-cats">
+              {cats.map((c) => {
+                const open = openCat === c;
+                const mine = rows.filter((r) => catOf(r) === c);
+                return (
+                  <div key={c} className={`fd-cat${open ? " open" : ""}`}>
+                    <button
+                      type="button"
+                      className="fd-cat-h"
+                      aria-expanded={open}
+                      aria-controls={`fd-cat-${c}`}
+                      onClick={() => setOpenCat(open ? "" : c)}
+                    >
+                      <span className="fd-cat-t">{catLabel(c)}</span>
+                      {mine.length > 0 && <span className="fd-cat-n">{mine.length}</span>}
+                      <span className="fd-cat-i" aria-hidden="true">{open ? "−" : "+"}</span>
+                    </button>
+
+                    {open && (
+                      <div id={`fd-cat-${c}`} className="fd-cat-b">
+                        <ul className="fd-rows">
+                          {mine.map((r, i) => {
+                            const b = tried ? bad(r) : {};
+                            const isDup = dup.has(r.key);
+                            return (
+                              <li key={r.key} className="fd-row">
+                                <span className="fd-no" aria-hidden="true">{i + 1}</span>
+                                <button type="button" className="fd-del" aria-label={`Remove defect row ${i + 1}`} onClick={() => del(r.key)}>
+                                  ✕
+                                </button>
+
+                                <div className={`fd-fields${withSeverity ? "" : " nosev"}`}>
+                                  <div className="fd-area">
+                                    <label className="fi-l" htmlFor={`fd-area-${r.key}`}>Defect area</label>
+                                    <Sel
+                                      id={`fd-area-${r.key}`}
+                                      value={r.areaKey}
+                                      bad={b.area}
+                                      onChange={(e) => upd(r.key, { areaKey: e.target.value, defectId: "" })}
+                                    >
+                                      <option value="">Select area</option>
+                                      {areasOf(c).map((a) => (
+                                        <option key={a.key} value={a.key}>{a.name}</option>
+                                      ))}
+                                    </Sel>
+                                  </div>
+
+                                  <div className="fd-defect">
+                                    <label className="fi-l" htmlFor={`fd-defect-${r.key}`}>Defect</label>
+                                    <Sel
+                                      id={`fd-defect-${r.key}`}
+                                      value={r.defectId}
+                                      bad={b.defect || isDup}
+                                      disabled={!r.areaKey}
+                                      onChange={(e) => upd(r.key, { defectId: e.target.value })}
+                                    >
+                                      <option value="">{r.areaKey ? "Select defect" : "Select area first"}</option>
+                                      {defectsOf(c, r.areaKey).map((d) => (
+                                        <option key={d.id} value={d.id}>{d.name}</option>
+                                      ))}
+                                    </Sel>
+                                  </div>
+
+                                  {withSeverity ? (
+                                    <>
+                                      {qtyInput(r, "major", "Major", b.qty)}
+                                      {qtyInput(r, "minor", "Minor", b.qty)}
+                                    </>
+                                  ) : (
+                                    qtyInput(r, "qty", "Qty", b.qty)
+                                  )}
+
+                                  {isDup && <p className="fd-dup" role="alert">This defect is already listed.</p>}
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        <button type="button" className="fi-add" onClick={() => add(c)}>
+                          + Add Defect
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="fi-actions">
+            <button type="button" className="fi-btn" onClick={onBack}>
+              Back
+            </button>
+            <button type="button" className="fi-btn primary" onClick={next} disabled={list.loading}>
+              Next
+            </button>
+          </div>
         </div>
       </div>
     </main>

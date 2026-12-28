@@ -2,15 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "./client";
 import { loadSession } from "../auth/session";
 
-const pathFor = (role) =>
-    role === "super_admin"
+const pathFor = (role) => {
+    const normalizedRole = String(role ?? "").trim().toLowerCase();
+
+    return normalizedRole === "super_admin"
         ? "/super-admin/inspections/all/buyer"
-        : role === "admin"
+        : normalizedRole === "admin"
             ? "/admin/inspections/all/buyer"
             : "/user/inspections/all/buyer";
+};
 
 const TTL_MS = 15000;
-let cache = null; // { role, list, at }
+let cache = null;
 
 export const clearBuyers = () => {
     cache = null;
@@ -28,7 +31,7 @@ export async function fetchBuyers(force) {
         .filter((b) => b.id && b.name)
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
     cache = { role, list, at: Date.now() };
-    return list; 
+    return list;
 }
 
 // nama buyer -> id (cocok tanpa membedakan huruf besar/kecil)
@@ -54,17 +57,17 @@ export function useBuyers() {
 
     useEffect(() => {
         let off = false;
-        setState((s) => ({ ...s, loading: s.buyers.length === 0, error: ""}));
+        setState((s) => ({ ...s, loading: s.buyers.length === 0, error: "" }));
         fetchBuyers(true) // selalu ambil data terbaru saat from dibuka
-            .then((buyers) => !off  && setState({ buyers, loading: false, error: "" }))
+            .then((buyers) => !off && setState({ buyers, loading: false, error: "" }))
             .catch(
                 (e) =>
                     !off &&
-                setState((s) => ({
-                    buyers: s.buyers,
-                    loading: false,
-                    error: s.buyers.length ? "" : e?.message || "Failed to load buyers.",
-                })),
+                    setState((s) => ({
+                        buyers: s.buyers,
+                        loading: false,
+                        error: s.buyers.length ? "" : e?.message || "Failed to load buyers.",
+                    })),
             );
         return () => {
             off = true;

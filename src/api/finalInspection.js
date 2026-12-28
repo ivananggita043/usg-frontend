@@ -1,11 +1,8 @@
 import { apiDownload, apiFetch } from "./client.js";
-
-// Genersl inspection level II. Tidak ada pilihannya di desain, jadi dikirim tetap.
-// Backend menerima "I", "II", atau "III".
-export const INSPECTION_LEVEL = "II";
+export const INSPECTION_LEVELS = ["I", "II", "III"];
 
 // POST /final/inspections -> FinalInspectionResponse
-export const createFinalInspection = (body) => 
+export const createFinalInspection = (body) =>
     apiFetch("/final/inspections", { method: "POST", body });
 
 const RESULT = {
@@ -45,7 +42,7 @@ export function finalSuccessResult(draft, saved) {
             ["Section", "Final"],
             ["Purpose", saved.purposeLabel ?? draft?.labels?.buyer ?? "-"],
             ["PO", saved.poNumber || "-"],
-            ["Buyer / Style", `${saved.buyerName ?? draft?.labels?.buyer ?? "-"} / ${saved.styleCode ?? draft?.labels?.style ?? "-" }`],
+            ["Buyer / Style", `${saved.buyerName ?? draft?.labels?.buyer ?? "-"} / ${saved.styleCode ?? draft?.labels?.style ?? "-"}`],
             ["Lot / batch size", String(saved.lotBatchSize ?? draft?.totals?.name ?? "-")],
             ["AQL / Level", `${saved.aqlLevel ?? "-"} / ${saved.inspectionLevel ?? "-"}`],
             ["Sample size", String(saved.samplingSampleSize ?? "-")],
@@ -56,8 +53,7 @@ export function finalSuccessResult(draft, saved) {
         ],
         lines: (saved.defects ?? []).map(
             (d) =>
-                `${d.defectAreaName ? `${d.defectAreaName} · ` : ""}${d.defectName} · ${
-                    d.severity === "MAJOR" ? "Major" : "Minor"
+                `${d.defectAreaName ? `${d.defectAreaName} · ` : ""}${d.defectName} · ${d.severity === "MAJOR" ? "Major" : "Minor"
                 } ×${d.quantity}`,
         ),
     };
@@ -65,15 +61,15 @@ export function finalSuccessResult(draft, saved) {
 
 // GET /final/inspections/{id}/export -> file Excel, langsung diunduh browser
 export async function downloadFinalExcel(id, poNumber) {
-  const blob = await apiDownload(`/final/inspections/${encodeURIComponent(id)}/export`);
-  const safe = String(poNumber ?? "").trim().replace(/[\\/:*?"<>|\s]+/g, "-");
-  const name = safe ? `Final-Inspection-${safe}.xlsx` : "final-inspection.xlsx";
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = await apiDownload(`/final/inspections/${encodeURIComponent(id)}/export`);
+    const safe = String(poNumber ?? "").trim().replace(/[\\/:*?"<>|\s]+/g, "-");
+    const name = safe ? `Final-Inspection-${safe}.xlsx` : "final-inspection.xlsx";
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

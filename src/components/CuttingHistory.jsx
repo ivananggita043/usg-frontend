@@ -110,6 +110,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
 
   const [items, setItems] = useState(() =>
     (raw.items ?? []).map((i) => ({
+      buyerId: i.buyerId ?? "",
       buyer: i.buyerName ?? "",
       style: i.styleCode ?? "",
       lot: i.lot ?? "",

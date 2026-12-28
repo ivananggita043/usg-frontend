@@ -1,33 +1,200 @@
-/* Final Inspection: halaman Accessories */
-.fa-legend { margin: 2px 0 6px; font-size: 14px; color: #666; }
-.fa-legend b { color: var(--indigo); }
-.fa-count { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--indigo); }
-
-.fa-group { margin-top: 12px; }
-.fa-band { margin: 0; padding: 7px 12px; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; color: var(--indigo); background: rgba(22, 2, 109, 0.13); border-radius: 6px; }
-
-.fa-list { margin: 0; padding: 0; list-style: none; }
-.fa-item { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 2px; border-bottom: 1px solid #dcdcdc; }
-.fa-no { flex: none; width: 16px; font-size: 14px; color: #888787; }
-.fa-name { flex: 1; min-width: 0; font-size: 16px; color: rgba(0, 0, 0, 0.84); overflow-wrap: anywhere; }
-.fa-choice { flex: none; display: flex; gap: 10px; }
-
-.fa-c { width: 44px; height: 44px; font: inherit; font-size: 16px; color: #808080; background: #fff; border: 1px solid #808080; border-radius: 50%; cursor: pointer; }
-.fa-c:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.fa-c.v.on { color: #256f5d; font-weight: 600; background: #e8f5ec; border-color: #06c053; }
-.fa-c.x.on { color: #b45309; font-weight: 600; background: #fff4e0; border-color: #b45309; }
-
-.fi-btn.outline { color: var(--indigo); border-color: var(--indigo); }
-.fi-btn:disabled { opacity: 0.6; cursor: default; }
-
-/* ------ Tablet (>= 768px): kelompok mengalir ke 2 kolom -------*/
-@media (min-width: 768px) {
-    .fa-count { margin-bottom: 10px; }
-    .fa-groups { column-count: 2; column-gap: 32px; }
-    .fa-group { break-inside: avoid; margin-top: 0; margin-bottom: 20px; }
+/* Final Inspection: halaman Accessories (header, bingkai, tombol ikut FinalInspection.css) */
+.fa-legend {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
 }
 
-/*------- Desktop (>= 1100px): 3 kolom -------- */
-@media (min-width: 1100px) {
-    .fa-groups { column-count: 3; column-gap: 36px; }
+.fa-legend b {
+    color: var(--indigo);
+}
+
+.fa-count {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fa-count span {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #e8ecfa;
+    color: var(--indigo);
+}
+
+.fa-count span.bad {
+    background: #fdeeee;
+    color: var(--red);
+}
+
+.fa-groups {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.fa-group {
+    min-width: 0;
+    padding: 4px 12px;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.fa-band {
+    margin: 0;
+    padding: 10px 0 8px;
+    border-bottom: 1px solid #dfe3f0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--indigo);
+}
+
+.fa-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fa-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 7px 0;
+}
+
+.fa-item+.fa-item {
+    border-top: 1px solid var(--line);
+}
+
+.fa-no {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: #e8ecfa;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--indigo);
+}
+
+.fa-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.fa-choice {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.fa-c {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #cfd5ee;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+/* hover pastel */
+@media (hover: hover) {
+    .fa-c:hover {
+        transform: translateY(-2px);
+    }
+
+    .fa-c.v:hover {
+        border-color: #a9dcc0;
+        background: #e3f6ec;
+        color: #1d7a4e;
+        box-shadow: 0 5px 12px rgba(80, 180, 130, 0.22);
+    }
+
+    .fa-c.x:hover {
+        border-color: #f3bcbc;
+        background: #fdecec;
+        color: #b84a4a;
+        box-shadow: 0 5px 12px rgba(220, 110, 110, 0.22);
+    }
+}
+
+.fa-c:active {
+    transform: scale(0.9);
+}
+
+/* terpilih: warna pastel + efek pop dan riak */
+.fa-c.v.on,
+.fa-c.v.on:hover {
+    border-color: #86cfa8;
+    background: #c9efdb;
+    color: #146c43;
+    animation: fa-pop 0.4s ease, fa-ring-v 0.6s ease-out;
+}
+
+.fa-c.x.on,
+.fa-c.x.on:hover {
+    border-color: #eea3a3;
+    background: #fbd5d5;
+    color: #a93838;
+    animation: fa-pop 0.4s ease, fa-ring-x 0.6s ease-out;
+}
+
+@keyframes fa-pop {
+    0% {
+        scale: 0.85;
+    }
+
+    55% {
+        scale: 1.14;
+    }
+
+    100% {
+        scale: 1;
+    }
+}
+
+@keyframes fa-ring-v {
+    from {
+        box-shadow: 0 0 0 0 rgba(80, 190, 135, 0.55);
+    }
+
+    to {
+        box-shadow: 0 0 0 10px rgba(80, 190, 135, 0);
+    }
+}
+
+@keyframes fa-ring-x {
+    from {
+        box-shadow: 0 0 0 0 rgba(230, 120, 120, 0.55);
+    }
+
+    to {
+        box-shadow: 0 0 0 10px rgba(230, 120, 120, 0);
+    }
+}
+
+.fi-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* jarak Next dari daftar, sama seperti halaman sebelumnya */
+main.fi .fi-card+.fi-actions {
+    margin-top: 16px;
 }

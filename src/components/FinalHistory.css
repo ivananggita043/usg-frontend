@@ -350,7 +350,7 @@
 
 @media (min-width:768px) {
   .fh-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -491,6 +491,7 @@
   color: #a3a8ba;
 }
 
+/* Tanggal rata kiri */
 .fh-f input[type="date"] {
   display: block;
   text-align: left;
@@ -505,4 +506,9 @@
 .fh-f input[type="date"]::-webkit-datetime-edit {
   padding: 0;
   text-align: left;
+}
+
+/* Sembunyikan View details */
+.fh-open {
+  display: none;
 }

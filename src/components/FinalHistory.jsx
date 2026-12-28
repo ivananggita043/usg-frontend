@@ -1,9 +1,11 @@
+
 import { useEffect, useState } from "react";
 import { useRemembered } from "../hooks/useRemembered.js";
 import StatusBar from "./StatusBar.jsx";
 import MenuDrawer from "./MenuDrawer.jsx";
 import Pager from "./Pager.jsx";
 import { fetchFinalHistoryPage } from "../api/finalHistory.js";
+import { menuAdminFor } from "../config/menus.js";
 import "./DashboardUser.css";
 import "./FinalHistory.css";
 
@@ -42,10 +44,11 @@ export default function FinalHistory({
   onLogout,
   user,
   initialTab = "pre",
+  isAdmin = false,
+  section,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // State yang tetap diingat saat kembali dari Detail.
   const [tab, setTab] = useRemembered("fh.tab", initialTab);
   const [page, setPage] = useRemembered("fh.page", 1);
   const [start, setStart] = useRemembered("fh.start", "");
@@ -60,7 +63,6 @@ export default function FinalHistory({
     error: "",
   });
 
-  // Debounce pencarian.
   useEffect(() => {
     const t = setTimeout(() => {
       const next = word.trim();
@@ -74,7 +76,6 @@ export default function FinalHistory({
     return () => clearTimeout(t);
   }, [word]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ambil data history.
   useEffect(() => {
     const ctrl = new AbortController();
 
@@ -123,16 +124,19 @@ export default function FinalHistory({
   const invalidRange = start && end && start > end;
   const filtered = Boolean(word || start || end);
 
+  const menuItems = isAdmin
+    ? menuAdminFor(section)
+    : MENU;
+
   return (
     <main className="dash fh">
       <StatusBar />
 
       <div className="dash-inner">
-        {/* HEADER - SAMA DENGAN DASHBOARD USER */}
         <header className="dash-head">
           <div>
             <h1 className="dash-greeting">History</h1>
-            <p className="dash-area">INSPECTION RECORDS</p>
+            <p className="dash-area">Inspection records</p>
           </div>
 
           <button
@@ -152,7 +156,11 @@ export default function FinalHistory({
           <div className="fh-section-heading">
             <div>
               <h2>Inspection Records</h2>
-              <p>Browse your previous inspection records.</p>
+              <p>
+                {isAdmin
+                  ? "Browse inspection records in your section."
+                  : "Browse your previous inspection records."}
+              </p>
             </div>
             <span className="fh-total">{st.total} Records</span>
           </div>
@@ -179,7 +187,11 @@ export default function FinalHistory({
             <div className="fh-filter-heading">
               <h3>Search & Filter</h3>
               {filtered && (
-                <button type="button" className="fh-clear" onClick={clearFilters}>
+                <button
+                  type="button"
+                  className="fh-clear"
+                  onClick={clearFilters}
+                >
                   Clear filters
                 </button>
               )}
@@ -234,7 +246,9 @@ export default function FinalHistory({
           )}
 
           <div className="fh-record-heading">
-            <h3>{tab === "pre" ? "PRE & FINAL Records" : "IN LINE Records"}</h3>
+            <h3>
+              {tab === "pre" ? "PRE & FINAL Records" : "IN LINE Records"}
+            </h3>
           </div>
 
           {st.loading && st.rows.length === 0 && (
@@ -246,7 +260,9 @@ export default function FinalHistory({
           )}
 
           {st.error && (
-            <p className="fh-msg err" role="alert">{st.error}</p>
+            <p className="fh-msg err" role="alert">
+              {st.error}
+            </p>
           )}
 
           {!st.loading && !st.error && st.rows.length === 0 && (
@@ -275,14 +291,7 @@ export default function FinalHistory({
                   <div className="fh-record-title">{r.title}</div>
 
                   <div className="fh-record-info">
-                    <span>
-                      <b>Buyer</b>
-                      {r.buyer || "-"}
-                    </span>
-                    <span>
-                      <b>Style</b>
-                      {r.style || "-"}
-                    </span>
+                    <span>{r.buyer || "-"}</span>
                     {r.po && (
                       <span>
                         <b>PO</b>
@@ -294,10 +303,9 @@ export default function FinalHistory({
                   <div className="fh-record-footer">
                     <span>{dateLabel(r.date)}</span>
                     <span>{r.qty} pcs inspected</span>
-                    {r.defect != null && <span>{r.defect} defects</span>}
-                    <span className="fh-open">
-                      View details <i aria-hidden="true">→</i>
-                    </span>
+                    {r.defect != null && (
+                      <span>{r.defect} defects</span>
+                    )}
                   </div>
                 </button>
               </li>
@@ -305,7 +313,12 @@ export default function FinalHistory({
           </ul>
 
           <div className="fh-pagination">
-            <Pager total={st.total} page={page} size={SIZE} onPage={setPage} />
+            <Pager
+              total={st.total}
+              page={page}
+              size={SIZE}
+              onPage={setPage}
+            />
           </div>
         </div>
       </div>
@@ -314,7 +327,7 @@ export default function FinalHistory({
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         user={user}
-        items={MENU}
+        items={menuItems}
         active="history"
         onSelect={(key) => {
           setMenuOpen(false);

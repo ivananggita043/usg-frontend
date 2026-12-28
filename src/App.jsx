@@ -763,7 +763,9 @@ export default function App() {
       return (
         <FinalHistory
           user={user}
-          onNavigate={goUserMenu}
+          isAdmin={isAdmin}
+          section={section}
+          onNavigate={isAdmin ? goAdminMenu : goUserMenu}
           onLogout={() => handleLogout()}
           onBack={() => setScreen("dashboard")}
           onOpen={(row) => openFinalRow(row, "history")}
@@ -1276,4 +1278,4 @@ export default function App() {
       )}
     </>
   );
-}
+}

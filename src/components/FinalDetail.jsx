@@ -270,7 +270,14 @@ export default function FinalDetail({
                   ["Date", dateText(data.inspectionDate)],
                   ["Delivery", dateText(data.deliveryDate)],
                   ["Buyer", data.buyerName || "–"],
-                  ["Style", data.styleCode || "–"],
+                  ["Style", (
+                    data.styleCode ||
+                    (data.styles ?? [])
+                      .map((s) => s.styleCode || s.code || s.styleName || s.name)
+                      .filter(Boolean)
+                      .join(", ") ||
+                    "–"
+                  )],
                   ["Content fabric", data.contentFabric || "–", true],
                   ["Ready qty", num(totalReady)],
                   ["Sampling code", data.samplingCodeLetter || "–"],

@@ -417,7 +417,7 @@ export default function DashboardUser({
       {selectedCutting && (
         <CuttingDetail
           item={selectedCutting}
-          canEdit={true}
+          canEdit={false}
           canDelete={true}
           onBack={() => setSelectedCutting(null)}
         />

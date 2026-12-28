@@ -71,6 +71,8 @@ const shortId = (item) => {
   return pre ? `${pre}-${raw.slice(0, 4).toUpperCase()}` : raw;
 };
 
+const submitter = (item) => String(item.submittedBy ?? item.submittedByName ?? "").trim();
+
 const getTimestamp = (item) => {
   const value = item.createdAt || item.updatedAt;
 
@@ -167,6 +169,7 @@ const fetchCuttingHistory = async (filters, signal) => {
       inspectQuantity: qty,
       totalDefect: defect,
       goodQc: Math.max(0, qty - defect),
+      submittedBy: x.submittedByName ?? "",
       createdAt: x.createdAt,
     };
   });
@@ -210,6 +213,7 @@ const fetchFinalHistory = async (filters, signal) => {
       inspectQuantity: qty,
       totalDefect: defect,
       goodQc: Math.max(0, qty - defect),
+      submittedBy: x.inspectedBy ?? "",
       createdAt: finalStamp(x),
     });
   });
@@ -228,6 +232,7 @@ const fetchFinalHistory = async (filters, signal) => {
       inspectQuantity: qty,
       totalDefect: null, // daftar inline dari backend tidak membawa total defect
       goodQc: null,
+      submittedBy: x.inspector ?? "",
       createdAt: finalStamp(x),
     });
   });
@@ -739,6 +744,14 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
                       {" | "}
                       {item.goodQc ?? "—"} good QC
                     </span>
+
+                    <span className="hs-by" aria-label="Submitted by" title={`Submitted by ${submitter(item)}`}>
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+                      </svg>
+                      <b>{submitter(item) || "-"}</b>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -758,4 +771,4 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
       </div>
     </main>
   );
-}
+}

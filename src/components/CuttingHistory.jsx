@@ -65,6 +65,7 @@ function toRow(x) {
     key: x.id,
     raw: x,
     id,
+    by: x.submittedByName ?? "",
     ts: t.getTime(),
     label: `${t.getDate()} ${SHORT[t.getMonth()]}`,
     time: `${pad(t.getHours())}.${pad(t.getMinutes())}`,
@@ -746,6 +747,14 @@ export default function CuttingHistory({
 
                   <span className="hs-meta r">
                     {c.summary} - {c.qty} pcs
+                  </span>
+
+                  <span className="hs-by" aria-label="Submitted by" title={c.by}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+                    </svg>
+                    <b>{c.by || "-"}</b>
                   </span>
                 </li>
               ))}

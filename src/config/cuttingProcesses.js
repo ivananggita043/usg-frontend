@@ -16,14 +16,19 @@ export const CUTTING_PROCESSES = [
   {
     key: "fabric",
     label: "FABRIC",
-    defects: ["Fabric defect", "Color defect", "Out of shade", "Other"],
+    defects: [
+      "Inconsistent color", "Off shade", "Thick pick", "Broken",
+      "Crease mark", "Stain", "Dot stain", "Yarnpull", "Miss print",
+      "Foreign yarn", "Bowing", "Skewing", "Line", "Less crinkle",
+      "Knot", "Other",
+    ],
   },
   {
     key: "spreading",
     label: "SPREADING",
     defects: [
       "Length Sorter", "Width Sorter", "Weavy",
-      "Wrong Side", "Wrong Face Side", "Other",
+      "Wrong Side", "Improper fabric spreading", "Other",
     ],
   },
   {
@@ -31,7 +36,8 @@ export const CUTTING_PROCESSES = [
     label: "CUTTING",
     defects: [
       "Smaller from pattern", "Bigger from pattern", "No notch",
-      "Wrong Notch", "Notch to Deep", "Other",
+      "Wrong Notch", "Notch to Deep", "Uneven cutting", "Unbalance",
+      "Unmatch", "Poor shape", "Yarnpull", "Shifted center line", "Other",
     ],
   },
   {
@@ -39,8 +45,8 @@ export const CUTTING_PROCESSES = [
     label: "FUSE",
     defects: [
       "Bubbling", "Strike-Through", "Not enough againts pattern",
-      "Position", "Weaving Defect", "Dirty", "Thread",
-      "Delimination", "Other",
+      "Wrong position", "Weaving Defect", "Dirty", "Thread",
+      "Delimination", "IL folded", "Missing IL", "Other",
     ],
   },
   {

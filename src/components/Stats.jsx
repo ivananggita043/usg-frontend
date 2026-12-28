@@ -944,8 +944,9 @@ export default function Stats({
                 : "Defect types"}
             </h2>
             <p className="st-note">
-              Top defect types. Cumulative shows the combined share of the top
-              rankings.
+              {defects.rows.length >= 3
+                ? `The top 3 defect types make up ${defects.rows[2].cum}% of all defects.`
+                : "Most common defect types."}
             </p>
             <ul className="st-hbars">
               {defects.rows.map((d, i) => (
@@ -966,7 +967,7 @@ export default function Stats({
                     />
                   </div>
                   <div className="meta">
-                    {pct(d.share)} of total · cumulative {d.cum}%
+                    {pct(d.share)} of all defects
                   </div>
                 </li>
               ))}
@@ -1068,4 +1069,4 @@ export default function Stats({
       )}
     </main>
   );
-}
+}

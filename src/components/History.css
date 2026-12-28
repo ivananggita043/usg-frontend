@@ -1343,3 +1343,29 @@ main.dash .hs-filters select.hs-select {
     grid-column: 1 / -1;
   }
 }
+/* Submitted by */
+.hs-by {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(55, 72, 161, 0.1);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.hs-by svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--indigo);
+}
+
+.hs-by b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 750;
+  color: var(--ink, #29345f);
+}

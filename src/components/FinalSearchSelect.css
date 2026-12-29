@@ -1,0 +1,101 @@
+.fss {
+  position: relative;
+  min-width: 0;
+}
+
+.fss-in {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 38px 0 12px;
+  border: 1px solid var(--line, #dfe3f0);
+  border-radius: 10px;
+  background-color: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink, #30364b);
+  text-overflow: ellipsis;
+}
+
+.fss-in::placeholder {
+  color: #8a92aa;
+}
+
+.fss-in:focus {
+  outline: none;
+  border-color: var(--indigo, #3748a1);
+  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.12);
+}
+
+.fss.bad .fss-in {
+  border-color: var(--red, #c94444);
+  background-color: #fdeeee;
+}
+
+.fss.off .fss-in {
+  background-color: #f1f2f7;
+  color: #9aa1b8;
+}
+
+.fss-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  color: #737b95;
+  cursor: pointer;
+}
+
+.fss-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line, #dfe3f0);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(41, 52, 95, 0.16);
+  list-style: none;
+}
+
+.fss-opt,
+.fss-empty {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.fss-opt {
+  cursor: pointer;
+  color: var(--ink, #30364b);
+}
+
+.fss-opt.hot {
+  background: #eef0fb;
+}
+
+.fss-opt.on {
+  font-weight: 700;
+  color: var(--indigo, #3748a1);
+}
+
+.fss-empty {
+  color: #737b95;
+}

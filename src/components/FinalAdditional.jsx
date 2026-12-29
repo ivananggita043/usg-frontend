@@ -22,6 +22,7 @@ export default function FinalAdditional({
   const [inspector, setInspector] = useState(
     initial?.inspector ?? defaultInspector,
   );
+  const [comment, setComment] = useState(initial?.comment ?? "");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,17 +46,22 @@ export default function FinalAdditional({
         ...draft.request,
         cartonSampling: carton === "" ? null : Number(carton),
         inspectedBy: inspector.trim(),
+        additionalComment: comment.trim() || null,
       };
 
       const saved = await createFinalInspection(payload);
-      onSubmitted?.(saved, { carton, inspector: inspector.trim() });
+      onSubmitted?.(saved, {
+        carton,
+        inspector: inspector.trim(),
+        comment: comment.trim(),
+      });
     } catch (e) {
       setError(friendlyFinalError(e));
       setBusy(false);
     }
   };
 
-  const back = () => onBack?.({ carton, inspector });
+  const back = () => onBack?.({ carton, inspector, comment });
 
   return (
     <main className="fi">
@@ -115,6 +121,21 @@ export default function FinalAdditional({
                 />
               </div>
             </div>
+
+            <label className="fi-l" htmlFor="fx-comment">
+              Additional comment
+            </label>
+            <textarea
+              id="fx-comment"
+              className="fi-in fx-comment"
+              rows={4}
+              maxLength={1000}
+              placeholder="Notes about this inspection. Optional."
+              value={comment}
+              disabled={busy}
+              onChange={(e) => setComment(e.target.value)}
+            />
+            <p className="fi-hint">{comment.length}/1000</p>
           </section>
 
           <div className="fi-actions">

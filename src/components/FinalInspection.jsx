@@ -12,6 +12,7 @@ import {
   fetchFinalColors,
   fetchFinalProgress,
 } from "../api/finalLookup.js";
+import FinalSearchSelect from "./FinalSearchSelect.jsx";
 import "./FinalInspection.css";
 import FinalInline from "./FinalInline.jsx";
 
@@ -629,8 +630,9 @@ export default function FinalInspection({
                         Style
                       </label>
 
-                      <Sel
+                      <FinalSearchSelect
                         id="fi-style"
+                        items={styles.items}
                         value={f.styleId}
                         bad={bad("style")}
                         disabled={
@@ -638,24 +640,16 @@ export default function FinalInspection({
                           styles.loading ||
                           !!styles.error
                         }
-                        onChange={(e) =>
-                          setStyle(e.target.value)
-                        }
-                      >
-                        <option value="">
-                          {!f.buyerId
+                        onChange={setStyle}
+                        placeholder={
+                          !f.buyerId
                             ? "Select buyer first"
                             : styles.loading
                               ? "Loading…"
-                              : "Select style"}
-                        </option>
-
-                        {styles.items.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </Sel>
+                              : "Search or select style"
+                        }
+                        emptyText="No style found"
+                      />
                     </div>
                   </div>
 

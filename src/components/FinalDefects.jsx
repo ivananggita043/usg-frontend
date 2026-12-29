@@ -20,7 +20,7 @@ const CATEGORY_ORDER = [
   "DEFECT_FINAL",
 ];
 const catLabel = (c) => {
-  if (!c || c === OTHER) return "Other defects";
+  if (!c || c === OTHER) return "Defect packing";
   const t = String(c).replace(/^DEFECT_/, "").replace(/_/g, " ").toLowerCase();
   return `Defect ${t}`;
 };

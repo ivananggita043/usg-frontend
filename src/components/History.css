@@ -1369,3 +1369,39 @@ main.dash .hs-filters select.hs-select {
   font-weight: 750;
   color: var(--ink, #29345f);
 }
+
+/* Rapikan kartu: kolom kiri (ID, tanggal) tidak ikut terjepit teks panjang di kanan */
+.hs-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+}
+
+.hs-id,
+.hs-card > .hs-meta:not(.r) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.hs-badge.buyer {
+  display: block;
+  max-width: 100%;
+}
+
+.hs-meta.r {
+  overflow-wrap: anywhere;
+}
+
+.hs-badges {
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+.hs-badge.buyer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-by b {
+  font-weight: 700;
+}

@@ -98,7 +98,6 @@ export function categoriesFor(section) {
       ...FINISHING_CATEGORIES.map((c) => ({
         key: c.label, label: c.label, kind: "type", types: c.types,
       })),
-      { key: "PACKING", label: "PACKING", kind: "type", types: PACKING_TYPES },
     ];
   }
 

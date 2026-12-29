@@ -861,3 +861,20 @@
 @media (min-width: 768px) {
   .st-card .sld-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Today's Overview: 3 kotak selalu sebaris dan memenuhi lebar */
+.admin-cutting .stats.filled:has(> .stat:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-cutting .stats.filled .stat {
+  height: auto;
+  min-height: 84px;
+  padding: 12px 6px;
+}
+
+.admin-cutting .stats.filled .stat span {
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+}

@@ -1085,3 +1085,18 @@
   border-color: #aab8e8;
   transition: border-color 0.2s ease;
 }
+/* Ringkasan Today's QC: 3 kotak memenuhi lebar, label lebih besar */
+.summary .stats:has(> .stat:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.summary .stats .stat {
+  height: auto;
+  min-height: 84px;
+  padding: 12px 6px;
+}
+
+.summary .stats .stat span {
+  font-size: 13px;
+  text-align: center;
+}

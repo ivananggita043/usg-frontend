@@ -1433,3 +1433,68 @@
 }
 /* Section filter (super admin): second row of chips */
 .us-chips.us-secs { margin-top: 8px; }
+
+/* Rapikan menu Users: chip tidak terpotong (turun baris), teks lebih besar, sentuhan 44px */
+.us .us-chips {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  overflow: visible;
+  padding: 3px 0 4px;
+}
+
+.us .us-chips button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  font-size: 13px;
+}
+
+.us .us-chips.us-secs {
+  margin-top: 4px;
+  padding-bottom: 10px;
+}
+
+.us .us-result-count {
+  font-size: 15px;
+}
+
+.us .us-actions .us-add {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.us .us-row {
+  min-height: 72px;
+}
+
+.us .us-info strong {
+  font-size: 16px;
+}
+
+.us .us-info em {
+  font-size: 13px;
+}
+
+.us .us-sub {
+  font-size: 14px;
+}
+
+.us .us-uname {
+  color: #7e879c;
+  font-size: 13px;
+}
+
+.us .us-badge {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 520px) {
+  .us .us-chips {
+    gap: 6px;
+  }
+
+  .us .us-chips button {
+    padding: 0 10px;
+    gap: 5px;
+  }
+}

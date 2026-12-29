@@ -910,7 +910,10 @@ export default function InspectionHistory({
   const lineIdOf = (item) => {
     if (isAdmin) {
       const n = norm(item.lineName);
-      return adminLines.find((l) => norm(l.name) === n)?.id;
+      // cocokkan nama line DAN section, karena nama line sama bisa ada di section lain
+      return adminLines.find(
+        (l) => norm(l.name) === n && norm(l.section) === norm(section),
+      )?.id;
     }
 
     return lineIds.length === 1 ? lineIds[0] : undefined;

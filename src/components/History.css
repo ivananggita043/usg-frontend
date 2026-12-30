@@ -234,7 +234,7 @@ main.dash .hs-dates>* {
 
 .hs-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 12px 0 20px;
 }
@@ -1320,29 +1320,19 @@ main.dash .hs-filters {
 }
 
 main.dash .hs-filters {
-  display: flex !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 12px !important;
-  justify-content: space-between !important;
 }
 
 main.dash .hs-filters select.hs-select {
-  flex: 1 1 0 !important;
-  width: auto !important;
+  width: 100% !important;
   min-width: 0 !important;
   max-width: none !important;
   margin: 0 !important;
   box-sizing: border-box !important;
 }
 
-@media (max-width: 520px) {
-  main.dash .hs-filters {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  main.dash .hs-filters .hs-select:last-child {
-    grid-column: 1 / -1;
-  }
-}
 /* Submitted by */
 .hs-by {
   grid-column: 1 / -1;
@@ -1404,4 +1394,9 @@ main.dash .hs-filters select.hs-select {
 
 .hs-by b {
   font-weight: 700;
+}
+
+/* jumlah filter ganjil (mis. 3): yang terakhir selebar baris */
+main.dash .hs-filters .hs-select:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import "./History.css";
 import Pager from "./Pager.jsx";
@@ -259,6 +259,8 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
   const [sort, setSort] = useState(restored?.sort ?? "recent");
   const [buyer, setBuyer] = useState(restored?.buyer ?? focus?.buyer ?? "all");
   const [onlyDate, setOnlyDate] = useState(restored?.onlyDate ?? focus?.date ?? "");
+  // filter nama pengirim (dijalankan di aplikasi dari data yang sudah dimuat)
+  const [by, setBy] = useState(restored?.by ?? "all");
 
   // Section selector.
   const [selectedSection, setSelectedSection] = useState(
@@ -285,7 +287,7 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
     try {
       sessionStorage.setItem(
         RESTORE_KEY,
-        JSON.stringify({ section: selectedSection, query, sort, buyer, onlyDate }),
+        JSON.stringify({ section: selectedSection, query, sort, buyer, onlyDate, by }),
       );
     } catch {
       /* diabaikan */
@@ -409,11 +411,17 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
   const handleSection = (value) => {
     setSelectedSection(value);
     setBuyer("all");
+    setBy("all");
     setPage(1);
   };
 
   const handleBuyer = (value) => {
     setBuyer(value);
+    setPage(1);
+  };
+
+  const handleName = (value) => {
+    setBy(value);
     setPage(1);
   };
 
@@ -432,12 +440,27 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
   ===================================================== */
 
   // tanggal dari Buyer performance: tampilkan hanya hari itu (WIB)
-  const rows = onlyDate
+  const byDate = onlyDate
     ? allData.filter(
         (item) =>
           new Date(item.createdAt || item.updatedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }) === onlyDate,
       )
     : allData;
+
+  // nama pengirim yang ada di data (untuk pilihan filter)
+  const names = useMemo(() => {
+    // nama yang sama beda huruf besar/kecil digabung jadi satu pilihan
+    const map = new Map();
+    for (const n of [...allData.map(submitter), by === "all" ? "" : by]) {
+      if (n && !map.has(n.toLowerCase())) map.set(n.toLowerCase(), n);
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b));
+  }, [allData, by]);
+
+  const rows =
+    by === "all"
+      ? byDate
+      : byDate.filter((item) => submitter(item).toLowerCase() === by.toLowerCase());
 
   const total = rows.length;
 
@@ -521,6 +544,19 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
               </button>
             )}
           </header>
+
+          {by !== "all" && (
+            <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
+              Showing entries by {by} ·{" "}
+              <button
+                type="button"
+                onClick={() => handleName("all")}
+                style={{ minHeight: 44, padding: "0 6px", font: "inherit", fontWeight: 700, color: "var(--indigo)", background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }}
+              >
+                Show all names
+              </button>
+            </p>
+          )}
 
           {onlyDate && (
             <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
@@ -614,6 +650,22 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
                 <option value="all">All Buyers</option>
 
                 {buyers.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+
+              {/* NAME FILTER (pengirim) */}
+              <select
+                className="hs-select"
+                value={by}
+                aria-label="Filter by name"
+                onChange={(e) => handleName(e.target.value)}
+              >
+                <option value="all">All Names</option>
+
+                {names.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>

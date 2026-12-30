@@ -671,11 +671,12 @@ export default function AdminDashboard({
             lines={lines}
             isToday={isToday}
             dateLabel={shortDate(date)}
+            showPerformance={sec === "sewing"}
           />
         )}
 
         {/* Performa per line / proses */}
-        {!isSewing && (
+        {isCutting && (
         <div className={isCutting ? "cut-section" : undefined}>
           <h2 className="recent-title">
             {isCutting

@@ -83,14 +83,20 @@ async function withBuyerIds(body) {
 // CREATE INSPECTION
 // ======================================================
 
-export const createCuttingInspection = async (body) =>
-  apiFetch(BASE, {
-    method: "POST",
-    body: await withBuyerIds({
-      ...body,
-      inspectionDate: body.inspectionDate,
-    }),
+export const createCuttingInspection = async (body) => {
+  const sent = await withBuyerIds({
+    ...body,
+    inspectionDate: body.inspectionDate,
   });
+
+  try {
+    return await apiFetch(BASE, { method: "POST", body: sent });
+  } catch (e) {
+    // simpan isi request yang dikirim, untuk detail kesalahan di layar
+    if (e && typeof e === "object") e.requestBody = sent;
+    throw e;
+  }
+};
 
 // ======================================================
 // FETCH INSPECTIONS

@@ -275,9 +275,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           lot: it.lot.trim(),
           operatorName: it.operator.trim(),
           quantityInspect: Number(it.inspect),
-          quantityDefect: Number(it.defect),
-          defectTypeId:
-            Number(it.defect) > 0 ? it.typeIds[0] ?? null : null,
+          // backend memakai daftar defects; jumlah defect dihitung dari sana
           defects:
             Number(it.defect) > 0
               ? defectRows(it.typeIds, it.typeQty, Number(it.defect))
@@ -578,6 +576,7 @@ export default function CuttingHistory({
 
   const [sort, setSort] = useState("recent");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
+  const [by, setBy] = useState("all"); // filter nama pengirim
   const [date, setDate] = useState("");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -599,7 +598,11 @@ export default function CuttingHistory({
   }, []);
 
   const filtering =
-    query.trim() !== "" || buyer !== "all" || date !== "" || sort === "oldest";
+    query.trim() !== "" ||
+    buyer !== "all" ||
+    by !== "all" ||
+    date !== "" ||
+    sort === "oldest";
 
   const waitingAll = filtering && !data.isFull;
 
@@ -613,12 +616,23 @@ export default function CuttingHistory({
     [all],
   );
 
+  // nama pengirim yang ada di data; huruf besar/kecil yang berbeda digabung
+  const names = useMemo(() => {
+    const map = new Map();
+    for (const n of [...all.map((r) => r.by), by === "all" ? "" : by]) {
+      const t = String(n ?? "").trim();
+      if (t && !map.has(t.toLowerCase())) map.set(t.toLowerCase(), t);
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b));
+  }, [all, by]);
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     const list = all.filter(
       (r) =>
         (buyer === "all" || r.buyers.includes(buyer)) &&
+        (by === "all" || String(r.by ?? "").trim().toLowerCase() === by.toLowerCase()) &&
         (!date || dayOf(r.ts) === date) &&
         (!q ||
           `${r.search} ${r.label} ${r.time} ${r.status}`
@@ -629,7 +643,7 @@ export default function CuttingHistory({
     return list.sort((a, b) =>
       sort === "recent" ? b.ts - a.ts : a.ts - b.ts,
     );
-  }, [all, query, buyer, sort, date]);
+  }, [all, query, buyer, by, sort, date]);
 
   const detail = detailKey
     ? all.find((r) => r.key === detailKey)
@@ -774,6 +788,25 @@ export default function CuttingHistory({
                 </option>
               ))}
             </select>
+
+            <select
+              className="hs-select"
+              value={by}
+              aria-label="Filter by name"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setBy(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Names</option>
+
+              {names.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="hs-dates">
@@ -804,6 +837,22 @@ export default function CuttingHistory({
             )}
           </div>
         </div>
+
+        {by !== "all" && (
+          <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
+            Showing entries by {by} ·{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setBy("all");
+                setPage(1);
+              }}
+              style={{ minHeight: 44, padding: "0 6px", font: "inherit", fontWeight: 700, color: "var(--indigo)", background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }}
+            >
+              Show all names
+            </button>
+          </p>
+        )}
 
         {data.error || data.fullError ? (
           <p className="hs-empty" role="alert">

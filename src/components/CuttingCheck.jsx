@@ -151,6 +151,7 @@ export default function CuttingCheck({
   const [typesError, setTypesError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorInfo, setErrorInfo] = useState(""); // detail untuk dikirim ke developer
 
   const buyerList = useBuyers();
 
@@ -414,6 +415,7 @@ export default function CuttingCheck({
       .join("; ");
 
     setBusy(true);
+    setErrorInfo("");
 
     try {
       await createCuttingInspection({
@@ -428,12 +430,8 @@ export default function CuttingCheck({
           lot: s.lot.trim(),
           operatorName: s.operator.trim(),
           quantityInspect: Number(s.inspect),
-          quantityDefect: Number(s.defect),
-          defectTypeId:
-            Number(s.defect) > 0
-              ? s.defectTypes[0]
-              : null,
-          // format baru backend: daftar defect dan panel per style
+          // format backend: daftar defect dan panel per style
+          // (jumlah defect dihitung backend dari defects)
           defects:
             Number(s.defect) > 0
               ? defectRows(
@@ -474,6 +472,13 @@ export default function CuttingCheck({
     } catch (e) {
       setError(
         e?.message || "Failed to send. Please try again."
+      );
+      setErrorInfo(
+        JSON.stringify(
+          { status: e?.status, response: e?.data ?? e?.message, request: e?.requestBody },
+          null,
+          2
+        )
       );
     } finally {
       setBusy(false);
@@ -883,6 +888,24 @@ export default function CuttingCheck({
             <p className="cc-warn cc-err" role="alert">
               {error}
             </p>
+          )}
+
+          {error && errorInfo && (
+            <details className="cc-errinfo">
+              <summary>Error details (send to the developer)</summary>
+              <textarea
+                readOnly
+                rows={8}
+                value={errorInfo}
+                onFocus={(e) => e.target.select()}
+              />
+              <button
+                type="button"
+                onClick={() => navigator.clipboard?.writeText(errorInfo).catch(() => {})}
+              >
+                Copy details
+              </button>
+            </details>
           )}
 
           <div className="cc-actions">

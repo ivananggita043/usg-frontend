@@ -10,16 +10,19 @@ export const PANEL_PROCESSES = ["cutting", "fuse"];
 // checked: { FRONT: "3" }, defects: { FRONT: "1" }, ptypes: { FRONT: { ids: [7], qty: {} } }
 // -> [{ panel: "FRONT", quantity: 3, defectQuantity: 1, defects: [{ defectTypeId: 7, quantity: 1 }] }]
 // (defectQuantity dan defects per panel: nama field tebakan, backend belum mendefinisikannya)
+// Backend memakai fail-on-unknown-properties: field yang tidak dikenal membuat request
+// ditolak (400). Karena itu defect per panel baru dikirim bila SEND_PANEL_DEFECTS = true,
+// yaitu setelah backend punya field tersebut.
+export const SEND_PANEL_DEFECTS = false;
+
 export const panelsToBody = (checked = {}, defects = {}, ptypes = {}) =>
   PANELS.map((panel) => {
     const d = Number(defects[panel]) || 0;
     const t = ptypes[panel] ?? { ids: [], qty: {} };
-    return {
-      panel,
-      quantity: Number(checked[panel]) || 0,
-      defectQuantity: d,
-      defects: d > 0 ? defectRows(t.ids, t.qty, d) : [],
-    };
+    const base = { panel, quantity: Number(checked[panel]) || 0 };
+    return SEND_PANEL_DEFECTS
+      ? { ...base, defectQuantity: d, defects: d > 0 ? defectRows(t.ids, t.qty, d) : [] }
+      : base;
   }).filter((p) => p.quantity > 0);
 
 // [{ panel, quantity }] dari backend -> { FRONT: "3" }

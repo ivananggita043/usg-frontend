@@ -1,12 +1,16 @@
 import { useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import { createInlineInspection, friendlyInlineError } from "../api/inlineInspection.js";
+import {
+  createInlineInspection,
+  updateInlineInspection,
+  friendlyInlineError,
+} from "../api/inlineInspection.js";
 import "./FinalInspection.css";
 import "./InlineAdditional.css";
 
 // draft = isian halaman 1-3 alur Inline (draft.request siap dikirim ke backend)
 // initial = { result, comment, inspector } bila kembali dari halaman Defects
-export default function InlineAdditional({ draft, initial, defaultInspector = "", onBack, onSubmitted }) {
+export default function InlineAdditional({ draft, initial, defaultInspector = "", editId = null, onBack, onSubmitted }) {
   const [result, setResult] = useState(initial?.result ?? "");
   const [comment, setComment] = useState(initial?.comment ?? "");
   const [inspector, setInspector] = useState(initial?.inspector ?? defaultInspector);
@@ -30,7 +34,9 @@ export default function InlineAdditional({ draft, initial, defaultInspector = ""
         additionalComment: comment.trim() || null,
         inspector: inspector.trim(),
       };
-      const saved = await createInlineInspection(payload);
+      const saved = editId
+        ? await updateInlineInspection(editId, payload)
+        : await createInlineInspection(payload);
       onSubmitted?.(saved, values());
     } catch (e) {
       setError(friendlyInlineError(e));
@@ -50,7 +56,7 @@ export default function InlineAdditional({ draft, initial, defaultInspector = ""
             <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <h1 className="fi-title">Final Inspection</h1>
+        <h1 className="fi-title">{editId ? "Edit Final Inspection" : "Final Inspection"}</h1>
       </header>
 
       <div className="fi-body">
@@ -109,7 +115,7 @@ export default function InlineAdditional({ draft, initial, defaultInspector = ""
             Back
           </button>
           <button type="button" className="fi-btn primary" onClick={submit} disabled={busy}>
-            {busy ? "Submitting…" : "Submit"}
+            {busy ? (editId ? "Saving…" : "Submitting…") : editId ? "Save changes" : "Submit"}
           </button>
         </div>
       </div>

@@ -344,9 +344,12 @@ function LineTop({ date, line }) {
   return (
     <ol className="td" aria-label={`Top 3 defects on ${line.name}`}>
       {data.map((d, k) => (
-        <li key={d.name}>
+        <li key={`${d.name}|${d.area}`}>
           <span className="n">{k + 1}</span>
-          <span className="dn">{d.name}</span>
+          <span className="dn">
+            {d.name}
+            {d.area && <em className="ar">Area: {d.area}</em>}
+          </span>
           <b>{num(d.count)} <small>· {pct(d.share)}</small></b>
         </li>
       ))}
@@ -408,11 +411,14 @@ function TopDefects({ rows }) {
   return (
     <ul className="lv-top">
       {rows.map((d, i) => (
-        <li key={d.name} style={{ animationDelay: `${i * 70}ms` }}>
+        <li key={`${d.name}|${d.area}`} style={{ animationDelay: `${i * 70}ms` }}>
           <span className="rank">{i + 1}</span>
           <div className="grow">
             <div className="row">
-              <span className="nm">{d.name}</span>
+              <span className="nm">
+                {d.name}
+                {d.area && <em className="ar">Area: {d.area}</em>}
+              </span>
               <strong>{num(d.count)} <small>· {pct(d.share)}</small></strong>
             </div>
             <div className="bar"><i style={{ width: `${(d.count / max) * 100}%` }} /></div>
@@ -614,4 +620,4 @@ export default function LiveDashboard({ onExit }) {
       </div>
     </main>
   );
-}
+}

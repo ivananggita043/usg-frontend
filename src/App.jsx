@@ -31,7 +31,11 @@ import FinalDefects from "./components/FinalDefects.jsx";
 import FinalAdditional from "./components/FinalAdditional.jsx";
 import FinalDetail from "./components/FinalDetail.jsx";
 
-import { finalSuccessResult } from "./api/finalInspection.js";
+import {
+  finalSuccessResult,
+  finalToDraft,
+  deleteFinalInspection,
+} from "./api/finalInspection.js";
 
 import CuttingHistory from "./components/CuttingHistory.jsx";
 import { createInspection } from "./api/inspections.js";
@@ -56,7 +60,11 @@ import {
 import InlineAdditional from "./components/InlineAdditional.jsx";
 import InlineDetail from "./components/InlineDetail.jsx";
 
-import { inlineSuccessResult } from "./api/inlineInspection.js";
+import {
+  inlineSuccessResult,
+  inlineToDraft,
+  deleteInlineInspection,
+} from "./api/inlineInspection.js";
 
 import FinalHistory from "./components/FinalHistory.jsx";
 import {
@@ -298,6 +306,9 @@ export default function App() {
   const [inlineExtra, setInlineExtra] = useState(null);
 
   const [finalSaved, setFinalSaved] = useState(null);
+  // id data Final yang sedang diedit (admin); null = input baru
+  const [finalEditId, setFinalEditId] = useState(null);
+  const [inlineEditId, setInlineEditId] = useState(null);
 
   const [recordFocus, setRecordFocus] = useState(null);
   const [historyFocus, setHistoryFocus] = useState(null);
@@ -627,6 +638,29 @@ export default function App() {
           onNavigate={goUserMenu}
           onLogout={() => handleLogout()}
           onBack={() => setScreen(detailBack)}
+          canManage={isAdmin || isSuper}
+          onEdit={(data) => {
+            const draft = finalToDraft(data);
+
+            if (!draft) {
+              alert(
+                "This inspection has more than one style, so it cannot be edited here.",
+              );
+              return;
+            }
+
+            setFinalDraft(draft);
+            setFinalEditId(data.id);
+            setFinalTab("pre");
+            setScreen("final");
+          }}
+          onDelete={async (data) => {
+            await deleteFinalInspection(data.id);
+
+            setFinalSaved(null);
+            setFinalDraft(null);
+            setScreen(detailBack === "success" ? "dashboard" : detailBack);
+          }}
         />
       );
     }
@@ -836,8 +870,24 @@ export default function App() {
         <FinalInspection
           initial={finalDraft?.form}
           initialTab={finalTab}
+          editing={Boolean(finalEditId || inlineEditId)}
           inlineInitial={inlineDraft?.form}
           onBack={() => {
+            if (inlineEditId) {
+              setInlineDraft(null);
+              setInlineExtra(null);
+              setInlineEditId(null);
+              setScreen("inlinedetail");
+              return;
+            }
+
+            if (finalEditId) {
+              setFinalDraft(null);
+              setFinalEditId(null);
+              setScreen("finaldetail");
+              return;
+            }
+
             setFinalDraft(null);
             setInlineDraft(null);
             setFinalTab("pre");
@@ -925,6 +975,7 @@ export default function App() {
       return (
         <FinalAdditional
           draft={finalDraft}
+          editId={finalEditId}
           initial={finalDraft?.extra}
           defaultInspector={
             user.name !== "-" ? user.name : ""
@@ -939,6 +990,14 @@ export default function App() {
           }}
           onSubmitted={(saved) => {
             setFinalSaved(saved);
+
+            if (finalEditId) {
+              setFinalEditId(null);
+              setFinalDraft(null);
+              setScreen("finaldetail");
+              return;
+            }
+
             setResult(
               finalSuccessResult(finalDraft, saved),
             );
@@ -1012,6 +1071,7 @@ export default function App() {
       return (
         <InlineAdditional
           draft={inlineDraft}
+          editId={inlineEditId}
           initial={inlineExtra}
           defaultInspector={
             user.name !== "-" ? user.name : ""
@@ -1022,6 +1082,14 @@ export default function App() {
           }}
           onSubmitted={(saved) => {
             setInlineSaved(saved);
+
+            if (inlineEditId) {
+              setInlineEditId(null);
+              setInlineDraft(null);
+              setInlineExtra(null);
+              setScreen("inlinedetail");
+              return;
+            }
 
             setResult(
               inlineSuccessResult(inlineDraft, saved),
@@ -1041,6 +1109,23 @@ export default function App() {
         <InlineDetail
           data={inlineSaved}
           onBack={() => setScreen(detailBack)}
+          canManage={isAdmin || isSuper}
+          onEdit={(data) => {
+            const draft = inlineToDraft(data);
+
+            setInlineDraft(draft);
+            setInlineExtra(draft.extra);
+            setInlineEditId(data.id);
+            setFinalTab("inline");
+            setScreen("final");
+          }}
+          onDelete={async (data) => {
+            await deleteInlineInspection(data.id);
+
+            setInlineSaved(null);
+            setInlineDraft(null);
+            setScreen(detailBack === "success" ? "dashboard" : detailBack);
+          }}
         />
       );
     }
@@ -1278,4 +1363,4 @@ export default function App() {
       )}
     </>
   );
-}
+}

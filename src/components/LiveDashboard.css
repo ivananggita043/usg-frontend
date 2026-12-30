@@ -468,3 +468,22 @@
 .lv-gauge.nodata .in b { color: var(--muted); }
 .lv-gauge.nodata .pcs { color: var(--muted); }
 .lv-lines .lv-note { padding: 10px 14px; text-align: left; min-height: 0; display: block; border-top: 1px dashed #d5d9ea; font-size: 14px; }
+
+/* area defect di bawah nama defect */
+.lv-top .nm .ar,
+.lv-lines .td .dn .ar {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.lv-lines .td .dn .ar {
+  font-size: 13px;
+  font-weight: 550;
+}
+

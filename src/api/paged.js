@@ -22,7 +22,6 @@ export function usePagedList({ fetchPage, fetchAll, page, size, resetKey }) {
   fp.current = fetchPage;
   fa.current = fetchAll;
   const started = useRef(false);
-  const loadFullRef = useRef(() => {});
 
   // ganti section: buang data lengkap yang lama
   useEffect(() => {
@@ -41,8 +40,6 @@ export function usePagedList({ fetchPage, fetchAll, page, size, resetKey }) {
       .catch((e) => {
         if (e?.name === "AbortError") return;
         setPg((s) => ({ ...s, loading: false, error: e.message || "Failed to load history." }));
-        // /paginated error (mis. 500 di server) -> otomatis pakai /all, paging di browser
-        if (fa.current) loadFullRef.current();
       });
     return () => ctrl.abort();
   }, [page, size, tick, hasFull, resetKey]);
@@ -58,8 +55,6 @@ export function usePagedList({ fetchPage, fetchAll, page, size, resetKey }) {
         setFull({ list: null, loading: false, error: e.message || "Failed to load all data." });
       });
   }, []);
-
-  loadFullRef.current = loadFull;
 
   const replace = useCallback((saved) => {
     const swap = (arr) => arr.map((x) => (x.id === saved.id ? saved : x));
@@ -97,4 +92,4 @@ export function usePagedList({ fetchPage, fetchAll, page, size, resetKey }) {
     remove,
     refresh,
   };
-}
+}

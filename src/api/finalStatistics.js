@@ -23,26 +23,13 @@ async function loadPages(base, start, end, signal) {
   return { items, truncated: items.length < total };
 }
 
-// kalau /paginated gagal (500), pakai /all lalu saring tanggalnya di sini
-async function loadPre(start, end, signal) {
-  try {
-    return await loadPages(PRE, start, end, signal);
-  } catch (e) {
-    if (e?.status !== 500) throw e;
-    const all = await apiFetch(`${PRE}/all`, { signal });
-    const list = Array.isArray(all) ? all : (all?.content ?? []);
-    const items = list.filter((x) => x.inspectionDate >= start && x.inspectionDate <= end);
-    return { items, truncated: false };
-  }
-}
-
 /**
  * Data mentah statistik Final pada satu rentang tanggal.
  * PRE & FINAL wajib berhasil. IN LINE dan daftar kategori defect hanya pelengkap.
  */
 export async function fetchFinalStatistics({ start, end, signal }) {
   const [pre, inline, cats] = await Promise.all([
-    loadPre(start, end, signal),
+    loadPages(PRE, start, end, signal),
     loadPages(INL, start, end, signal).catch((e) => {
       if (e?.name === "AbortError") throw e;
       return { items: [], truncated: false, failed: e?.message || "Failed to load in-line data." };
@@ -60,4 +47,4 @@ export async function fetchFinalStatistics({ start, end, signal }) {
     inlineError: inline.failed ?? "",
     categoryMissing: cats == null,
   };
-}
+}

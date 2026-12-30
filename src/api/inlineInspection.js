@@ -5,6 +5,81 @@ const BASE = "/final/inline-inspections";
 // POST /final/inline-inspections -> InlineInspectionResponse
 export const createInlineInspection = (body) => apiFetch(BASE, { method: "POST", body });
 
+// PUT /final/inline-inspections/{id} -> InlineInspectionResponse (admin dan super admin)
+export const updateInlineInspection = (id, body) =>
+  apiFetch(`${BASE}/${encodeURIComponent(id)}`, { method: "PUT", body });
+
+// DELETE /final/inline-inspections/{id}
+export const deleteInlineInspection = (id) =>
+  apiFetch(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Data Inline dari server -> draft yang sama dengan isian halaman 1-4, supaya bisa diedit
+export function inlineToDraft(saved) {
+  const ps = saved?.productionStatus ?? {};
+  const sv = (v) => (v == null ? "" : String(v));
+  const status = {
+    cutting: sv(ps.cutting),
+    loading: sv(ps.loading),
+    sewing: sv(ps.sewing),
+    transfer: sv(ps.transfer),
+    polybag: sv(ps.polybag),
+  };
+  const form = {
+    purpose: saved.purpose,
+    date: String(saved.inspectionDate ?? "").slice(0, 10),
+    lineId: saved.lineId ?? "",
+    special: saved.specialProcess ?? "",
+    fabric: saved.contentFabric ?? "",
+    buyerId: saved.buyerId ?? "",
+    styleId: saved.styleId ?? "",
+    colorId: saved.styleColorId ?? "",
+    order: sv(saved.qtyOrder),
+    inspect: sv(saved.totalQtyInspect),
+    status,
+  };
+  const accessories = (saved.accessories ?? []).filter((a) => a.accessoryId && a.status);
+  const defects = (saved.workmanshipComments ?? []).map((d, i) => ({
+    key: `e${i}`,
+    cat: d.category ? String(d.category).toUpperCase() : "",
+    areaKey: d.defectAreaId ?? "_none",
+    defectId: d.defectTypeId,
+    severity: "",
+    qty: sv(d.quantity),
+  }));
+  const productionStatus = {};
+  Object.entries(status).forEach(([k, v]) => {
+    if (v !== "") productionStatus[k] = Number(v);
+  });
+  return {
+    form,
+    acc: Object.fromEntries(accessories.map((a) => [a.accessoryId, a.status])),
+    defects,
+    extra: {
+      result: saved.inspectionResult ?? "",
+      comment: saved.additionalComment ?? "",
+      inspector: saved.inspector ?? "",
+    },
+    request: {
+      inspectionDate: form.date,
+      purpose: form.purpose,
+      lineId: form.lineId,
+      buyerId: form.buyerId,
+      styleId: form.styleId,
+      styleColorId: form.colorId,
+      specialProcess: form.special.trim() || null,
+      qtyOrder: Number(form.order),
+      totalQtyInspect: Number(form.inspect),
+      contentFabric: form.fabric.trim() || null,
+      productionStatus,
+      accessories: accessories.map((a) => ({ accessoryId: a.accessoryId, status: a.status })),
+      workmanshipComments: defects.map((d) => ({
+        defectTypeId: d.defectId,
+        quantity: Number(d.qty),
+      })),
+    },
+  };
+}
+
 // GET /final/inline-inspections/{id}/excel -> file Excel, langsung diunduh browser
 export async function downloadInlineExcel(id) {
   const blob = await apiDownload(`${BASE}/${encodeURIComponent(id)}/excel`);
@@ -61,4 +136,4 @@ export function inlineSuccessResult(draft, saved) {
       (c) => `${c.defectAreaName ? `${c.defectAreaName} · ` : ""}${c.defectName} ×${c.quantity}`,
     ),
   };
-}
+}

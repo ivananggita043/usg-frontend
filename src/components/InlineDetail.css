@@ -45,3 +45,178 @@
   .iv-cols { grid-template-columns: 1fr 1fr; align-items: start; }
 }
 
+/* Edit dan Delete (admin) */
+.iv-manage {
+  margin-top: 10px;
+}
+
+main.fi .fi-btn.edit {
+  height: 46px;
+  border: 1px solid #3748a1;
+  background: linear-gradient(135deg, #4757b8, #3748a1);
+  box-shadow: 0 4px 12px rgba(55, 72, 161, 0.2);
+  color: #fff;
+}
+
+main.fi .fi-btn.edit:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+main.fi .fi-btn.danger {
+  height: 46px;
+  border: 1.5px solid #c8404a;
+  background: #fff;
+  color: #b3303a;
+}
+
+main.fi .fi-btn.danger:hover:not(:disabled) {
+  background: #fdf0f1;
+}
+
+main.fi .fi-btn.danger.solid {
+  background: linear-gradient(135deg, #d0505a, #b3303a);
+  color: #fff;
+}
+
+main.fi .fi-btn.danger.solid:hover:not(:disabled) {
+  background: linear-gradient(135deg, #d0505a, #b3303a);
+  filter: brightness(1.07);
+}
+
+.fv-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(30, 36, 66, 0.5);
+}
+
+.fv-dialog {
+  width: min(100%, 400px);
+  padding: 22px 20px 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(30, 36, 66, 0.3);
+}
+
+.fv-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  color: #29345f;
+}
+
+.fv-dialog p {
+  margin: 0 0 18px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #55607f;
+}
+
+.fv-dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* defect: nama, area yang jelas, dan jumlah Major / Minor */
+.iv-def {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.iv-def li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.iv-def .no {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e8ecfa;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--indigo);
+}
+
+.iv-def .nm {
+  display: block;
+  font-size: 16px;
+  font-weight: 750;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.iv-def .ar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--indigo);
+}
+
+.iv-def .ar small {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #e8ecfa;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--indigo);
+}
+
+.iv-def .qt {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+.iv-def .qt span {
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.iv-def .qt b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.iv-def .major {
+  background: #fdeaea;
+  color: #b3303a;
+}
+
+.iv-def .minor {
+  background: #fff1e0;
+  color: #a85a0e;
+}
+
+
+.iv-def .qt {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #fdeaea;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #b3303a;
+}

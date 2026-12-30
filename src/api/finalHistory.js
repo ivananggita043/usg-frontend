@@ -73,46 +73,16 @@ export function inlineRow(x) {
 }
 
 /* ---------- halaman History: satu tab, satu halaman ---------- */
-// Cadangan untuk PRE & FINAL: kalau /paginated error 500 (query backend dengan parameter null),
-// ambil /all lalu filter tanggal, cari, dan potong halaman di sisi aplikasi.
-// Hasil /all disimpan 30 detik supaya pindah halaman tidak memanggil ulang.
-let allCache = { at: 0, rows: null };
-async function fetchAllPre(signal) {
-  if (allCache.rows && Date.now() - allCache.at < 30_000) return allCache.rows;
-  const data = await apiFetch(`${PRE}/all`, { signal });
-  allCache = { at: Date.now(), rows: Array.isArray(data) ? data : [] };
-  return allCache.rows;
-}
-
-async function preFallbackPage({ page, size, startDate, endDate, keyword }, signal) {
-  const kw = String(keyword ?? "").trim().toLowerCase();
-  const hay = (x) =>
-    [x.poNumber, x.buyerName, x.styleCode, ...(x.styles ?? []).map((st) => st.styleCode)]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-  const list = (await fetchAllPre(signal))
-    .filter((x) => (!startDate || x.inspectionDate >= startDate) && (!endDate || x.inspectionDate <= endDate))
-    .filter((x) => !kw || hay(x).includes(kw))
-    .sort((a, b) => String(b.createdAt ?? b.inspectionDate).localeCompare(String(a.createdAt ?? a.inspectionDate)));
-  return { rows: list.slice(page * size, page * size + size).map(preRow), total: list.length };
-}
-
 // tab: "pre" | "inline". page mulai dari 0.
 export async function fetchFinalHistoryPage(params, signal) {
   const { tab, page, size, startDate, endDate, keyword } = params;
   const base = tab === "inline" ? INL : PRE;
-  try {
-    const data = await apiFetch(
-      `${base}/paginated?${q({ page, size, startDate, endDate, keyword })}`,
-      { signal },
-    );
-    const { items, total } = readPage(data);
-    return { rows: items.map(tab === "inline" ? inlineRow : preRow), total };
-  } catch (e) {
-    if (tab === "inline" || e?.name === "AbortError" || e?.status !== 500) throw e;
-    return preFallbackPage(params, signal);
-  }
+  const data = await apiFetch(
+    `${base}/paginated?${q({ page, size, startDate, endDate, keyword })}`,
+    { signal },
+  );
+  const { items, total } = readPage(data);
+  return { rows: items.map(tab === "inline" ? inlineRow : preRow), total };
 }
 
 // detail lengkap untuk halaman Detail
@@ -168,4 +138,4 @@ export function finalUserDay(rows) {
   };
 }
 
-export const useFinalChecks = (rows) => useMemo(() => finalUserDay(rows), [rows]);
+export const useFinalChecks = (rows) => useMemo(() => finalUserDay(rows), [rows]);

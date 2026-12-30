@@ -121,6 +121,7 @@ function Sel({
 export default function FinalInspection({
   initial,
   initialTab = "pre",
+  editing = false,
   inlineInitial,
   onBack,
   onNext,
@@ -261,7 +262,7 @@ export default function FinalInspection({
     setTried(true);
     setError("");
 
-    if (current?.disabled) {
+    if (!editing && current?.disabled) {
       return setError(
         `${current.label} is ${current.note} for this PO. Please choose another purpose.`
       );
@@ -364,7 +365,7 @@ export default function FinalInspection({
         <header className="dash-head fi-head">
           <div>
             <h1 className="dash-greeting">
-              Final Inspection
+              {editing ? "Edit Final Inspection" : "Final Inspection"}
             </h1>
             <p className="dash-area">
               PRE & FINAL QUALITY CONTROL
@@ -423,7 +424,7 @@ export default function FinalInspection({
           ) : mode === "inline" ? (
             <FinalInline
               initial={inlineInitial}
-              onBack={toChooser}
+              onBack={editing ? onBack : toChooser}
               onNext={onInlineNext}
             />
           ) : (
@@ -525,7 +526,7 @@ export default function FinalInspection({
                     ))}
                   </Sel>
 
-                  {current?.disabled && (
+                  {!editing && current?.disabled && (
                     <p className="fi-hint warn">
                       {current.label} is {current.note} for this PO.
                     </p>
@@ -874,9 +875,9 @@ export default function FinalInspection({
                 <button
                   type="button"
                   className="fi-btn"
-                  onClick={toChooser}
+                  onClick={editing ? onBack : toChooser}
                 >
-                  Back
+                  {editing ? "Cancel" : "Back"}
                 </button>
 
                 <button
@@ -893,4 +894,4 @@ export default function FinalInspection({
       </div>
     </main>
   );
-}
+}

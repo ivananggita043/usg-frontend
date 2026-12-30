@@ -66,6 +66,13 @@ const rateOf = (defects, inspected) => (inspected > 0 ? r2((defects / inspected)
 const pctChange = (a, b) => (b ? r1(((a - b) / b) * 100) : 0);
 const keyOf = (s) => String(s ?? "").trim().toUpperCase();
 
+// nama area untuk ditampilkan; kosong kalau defect tidak punya area
+const areaText = (s) => {
+  const t = String(s ?? "").replace(/_/g, " ").trim();
+  if (!t || /^(tanpa area|no area|other|-)$/i.test(t)) return "";
+  return t.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 // angka contoh yang stabil (hanya untuk Active QC yang belum punya endpoint)
 const hash = (s) => {
   let h = 2166136261;
@@ -142,9 +149,11 @@ function finalDay(list, date) {
     defects += f.totalDefect ?? 0;
     (f.defects ?? []).forEach((d) => {
       const name = String(d.defectName ?? "Defect").trim();
-      const cur = names.get(keyOf(name)) ?? { name, count: 0 };
+      const area = areaText(d.defectAreaName);
+      const k = `${keyOf(name)}|${keyOf(area)}`;
+      const cur = names.get(k) ?? { name, area, count: 0 };
       cur.count += d.quantity ?? 0;
-      names.set(keyOf(name), cur);
+      names.set(k, cur);
     });
   });
   return { inspected, defects, names: [...names.values()] };
@@ -303,9 +312,9 @@ const top3 = (map, total) =>
     .sort((a, b) => b.count - a.count)
     .slice(0, 3)
     .map((d) => ({ ...d, share: total ? r1((d.count / total) * 100) : 0 }));
-const mergeInto = (map, name, count) => {
-  const k = keyOf(name);
-  const cur = map.get(k) ?? { name: String(name).trim(), count: 0 };
+const mergeInto = (map, name, count, area = "") => {
+  const k = `${keyOf(name)}|${keyOf(area)}`;
+  const cur = map.get(k) ?? { name: String(name).trim(), area, count: 0 };
   cur.count += count;
   map.set(k, cur);
 };
@@ -313,7 +322,8 @@ const cutNames = (rep) => {
   const m = new Map();
   (rep?.processSummaries ?? []).forEach((p) =>
     (p.detailRows ?? []).forEach((r) => {
-      if (r.defectTypeName && r.quantityDefect > 0) mergeInto(m, r.defectTypeName, r.quantityDefect);
+      if (r.defectTypeName && r.quantityDefect > 0)
+        mergeInto(m, r.defectTypeName, r.quantityDefect, areaText(p.processCheck));
     }),
   );
   return m;
@@ -324,6 +334,7 @@ async function loadTop(section, date) {
     const s = await summary(date, date, section);
     return (s?.topDefects ?? []).slice(0, 3).map((d) => ({
       name: d.defectName,
+      area: areaText(d.area),
       count: d.totalDefects,
       share: r1(d.percentage ?? 0),
     }));
@@ -334,7 +345,7 @@ async function loadTop(section, date) {
   }
   if (section === "final") {
     const f = finalDay(await finalList(), date);
-    return top3(new Map(f.names.map((n) => [keyOf(n.name), n])), f.defects);
+    return top3(new Map(f.names.map((n) => [`${keyOf(n.name)}|${keyOf(n.area)}`, n])), f.defects);
   }
   // all: gabungan semua section (Sewing, Washing, Finishing, Packing, Cutting, Final)
   const [sum, cut, fin, snap] = await Promise.all([
@@ -344,9 +355,9 @@ async function loadTop(section, date) {
     daySnapshot(date),
   ]);
   const m = new Map();
-  (sum?.topDefects ?? []).forEach((d) => mergeInto(m, d.defectName, d.totalDefects));
-  cutNames(cut).forEach((v) => mergeInto(m, v.name, v.count));
-  finalDay(fin, date).names.forEach((v) => mergeInto(m, v.name, v.count));
+  (sum?.topDefects ?? []).forEach((d) => mergeInto(m, d.defectName, d.totalDefects, areaText(d.area)));
+  cutNames(cut).forEach((v) => mergeInto(m, v.name, v.count, v.area));
+  finalDay(fin, date).names.forEach((v) => mergeInto(m, v.name, v.count, v.area));
   return top3(m, totalsOf(snap).defects);
 }
 
@@ -372,7 +383,7 @@ async function loadLineTop(date, lineId) {
     .filter((d) => d.totalDefects > 0)
     .sort((a, b) => b.totalDefects - a.totalDefects)
     .slice(0, 3)
-    .map((d) => ({ name: d.defectTypeName, count: d.totalDefects, share: total ? r1((d.totalDefects / total) * 100) : 0 }));
+    .map((d) => ({ name: d.defectTypeName, area: areaText(d.areaName ?? d.defectAreaName ?? d.area), count: d.totalDefects, share: total ? r1((d.totalDefects / total) * 100) : 0 }));
 }
 
 /* ---------- hook: ambil data, simpan hasil terakhir saat penyegaran gagal ---------- */
@@ -417,4 +428,4 @@ export function useLiveTick(ms = REFRESH_MS) {
     return () => clearInterval(t);
   }, [ms]);
   return state;
-}
+}

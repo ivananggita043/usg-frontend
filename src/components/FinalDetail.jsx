@@ -81,6 +81,9 @@ export default function FinalDetail({
   user = {},
   onNavigate,
   onLogout,
+  canManage = false,
+  onEdit,
+  onDelete,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState("history");
@@ -90,6 +93,7 @@ export default function FinalDetail({
   const [moreDef, setMoreDef] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDel, setConfirmDel] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -183,6 +187,19 @@ export default function FinalDetail({
         e?.message || "Could not download the Excel file."
       );
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError("");
+
+    try {
+      await onDelete?.(data);
+    } catch (e) {
+      setError(e?.message || "Could not delete this inspection.");
+      setConfirmDel(false);
       setBusy(false);
     }
   };
@@ -378,29 +395,30 @@ export default function FinalDetail({
                   No defects recorded.
                 </p>
               ) : (
-                <table className="fv-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="n">No</th>
-                      <th scope="col">Area</th>
-                      <th scope="col">Type</th>
-                      <th scope="col" className="r">Major</th>
-                      <th scope="col" className="r">Minor</th>
-                    </tr>
-                  </thead>
+                <ol className="fv-def">
+                  {defShown.map((d, i) => (
+                    <li key={`${d.name}-${i}`}>
+                      <span className="no" aria-hidden="true">{i + 1}</span>
 
-                  <tbody>
-                    {defShown.map((d, i) => (
-                      <tr key={`${d.name}-${i}`}>
-                        <td className="n">{i + 1}</td>
-                        <td>{d.area}</td>
-                        <td>{d.name}</td>
-                        <td className="r">{d.major}</td>
-                        <td className="r">{d.minor}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                      <div className="tx">
+                        <b className="nm">{d.name}</b>
+                        <span className="ar">
+                          <small>Area</small>
+                          {d.area && d.area !== "–" ? d.area : "No area"}
+                        </span>
+                      </div>
+
+                      <div className="qt">
+                        {d.major > 0 && (
+                          <span className="major">Major <b>{d.major}</b></span>
+                        )}
+                        {d.minor > 0 && (
+                          <span className="minor">Minor <b>{d.minor}</b></span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               )}
 
               {defectRows.length > DEF_PREVIEW && (
@@ -442,8 +460,65 @@ export default function FinalDetail({
               {busy ? "Preparing file…" : "Generate Excel"}
             </button>
           </div>
+
+          {canManage && (
+            <div className="fi-actions fv-manage">
+              <button
+                type="button"
+                className="fi-btn danger"
+                onClick={() => setConfirmDel(true)}
+                disabled={busy}
+              >
+                Delete
+              </button>
+              <button
+                type="button"
+                className="fi-btn edit"
+                onClick={() => onEdit?.(data)}
+                disabled={busy}
+              >
+                Edit
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {confirmDel && (
+        <div className="fv-modal" role="presentation">
+          <div
+            className="fv-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="fv-del-t"
+            aria-describedby="fv-del-d"
+          >
+            <h2 id="fv-del-t">Delete this inspection?</h2>
+            <p id="fv-del-d">
+              {data.poNumber ? `PO ${data.poNumber}` : "This record"} will be
+              permanently deleted. This cannot be undone.
+            </p>
+            <div className="fv-dialog-actions">
+              <button
+                type="button"
+                className="fi-btn"
+                onClick={() => setConfirmDel(false)}
+                disabled={busy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="fi-btn danger solid"
+                onClick={remove}
+                disabled={busy}
+              >
+                {busy ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <MenuDrawer
         open={menuOpen}
@@ -460,4 +535,4 @@ export default function FinalDetail({
       />
     </main>
   );
-}
+}

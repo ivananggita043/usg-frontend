@@ -1,9 +1,92 @@
 import { apiDownload, apiFetch } from "./client.js";
+import { AQL_LEVELS, DEFAULT_AQL_LEVEL } from "../config/final.js";
 export const INSPECTION_LEVELS = ["I", "II", "III"];
 
 // POST /final/inspections -> FinalInspectionResponse
 export const createFinalInspection = (body) =>
     apiFetch("/final/inspections", { method: "POST", body });
+
+// PUT /final/inspections/{id} -> FinalInspectionResponse (admin dan super admin)
+export const updateFinalInspection = (id, body) =>
+    apiFetch(`/final/inspections/${encodeURIComponent(id)}`, { method: "PUT", body });
+
+// DELETE /final/inspections/{id}
+export const deleteFinalInspection = (id) =>
+    apiFetch(`/final/inspections/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+// Data Final dari server -> draft yang sama dengan isian halaman 1-4, supaya form bisa diedit.
+// null = tidak bisa diedit di form ini (mis. lebih dari satu style).
+export function finalToDraft(saved) {
+    const styles = saved?.styles ?? [];
+    if (styles.length > 1) return null;
+    const st = styles[0];
+    const rows = (st?.colors ?? []).map((c, i) => ({
+        key: `e${i}`,
+        colorId: c.styleColorId ?? "",
+        order: String(c.qtyOrder ?? ""),
+        ready: String(c.qtyReady ?? ""),
+    }));
+    const aql = AQL_LEVELS.find((a) => Number(a) === Number(saved.aqlLevel)) ?? DEFAULT_AQL_LEVEL;
+    const form = {
+        purpose: saved.purpose,
+        aql,
+        inspectionLevel: saved.inspectionLevel ?? "II",
+        po: saved.poNumber ?? "",
+        date: String(saved.inspectionDate ?? "").slice(0, 10),
+        delivery: String(saved.deliveryDate ?? "").slice(0, 10),
+        buyerId: saved.buyerId ?? "",
+        styleId: st?.styleId ?? "",
+        fabric: saved.contentFabric ?? "",
+        rows: rows.length ? rows : [{ key: "e0", colorId: "", order: "", ready: "" }],
+    };
+    const accessories = (saved.accessories ?? []).filter((a) => a.accessoryId && a.status);
+    const acc = Object.fromEntries(accessories.map((a) => [a.accessoryId, a.status]));
+    const defects = (saved.defects ?? []).map((d, i) => ({
+        key: `e${i}`,
+        cat: "",
+        areaKey: d.defectAreaId ?? "_none",
+        defectId: d.defectTypeId,
+        severity: d.severity,
+        qty: String(d.quantity ?? ""),
+    }));
+    return {
+        form,
+        acc,
+        defects,
+        counts: { major: saved.totalMajor ?? 0, minor: saved.totalMinor ?? 0 },
+        extra: {
+            carton: saved.cartonSampling == null ? "" : String(saved.cartonSampling),
+            inspector: saved.inspectedBy ?? "",
+            comment: saved.additionalComment ?? "",
+        },
+        request: {
+            inspectionDate: form.date,
+            inspectionLevel: form.inspectionLevel,
+            poNumber: form.po.trim(),
+            deliveryDate: form.delivery || null,
+            buyerId: form.buyerId,
+            contentFabric: form.fabric.trim() || null,
+            purpose: form.purpose,
+            aqlLevel: Number(form.aql),
+            styles: [
+                {
+                    styleId: form.styleId,
+                    colors: form.rows.map((r) => ({
+                        styleColorId: r.colorId,
+                        qtyOrder: Number(r.order),
+                        qtyReady: Number(r.ready || 0),
+                    })),
+                },
+            ],
+            accessories: accessories.map((a) => ({ accessoryId: a.accessoryId, status: a.status })),
+            defects: defects.map((d) => ({
+                defectTypeId: d.defectId,
+                severity: d.severity,
+                quantity: Number(d.qty),
+            })),
+        },
+    };
+}
 
 const RESULT = {
     SHIPMENT_RELEASE: "SHIPMENT RELEASE",
@@ -72,4 +155,4 @@ export async function downloadFinalExcel(id, poNumber) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+}

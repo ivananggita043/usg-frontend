@@ -2,6 +2,7 @@ import { useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import {
   createFinalInspection,
+  updateFinalInspection,
   friendlyFinalError,
 } from "../api/finalInspection.js";
 import "./FinalInspection.css";
@@ -15,6 +16,7 @@ export default function FinalAdditional({
   draft,
   initial,
   defaultInspector = "",
+  editId = null,
   onBack,
   onSubmitted,
 }) {
@@ -49,7 +51,9 @@ export default function FinalAdditional({
         additionalComment: comment.trim() || null,
       };
 
-      const saved = await createFinalInspection(payload);
+      const saved = editId
+        ? await updateFinalInspection(editId, payload)
+        : await createFinalInspection(payload);
       onSubmitted?.(saved, {
         carton,
         inspector: inspector.trim(),
@@ -70,7 +74,9 @@ export default function FinalAdditional({
       <div className="fi-inner">
         <header className="dash-head fi-head">
           <div>
-            <h1 className="dash-greeting">Final Inspection</h1>
+            <h1 className="dash-greeting">
+              {editId ? "Edit Final Inspection" : "Final Inspection"}
+            </h1>
             <p className="dash-area">PRE & FINAL QUALITY CONTROL</p>
           </div>
         </header>
@@ -153,11 +159,11 @@ export default function FinalAdditional({
               onClick={submit}
               disabled={busy}
             >
-              {busy ? "Submitting…" : "Submit"}
+              {busy ? (editId ? "Saving…" : "Submitting…") : editId ? "Save changes" : "Submit"}
             </button>
           </div>
         </div>
       </div>
     </main>
   );
-}
+}

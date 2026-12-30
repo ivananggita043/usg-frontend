@@ -32,12 +32,13 @@ const ACC_PREVIEW = 2;
 const DEF_PREVIEW = 3;
 
 // data = InlineInspectionResponse dari backend (POST atau GET /final/inline-inspections/{id})
-export default function InlineDetail({ data, onBack }) {
+export default function InlineDetail({ data, onBack, canManage = false, onEdit, onDelete }) {
   const [accTotal, setAccTotal] = useState(null); // jumlah semua aksesori, untuk "not filled"
   const [moreAcc, setMoreAcc] = useState(false);
   const [moreDef, setMoreDef] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDel, setConfirmDel] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -70,6 +71,18 @@ export default function InlineDetail({ data, onBack }) {
     } catch (e) {
       setError(e?.message || "Could not download the Excel file.");
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await onDelete?.(data);
+    } catch (e) {
+      setError(e?.message || "Could not delete this inspection.");
+      setConfirmDel(false);
       setBusy(false);
     }
   };
@@ -205,26 +218,23 @@ export default function InlineDetail({ data, onBack }) {
             {defects.length === 0 ? (
               <p className="fi-hint">No defects recorded.</p>
             ) : (
-              <table className="iv-table">
-                <thead>
-                  <tr>
-                    <th scope="col" className="n"><span className="sr">No.</span></th>
-                    <th scope="col">Area</th>
-                    <th scope="col">Type</th>
-                    <th scope="col" className="r">Qty</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {defShown.map((d, i) => (
-                    <tr key={d.defectTypeId ?? i}>
-                      <td className="n">{i + 1}</td>
-                      <td>{d.defectAreaName || "–"}</td>
-                      <td>{d.defectName}</td>
-                      <td className="r">{num(d.quantity)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ol className="iv-def">
+                {defShown.map((d, i) => (
+                  <li key={d.defectTypeId ?? i}>
+                    <span className="no" aria-hidden="true">{i + 1}</span>
+
+                    <div className="tx">
+                      <b className="nm">{d.defectName}</b>
+                      <span className="ar">
+                        <small>Area</small>
+                        {d.defectAreaName || "No area"}
+                      </span>
+                    </div>
+
+                    <span className="qt">Qty <b>{num(d.quantity)}</b></span>
+                  </li>
+                ))}
+              </ol>
             )}
             {defects.length > DEF_PREVIEW && (
               <button type="button" className="iv-more" aria-expanded={moreDef} onClick={() => setMoreDef((v) => !v)}>
@@ -253,7 +263,37 @@ export default function InlineDetail({ data, onBack }) {
             {busy ? "Preparing file…" : "Generate Excel"}
           </button>
         </div>
+
+        {canManage && (
+          <div className="fi-actions iv-manage">
+            <button type="button" className="fi-btn danger" onClick={() => setConfirmDel(true)} disabled={busy}>
+              Delete
+            </button>
+            <button type="button" className="fi-btn edit" onClick={() => onEdit?.(data)} disabled={busy}>
+              Edit
+            </button>
+          </div>
+        )}
       </div>
+
+      {confirmDel && (
+        <div className="fv-modal" role="presentation">
+          <div className="fv-dialog" role="alertdialog" aria-modal="true" aria-labelledby="iv-del-t" aria-describedby="iv-del-d">
+            <h2 id="iv-del-t">Delete this inspection?</h2>
+            <p id="iv-del-d">
+              INL-{code} will be permanently deleted. This cannot be undone.
+            </p>
+            <div className="fv-dialog-actions">
+              <button type="button" className="fi-btn" onClick={() => setConfirmDel(false)} disabled={busy}>
+                Cancel
+              </button>
+              <button type="button" className="fi-btn danger solid" onClick={remove} disabled={busy}>
+                {busy ? "Deleting…" : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
-}
+}

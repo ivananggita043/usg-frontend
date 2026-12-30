@@ -1,0 +1,114 @@
+.dq {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1.5px solid #cfd5ea;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.dq-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f2a5a;
+}
+
+.dq-cap small {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dq-cap small.ok {
+  color: #1b7a4a;
+}
+
+.dq-cap small.bad {
+  color: #b3261e;
+}
+
+.dq-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.dq-row span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #3b4570;
+  overflow-wrap: anywhere;
+}
+
+.dq-row input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-size: 18px;
+  text-align: center;
+  border: 1.5px solid #cfd5ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2a5a;
+}
+
+.dq-row input:focus {
+  outline: none;
+  border-color: #3748a1;
+  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.18);
+}
+
+/* pemilih jenis defect di lembar edit */
+.dp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 16px;
+  color: #1f2a5a;
+  background: #fff;
+  border: 1.5px solid #cfd5ea;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.dp-chip i {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-style: normal;
+  font-size: 13px;
+  color: #fff;
+  border: 1.5px solid #9aa3c7;
+  border-radius: 50%;
+}
+
+.dp-chip.on {
+  border-color: #3748a1;
+  background: #eef0fb;
+  font-weight: 700;
+}
+
+.dp-chip.on i {
+  background: #3748a1;
+  border-color: #3748a1;
+}
+
+.hs-defect-wrap {
+  grid-column: 1 / -1;
+}

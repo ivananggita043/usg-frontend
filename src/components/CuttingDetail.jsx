@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import "./InspectionDetail.css";
 import "./DetailTheme.css";
 import "./CuttingDetail.css";
+import { itemDefects } from "../api/cutting.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -59,8 +60,9 @@ export default function CuttingDetail({
     const m = new Map();
     items.forEach((i) => {
       if (!(i.quantityDefect > 0)) return;
-      const name = i.defectTypeName || "Defect";
-      m.set(name, (m.get(name) ?? 0) + i.quantityDefect);
+      itemDefects(i).forEach((d) => {
+        m.set(d.name, (m.get(d.name) ?? 0) + d.quantity);
+      });
     });
     return [...m.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   }, [items]);
@@ -179,7 +181,25 @@ export default function CuttingDetail({
                       <div><dt>Operator</dt><dd>{i.operatorName || "-"}</dd></div>
                       <div><dt>QTY Inspect</dt><dd>{fmt(q)}</dd></div>
                       <div><dt>QTY Defect</dt><dd className={d > 0 ? "bad" : ""}>{fmt(d)}</dd></div>
-                      {d > 0 && i.defectTypeName ? <div className="full"><dt>Defect type</dt><dd>{i.defectTypeName}</dd></div> : null}
+                      {d > 0 && itemDefects(i).length ? <div className="full"><dt>Defect type</dt><dd>{itemDefects(i).map((x) => x.name).join(", ")}</dd></div> : null}
+                      {(i.panels ?? []).length > 0 ? (
+                        <div className="full">
+                          <dt>Panel checked</dt>
+                          <dd>{i.panels
+                              .map((p) =>
+                                p.defectQuantity > 0
+                                  ? `${p.panel} ${p.quantity} (${p.defectQuantity} defect${
+                                      (p.defects ?? []).length > 0
+                                        ? `: ${p.defects
+                                            .map((x) => `${x.defectTypeName || "Defect"} ${x.quantity}`)
+                                            .join(", ")}`
+                                        : ""
+                                    })`
+                                  : `${p.panel} ${p.quantity}`,
+                              )
+                              .join(" · ")}</dd>
+                        </div>
+                      ) : null}
                     </dl>
                   </li>
                 );

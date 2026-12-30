@@ -1,7 +1,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import { CUTTING_PROCESSES } from "../config/cuttingProcesses.js";
+import {
+  CUTTING_PROCESSES,
+  PANEL_PROCESSES,
+  panelsToBody,
+  sumPanels,
+  panelError,
+  aggregatePanelTypes,
+  defectRows,
+  defectError,
+} from "../config/cuttingProcesses.js";
+import PanelFields from "./PanelFields.jsx";
+import DefectQty from "./DefectQty.jsx";
 import {
   fetchDefectTypes,
   createCuttingInspection,
@@ -22,7 +33,11 @@ const emptyStyle = () => ({
   defect: "",
   operator: "",
   defectTypes: [],
+  defectQty: {},
   otherNote: "",
+  panels: {},
+  panelDef: {},
+  panelTypes: {},
 });
 
 const emptyProcess = () => ({ styles: [emptyStyle()] });
@@ -260,10 +275,19 @@ export default function CuttingCheck({
         : e.target.value,
     });
 
+  // boleh memilih lebih dari satu jenis defect
   const toggleDefect = (i, id) =>
-    upd(i, (s) => ({
-      defectTypes: s.defectTypes[0] === id ? [] : [id],
-    }));
+    upd(i, (s) => {
+      const on = s.defectTypes.includes(id);
+      const { [id]: _drop, ...rest } = s.defectQty;
+
+      return {
+        defectTypes: on
+          ? s.defectTypes.filter((x) => x !== id)
+          : [...s.defectTypes, id],
+        defectQty: on ? rest : s.defectQty,
+      };
+    });
 
   const addStyle = () => {
     if (!proc) return;
@@ -341,7 +365,16 @@ export default function CuttingCheck({
       }
 
       if (!Number(s.inspect)) {
-        return setError(`${tag}: QTY INSP is required.`);
+        return setError(
+          PANEL_PROCESSES.includes(proc.key)
+            ? `${tag}: enter the checked quantity for at least one panel.`
+            : `${tag}: QTY INSP is required.`
+        );
+      }
+
+      if (PANEL_PROCESSES.includes(proc.key)) {
+        const pErr = panelError(s.panels, s.panelDef, s.panelTypes);
+        if (pErr) return setError(`${tag}: ${pErr}`);
       }
 
       if (s.defect === "") {
@@ -356,11 +389,14 @@ export default function CuttingCheck({
         );
       }
 
-      if (
-        Number(s.defect) > 0 &&
-        s.defectTypes.length !== 1
-      ) {
-        return setError(`${tag}: select one defect type.`);
+      const dErr = defectError(
+        s.defectTypes,
+        s.defectQty,
+        Number(s.defect) || 0
+      );
+
+      if (dErr) {
+        return setError(`${tag}: ${dErr}`);
       }
 
       if (!s.operator.trim()) {
@@ -397,6 +433,18 @@ export default function CuttingCheck({
             Number(s.defect) > 0
               ? s.defectTypes[0]
               : null,
+          // format baru backend: daftar defect dan panel per style
+          defects:
+            Number(s.defect) > 0
+              ? defectRows(
+                s.defectTypes,
+                s.defectQty,
+                Number(s.defect)
+              )
+              : [],
+          panels: PANEL_PROCESSES.includes(proc.key)
+            ? panelsToBody(s.panels, s.panelDef, s.panelTypes)
+            : [],
         })),
       });
 
@@ -673,14 +721,20 @@ export default function CuttingCheck({
                     <Field
                       label="QTY INSP"
                       inputMode="numeric"
+                      className={PANEL_PROCESSES.includes(proc.key) ? "ro" : ""}
                       value={s.inspect}
+                      readOnly={PANEL_PROCESSES.includes(proc.key)}
+                      tabIndex={PANEL_PROCESSES.includes(proc.key) ? -1 : undefined}
                       onChange={onDigits(i, "inspect")}
                     />
 
                     <Field
                       label="QTY DEFF"
                       inputMode="numeric"
+                      className={PANEL_PROCESSES.includes(proc.key) ? "ro" : ""}
                       value={s.defect}
+                      readOnly={PANEL_PROCESSES.includes(proc.key)}
+                      tabIndex={PANEL_PROCESSES.includes(proc.key) ? -1 : undefined}
                       onChange={onDigits(i, "defect")}
                     />
 
@@ -706,19 +760,46 @@ export default function CuttingCheck({
                     onChange={onText(i, "operator")}
                   />
 
+                  {PANEL_PROCESSES.includes(proc.key) && (
+                    <PanelFields
+                      value={s.panels}
+                      defects={s.panelDef}
+                      ptypes={s.panelTypes}
+                      types={typeList}
+                      disabled={busy}
+                      onChange={(panels, panelDef, panelTypes) => {
+                        const c = sumPanels(panels);
+                        const agg = aggregatePanelTypes(panelDef, panelTypes);
+                        upd(i, {
+                          panels,
+                          panelDef,
+                          panelTypes,
+                          inspect: c > 0 ? String(c) : "",
+                          defect: c > 0 ? String(sumPanels(panelDef)) : "",
+                          defectTypes: agg.typeIds,
+                          defectQty: agg.typeQty,
+                        });
+                      }}
+                    />
+                  )}
+
                   <div className="cc-block">
                     <p className="cc-cap">
                       Detail Defect
 
                       <small>
                         {Number(s.defect) > 0
-                          ? s.defectTypes.length > 0
-                            ? "1 selected"
-                            : "select one"
+                          ? PANEL_PROCESSES.includes(proc.key)
+                            ? "choose the types inside each panel above"
+                            : s.defectTypes.length > 0
+                              ? `${s.defectTypes.length} selected`
+                              : "select one or more"
                           : "only if there are defects"}
                       </small>
                     </p>
 
+                    {!PANEL_PROCESSES.includes(proc.key) && (
+                      <>
                     {typesError && (
                       <p className="cc-warn">{typesError}</p>
                     )}
@@ -763,6 +844,19 @@ export default function CuttingCheck({
                         );
                       })}
                     </div>
+
+                    <DefectQty
+                      items={s.defectTypes.map((id) => ({
+                        id,
+                        name: nameOf(proc.key, id),
+                      }))}
+                      qty={s.defectQty}
+                      total={Number(s.defect) || 0}
+                      disabled={busy}
+                      onChange={(defectQty) => upd(i, { defectQty })}
+                    />
+                      </>
+                    )}
 
                     {otherSelected && (
                       <Field

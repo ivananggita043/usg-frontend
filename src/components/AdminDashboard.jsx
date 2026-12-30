@@ -468,6 +468,7 @@ export default function AdminDashboard({
             fallbackTypes={topDefects}
             color={colorAt}
             inspected={overview.total}
+            hideAreas={sec === "packing"}
             scope={`All ${sec} ${sec === "sewing" || sec === "finishing" ? "lines" : "checks"}`}
           />
         )}

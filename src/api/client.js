@@ -11,6 +11,8 @@ export class ApiError extends Error {
   }
 }
 
+export const DATA_CHANGED = "usg:data-changed";
+
 // dipanggil saat server menjawab 401 untuk permintaan yang memakai token
 let onUnauthorized = null;
 export const setUnauthorizedHandler = (fn) => {
@@ -51,7 +53,12 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
     }
   }
 
-  if (res.ok) return data;
+  if (res.ok) {
+    // data berubah (input, edit, hapus): dashboard live ikut menyegarkan diri
+    if (method !== "GET" && !path.startsWith("/auth"))
+      window.dispatchEvent(new Event(DATA_CHANGED));
+    return data;
+  }
 
   if (res.status === 401 && auth && onUnauthorized) onUnauthorized();
 

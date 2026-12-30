@@ -43,6 +43,8 @@ export function inlineToDraft(saved) {
     cat: d.category ? String(d.category).toUpperCase() : "",
     areaKey: d.defectAreaId ?? "_none",
     defectId: d.defectTypeId,
+    name: d.defectName ?? "",
+    areaName: d.defectAreaName ?? "",
     severity: "",
     qty: sv(d.quantity),
   }));

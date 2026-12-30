@@ -100,7 +100,7 @@ export default function InspectionDetail({
       const area = t ? t.areaName || nice(t.category) || "Other" : "Unknown";
       const g = m.get(area) ?? { name: area, total: 0, types: [] };
       g.total += d.quantity;
-      g.types.push({ name: t?.name ?? "Defect", count: d.quantity });
+      g.types.push({ name: t?.name ?? "Unknown defect", count: d.quantity });
       m.set(area, g);
     });
     return [...m.values()]

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiFetch } from "./client.js";
+import { apiFetch, DATA_CHANGED } from "./client.js";
 
 /* Data dashboard Live Monitoring: data asli dari endpoint publik /visitor/... (tanpa login).
    Sumber:
@@ -11,7 +11,7 @@ import { apiFetch } from "./client.js";
    - Per jam dan Top 3 defect tiap line:  GET /visitor/inspection/reports/daily/line?date&lineId=
    Active QC belum punya endpoint, jadi tetap data contoh (diberi tanda). */
 export const IS_SAMPLE = false;
-export const REFRESH_MS = 30000;
+export const REFRESH_MS = 30 * 60 * 1000; // cadangan: maksimal 30 menit sekali (hemat egress Supabase)
 
 export const SECTION_OPTIONS = [
   ["cutting", "Cutting"],
@@ -424,8 +424,28 @@ export const useLineTop = (date, lineId) => useLive(["lt", date, lineId], () => 
 export function useLiveTick(ms = REFRESH_MS) {
   const [state, setState] = useState(() => ({ tick: 0, updatedAt: new Date() }));
   useEffect(() => {
-    const t = setInterval(() => setState((s) => ({ tick: s.tick + 1, updatedAt: new Date() })), ms);
-    return () => clearInterval(t);
+    let last = Date.now();
+    const bump = () => {
+      last = Date.now();
+      setState((s) => ({ tick: s.tick + 1, updatedAt: new Date() }));
+    };
+    // cadangan berkala (tab yang tidak dilihat dilewati)
+    const t = setInterval(() => {
+      if (!document.hidden) bump();
+    }, ms);
+    // segarkan setiap ada input, edit, atau hapus data
+    const onChange = () => bump();
+    // kembali ke tab setelah lama: segarkan bila data sudah terlalu lama
+    const onVisible = () => {
+      if (!document.hidden && Date.now() - last >= ms) bump();
+    };
+    window.addEventListener(DATA_CHANGED, onChange);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener(DATA_CHANGED, onChange);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [ms]);
   return state;
 }

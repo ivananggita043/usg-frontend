@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
 import { fetchInlineAccessories } from "../api/inlineLookup.js";
 import { downloadInlineExcel } from "../api/inlineInspection.js";
+import "./DashboardUser.css";
 import "./FinalInspection.css";
+import "./FinalDetail.css";
 import "./InlineDetail.css";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -28,6 +30,41 @@ const STAGES = [
   ["transfer", "Transfer"],
   ["polybag", "Polybag"],
 ];
+function Card({ id, title, children }) {
+  return (
+    <section className="fi-card" aria-labelledby={id}>
+      <h2 id={id} className="fi-h">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Info({ items }) {
+  return (
+    <dl className="fv-kv">
+      {items.map(([label, value, wide]) => (
+        <div key={label} className={wide ? "wide" : ""}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Tiles({ items, two = false }) {
+  return (
+    <div className={`fv-tiles${two ? " two" : ""}`}>
+      {items.map(([tone, value, label]) => (
+        <div key={label} className={`fv-tile ${tone}`}>
+          <strong>{value}</strong>
+          <span>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const ACC_PREVIEW = 2;
 const DEF_PREVIEW = 3;
 
@@ -91,189 +128,195 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
     <main className="fi">
       <StatusBar />
 
-      <header className="fi-head">
-        <button type="button" className="fi-back" aria-label="Back" onClick={onBack}>
-          <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-            <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="fi-title">
-          Final Inspection · <b>INLINE #{code}</b>
-        </h1>
-      </header>
-
-      <div className="fi-body">
-        {error && (
-          <p className="fi-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        {/* ---------- hasil ---------- */}
-        <section className={`iv-banner ${result.tone}`} aria-label="Result">
-          <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-            <circle cx="19" cy="19" r="19" fill="currentColor" />
-            {result.tone === "reject" ? (
-              <path d="M12 12l14 14M26 12 12 26" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
-            ) : result.tone === "none" ? (
-              <path d="M11 19h16" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
-            ) : (
-              <path d="M10.5 19.5l5.5 5.5 11.5-12" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-            )}
-          </svg>
-          <div>
-            <p className="iv-result">{result.label}</p>
-            <p className="iv-by">
-              Submitted on {dateOfInstant(data.createdAt)}
-              {data.inspector ? ` by ${data.inspector}` : ""}
-            </p>
-          </div>
-        </section>
-
-        <div className="iv-cols">
-          {/* ---------- Summary ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-sum">
-            <h2 id="iv-sum" className="fi-h">Summary</h2>
-            <dl className="iv-kv">
-              <div><dt>Purpose</dt><dd>{PURPOSE[data.purpose] ?? "–"}</dd></div>
-              <div><dt>Inspection ID</dt><dd>{code || "–"}</dd></div>
-            </dl>
-            <div className="iv-tiles two">
-              <div className="iv-tile gray"><strong>{num(data.totalQtyInspect)}</strong><span>Total Inspect</span></div>
-              <div className="iv-tile red"><strong>{num(totalDefect)}</strong><span>Total Defect</span></div>
-            </div>
-          </section>
-
-          {/* ---------- Inspection Information ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-info">
-            <h2 id="iv-info" className="fi-h">Inspection Information</h2>
-            <dl className="iv-kv">
-              <div><dt>Date</dt><dd>{dateText(data.inspectionDate)}</dd></div>
-              <div><dt>Line</dt><dd>{data.lineName || "–"}</dd></div>
-              <div><dt>Buyer</dt><dd>{data.buyerName || "–"}</dd></div>
-              <div><dt>Style</dt><dd>{data.styleCode || "–"}</dd></div>
-              <div><dt>Color</dt><dd>{data.colorName || "–"}</dd></div>
-              <div><dt>Qty order</dt><dd>{num(data.qtyOrder)}</dd></div>
-              <div><dt>Special process</dt><dd>{data.specialProcess || "–"}</dd></div>
-              <div><dt>Content fabric</dt><dd>{data.contentFabric || "–"}</dd></div>
-              <div className="wide"><dt>Qty inspect</dt><dd>{num(data.totalQtyInspect)}</dd></div>
-            </dl>
-          </section>
-
-          {/* ---------- Production Status ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-prod">
-            <h2 id="iv-prod" className="fi-h">Production Status</h2>
-            <table className="iv-table">
-              <thead>
-                <tr>
-                  <th scope="col" className="n"><span className="sr">No.</span></th>
-                  <th scope="col">Section</th>
-                  <th scope="col" className="r">Qty</th>
-                </tr>
-              </thead>
-              <tbody>
-                {STAGES.map(([k, label], i) => (
-                  <tr key={k}>
-                    <td className="n">{i + 1}</td>
-                    <td>{label}</td>
-                    <td className="r">{num(status[k])}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          {/* ---------- Accessory ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-acc">
-            <h2 id="iv-acc" className="fi-h">Accessory</h2>
-            <div className="iv-tiles">
-              <div className="iv-tile green"><strong>{num(okCount)}</strong><span>YES (V)</span></div>
-              <div className="iv-tile orange"><strong>{num(noCount)}</strong><span>No (X)</span></div>
-              <div className="iv-tile gray"><strong>{notFilled ?? "–"}</strong><span>not filled</span></div>
-            </div>
-            {accessories.length === 0 ? (
-              <p className="fi-hint">No accessories were checked.</p>
-            ) : (
-              <ul className="iv-acc">
-                {accShown.map((a, i) => (
-                  <li key={a.accessoryId ?? i}>
-                    <span className="nm">{a.accessoryName}</span>
-                    <span className={`iv-mark ${a.status === "V" ? "v" : "x"}`} aria-label={a.status === "V" ? "Yes" : "No"}>
-                      {a.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {accessories.length > ACC_PREVIEW && (
-              <button type="button" className="iv-more" aria-expanded={moreAcc} onClick={() => setMoreAcc((v) => !v)}>
-                {moreAcc ? "Show fewer accessories" : "View more accessories"}
-              </button>
-            )}
-          </section>
-
-          {/* ---------- Defect ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-def">
-            <h2 id="iv-def" className="fi-h">Defect</h2>
-            {defects.length === 0 ? (
-              <p className="fi-hint">No defects recorded.</p>
-            ) : (
-              <ol className="iv-def">
-                {defShown.map((d, i) => (
-                  <li key={d.defectTypeId ?? i}>
-                    <span className="no" aria-hidden="true">{i + 1}</span>
-
-                    <div className="tx">
-                      <b className="nm">{d.defectName}</b>
-                      <span className="ar">
-                        <small>Area</small>
-                        {d.defectAreaName || "No area"}
-                      </span>
-                    </div>
-
-                    <span className="qt">Qty <b>{num(d.quantity)}</b></span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {defects.length > DEF_PREVIEW && (
-              <button type="button" className="iv-more" aria-expanded={moreDef} onClick={() => setMoreDef((v) => !v)}>
-                {moreDef ? "Show fewer defects" : "View more defects"}
-              </button>
-            )}
-          </section>
-
-          {/* ---------- Additional Comment ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-com">
-            <h2 id="iv-com" className="fi-h">Additional Comment</h2>
-            <p className="iv-text">{data.additionalComment || "No comment."}</p>
-          </section>
-
-          {/* ---------- Signature ---------- */}
-          <section className="fi-card iv-card" aria-labelledby="iv-sig">
-            <h2 id="iv-sig" className="fi-h">Signature</h2>
-            <dl className="iv-kv">
-              <div className="wide"><dt>Inspected by</dt><dd>{data.inspector || "–"}</dd></div>
-            </dl>
-          </section>
-        </div>
-
-        <div className="fi-actions">
-          <button type="button" className="fi-btn primary" onClick={excel} disabled={busy}>
-            {busy ? "Preparing file…" : "Generate Excel"}
+      <div className="fi-inner">
+        <header className="dash-head fi-head">
+          <button type="button" className="fv-back" aria-label="Back" onClick={onBack}>
+            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
+              <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
-        </div>
 
-        {canManage && (
-          <div className="fi-actions iv-manage">
-            <button type="button" className="fi-btn danger" onClick={() => setConfirmDel(true)} disabled={busy}>
-              Delete
-            </button>
-            <button type="button" className="fi-btn edit" onClick={() => onEdit?.(data)} disabled={busy}>
-              Edit
+          <div className="fv-headtx">
+            <h1 className="dash-greeting">Final Inspection</h1>
+            <p className="dash-area">INLINE · #{code}</p>
+          </div>
+        </header>
+
+        <div className="fi-body">
+          {error && (
+            <p className="fi-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <section className={`fv-banner ${result.tone}`} aria-label="Result">
+            <span className="fv-icon" aria-hidden="true">
+              {result.tone === "reject" ? "✕" : result.tone === "release" ? "✓" : "?"}
+            </span>
+
+            <div>
+              <p className="fv-result">{result.label}</p>
+              <p className="fv-by">
+                Submitted on {dateOfInstant(data.createdAt)}
+                {data.inspector ? ` by ${data.inspector}` : ""}
+              </p>
+            </div>
+          </section>
+
+          <div className="fv-cols">
+            <Card id="iv-sum" title="Summary">
+              <Info
+                items={[
+                  ["Purpose", PURPOSE[data.purpose] ?? "–"],
+                  ["Inspection ID", code || "–"],
+                ]}
+              />
+              <Tiles
+                two
+                items={[
+                  ["blue", num(data.totalQtyInspect), "Total Inspect"],
+                  ["red", num(totalDefect), "Total Defect"],
+                ]}
+              />
+            </Card>
+
+            <Card id="iv-info" title="Inspection Information">
+              <Info
+                items={[
+                  ["Date", dateText(data.inspectionDate)],
+                  ["Line", data.lineName || "–"],
+                  ["Buyer", data.buyerName || "–"],
+                  ["Style", data.styleCode || "–"],
+                  ["Color", data.colorName || "–"],
+                  ["Qty order", num(data.qtyOrder)],
+                  ["Special process", data.specialProcess || "–"],
+                  ["Qty inspect", num(data.totalQtyInspect)],
+                  ["Content fabric", data.contentFabric || "–", true],
+                ]}
+              />
+            </Card>
+
+            <Card id="iv-prod" title="Production Status">
+              <table className="fv-table">
+                <thead>
+                  <tr>
+                    <th scope="col" className="n">No</th>
+                    <th scope="col">Section</th>
+                    <th scope="col" className="r">Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STAGES.map(([k, label], i) => (
+                    <tr key={k}>
+                      <td className="n">{i + 1}</td>
+                      <td>{label}</td>
+                      <td className="r">{num(status[k])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+
+            <Card id="iv-acc" title="Accessory">
+              <Tiles
+                items={[
+                  ["green", num(okCount), "Yes (V)"],
+                  ["red", num(noCount), "No (X)"],
+                  ["blue", notFilled ?? "–", "Not filled"],
+                ]}
+              />
+
+              {accessories.length === 0 ? (
+                <p className="fi-hint">No accessories were checked.</p>
+              ) : (
+                <ul className="fv-acc">
+                  {accShown.map((a, i) => (
+                    <li key={a.accessoryId ?? i}>
+                      <span className="nm">{a.accessoryName}</span>
+                      <span
+                        className={`fv-mark ${a.status === "V" ? "v" : "x"}`}
+                        aria-label={a.status === "V" ? "Yes" : "No"}
+                      >
+                        {a.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {accessories.length > ACC_PREVIEW && (
+                <button
+                  type="button"
+                  className="fv-more"
+                  aria-expanded={moreAcc}
+                  onClick={() => setMoreAcc((v) => !v)}
+                >
+                  {moreAcc ? "Show fewer accessories" : "View more accessories"}
+                </button>
+              )}
+            </Card>
+
+            <Card id="iv-def" title="Defect">
+              {defects.length === 0 ? (
+                <p className="fi-hint">No defects recorded.</p>
+              ) : (
+                <ol className="iv-def">
+                  {defShown.map((d, i) => (
+                    <li key={d.defectTypeId ?? i}>
+                      <span className="no" aria-hidden="true">{i + 1}</span>
+
+                      <div className="tx">
+                        <b className="nm">{d.defectName}</b>
+                        <span className="ar">
+                          <small>Area</small>
+                          {d.defectAreaName || "No area"}
+                        </span>
+                      </div>
+
+                      <span className="qt">Qty <b>{num(d.quantity)}</b></span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              {defects.length > DEF_PREVIEW && (
+                <button
+                  type="button"
+                  className="fv-more"
+                  aria-expanded={moreDef}
+                  onClick={() => setMoreDef((v) => !v)}
+                >
+                  {moreDef ? "Show fewer defects" : "View more defects"}
+                </button>
+              )}
+            </Card>
+
+            <Card id="iv-com" title="Additional Comment">
+              <p className="fv-text">{data.additionalComment || "No comment."}</p>
+            </Card>
+
+            <Card id="iv-sig" title="Signature">
+              <Info items={[["Inspected by", data.inspector || "–", true]]} />
+            </Card>
+          </div>
+
+          <div className="fi-actions">
+            <button type="button" className="fi-btn excel" onClick={excel} disabled={busy}>
+              {busy ? "Preparing file…" : "Generate Excel"}
             </button>
           </div>
-        )}
+
+          {canManage && (
+            <div className="fi-actions fv-manage">
+              <button type="button" className="fi-btn danger" onClick={() => setConfirmDel(true)} disabled={busy}>
+                Delete
+              </button>
+              <button type="button" className="fi-btn edit" onClick={() => onEdit?.(data)} disabled={busy}>
+                Edit
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {confirmDel && (
@@ -296,4 +339,4 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
       )}
     </main>
   );
-}
+}

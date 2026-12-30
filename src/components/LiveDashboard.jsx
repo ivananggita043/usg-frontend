@@ -510,7 +510,7 @@ export default function LiveDashboard({ onExit }) {
           </div>
         </header>
 
-        {offline && <p className="lv-offline" role="alert">Live data cannot be reached right now. The page keeps retrying every 30 seconds.</p>}
+        {offline && <p className="lv-offline" role="alert">Live data cannot be reached right now. The page keeps retrying every 30 minutes.</p>}
 
         <div className="lv-bar">
           <div className="lv-datewrap">
@@ -616,7 +616,7 @@ export default function LiveDashboard({ onExit }) {
           </section>
         </div>
 
-        <p className="lv-foot">Updated {hms(updatedAt)} · refreshes every 30 seconds</p>
+        <p className="lv-foot">Updated {hms(updatedAt)} · refreshes after new input, at least every 30 minutes</p>
       </div>
     </main>
   );

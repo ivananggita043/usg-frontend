@@ -6,6 +6,7 @@ import "./FinalDefects.css";
 
 const NONE = "_none"; // defect tanpa area
 const OTHER = "OTHER"; // defect tanpa kategori
+const LEGACY = "_LEGACY"; // defect tersimpan yang sudah tidak ada di daftar aktif
 
 // urutan kategori di halaman; yang tidak dikenal ditaruh di belakang
 const CATEGORY_ORDER = [
@@ -20,6 +21,7 @@ const CATEGORY_ORDER = [
   "DEFECT_FINAL",
 ];
 const catLabel = (c) => {
+  if (c === LEGACY) return "Inactive defects";
   if (!c || c === OTHER) return "Defect packing";
   const t = String(c).replace(/^DEFECT_/, "").replace(/_/g, " ").toLowerCase();
   return `Defect ${t}`;
@@ -38,7 +40,13 @@ function toScreenRows(initial) {
   (initial ?? []).forEach((r) => {
     let row = r.defectId ? byDefect.get(r.defectId) : null;
     if (!row) {
-      row = { ...newRow(r.cat ?? ""), areaKey: r.areaKey ?? "", defectId: r.defectId ?? "" };
+      row = {
+        ...newRow(r.cat ?? ""),
+        areaKey: r.areaKey ?? "",
+        defectId: r.defectId ?? "",
+        name: r.name ?? "",
+        areaName: r.areaName ?? "",
+      };
       if (r.defectId) byDefect.set(r.defectId, row);
       out.push(row);
     }
@@ -53,7 +61,7 @@ function toScreenRows(initial) {
 function toFlatRows(rows, withSeverity) {
   const out = [];
   rows.forEach((r) => {
-    const base = { cat: r.cat, areaKey: r.areaKey, defectId: r.defectId };
+    const base = { cat: r.cat, areaKey: r.areaKey, defectId: r.defectId, name: r.name, areaName: r.areaName };
     if (!withSeverity) out.push({ ...base, key: r.key, qty: r.qty, severity: "" });
     else {
       if (num(r.major) > 0) out.push({ ...base, key: `${r.key}-M`, qty: r.major, severity: "MAJOR" });
@@ -97,16 +105,33 @@ export default function FinalDefects({ initial, onBack, onNext, fetchList = fetc
   const catOfItem = (d) => d.category || OTHER;
   const areaOf = (d) => d.areaId ?? NONE;
 
+  // defect yang sudah tersimpan tapi tidak ada di daftar aktif (nonaktif atau dihapus):
+  // tetap ditampilkan supaya tidak hilang diam-diam saat data diedit
+  const known = new Set(list.items.map((d) => d.id));
+  const orphans = [];
+  (list.loading || list.error ? [] : initial ?? []).forEach((r) => {
+    if (!r.defectId || known.has(r.defectId) || orphans.some((o) => o.id === r.defectId)) return;
+    orphans.push({
+      id: r.defectId,
+      name: r.name || "Unknown defect",
+      areaId: r.areaKey && r.areaKey !== NONE ? r.areaKey : null,
+      areaName: r.areaName || "",
+      category: r.cat || LEGACY,
+      orphan: true,
+    });
+  });
+  const items = orphans.length ? [...list.items, ...orphans] : list.items;
+
   // kategori yang ada di database, urut tetap
   const cats = [];
-  list.items.forEach((d) => {
+  items.forEach((d) => {
     if (!cats.includes(catOfItem(d))) cats.push(catOfItem(d));
   });
   const rank = (c) => (CATEGORY_ORDER.includes(c) ? CATEGORY_ORDER.indexOf(c) : CATEGORY_ORDER.length);
   cats.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
   // baris lama tanpa kategori: cari dari defect-nya setelah daftar termuat
-  const catOf = (r) => r.cat || (list.items.find((d) => d.id === r.defectId) ? catOfItem(list.items.find((d) => d.id === r.defectId)) : "");
+  const catOf = (r) => r.cat || (items.find((d) => d.id === r.defectId) ? catOfItem(items.find((d) => d.id === r.defectId)) : "");
   useEffect(() => {
     if (list.loading || list.error) return;
     setRows((p) => p.map((r) => (r.cat ? r : { ...r, cat: catOf(r) })));
@@ -118,7 +143,7 @@ export default function FinalDefects({ initial, onBack, onNext, fetchList = fetc
     setOpenCat(rows.map(catOf).find((c) => c && cats.includes(c)) || cats[0]);
   }, [list.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const itemsOf = (cat) => list.items.filter((d) => catOfItem(d) === cat);
+  const itemsOf = (cat) => items.filter((d) => catOfItem(d) === cat);
   const areasOf = (cat) => {
     const out = [];
     itemsOf(cat).forEach((d) => {
@@ -331,4 +356,4 @@ export default function FinalDefects({ initial, onBack, onNext, fetchList = fetc
       </div>
     </main>
   );
-}
+}

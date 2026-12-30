@@ -139,7 +139,7 @@ export default function SuperAdminDashboard({
           <p className="sa-note" role="status">
             Live · updated{" "}
             {new Date(live.updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-            {" "}· refreshes every 30 seconds
+            {" "}· refreshes after new input, at least every 30 minutes
           </p>
         )}
 

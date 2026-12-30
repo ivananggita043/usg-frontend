@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PREFIX,
   SECTION_ENUM,
   deleteInspection,
   fetchMyInspections,
   fetchInspectionsPage,
+  fetchInspectionById,
   loadDefectTypes,
   matchDefectType,
   updateInspection,
@@ -147,7 +148,7 @@ const niceCat = (c) =>
     .replace(/_/g, " ");
 
 const defectLabel = (t) =>
-  t ? `${t.areaName || niceCat(t.category)} · ${t.name}` : "Defect";
+  t ? `${t.areaName || niceCat(t.category)} · ${t.name}` : "Unknown defect (inactive or other section)";
 
 const catLabel = (t) => {
   const c = niceCat(t.category).trim().toUpperCase();
@@ -706,7 +707,7 @@ function EditSheet({
                 className="hs-def"
               >
                 <span className="hs-def-name">
-                  {defectLabel(defectTypes?.[d.defectTypeId]) === "Defect" &&
+                  {!defectTypes?.[d.defectTypeId] &&
                     defectNames[d.defectTypeId]
                     ? defectNames[d.defectTypeId]
                     : defectLabel(defectTypes?.[d.defectTypeId])}
@@ -891,6 +892,47 @@ export default function InspectionHistory({
 
   const detail = detailKey ? all.find((c) => c.key === detailKey) : null;
 
+  // Daftar halaman (/paginated) tidak membawa defect. Ambil data lengkapnya satu kali
+  // saat sebuah data dibuka, supaya defect tampil dan tidak hilang saat disimpan.
+  const hasDefects = (row) => Array.isArray(row?.raw?.defects);
+  const askedFull = useRef(new Set());
+
+  // bantu cek data: id jenis defect yang tidak ada di daftar defect aktif section ini
+  useEffect(() => {
+    if (!detail || !Object.keys(defectTypes).length) return;
+    const miss = (detail.raw?.defects ?? [])
+      .map((d) => d.defectTypeId)
+      .filter((id) => !defectTypes[id]);
+    if (miss.length)
+      console.warn("[defect] type id not in active list of this section:", miss);
+  }, [detail, defectTypes]);
+
+  useEffect(() => {
+    if (!detail || hasDefects(detail) || askedFull.current.has(detail.key)) return;
+    askedFull.current.add(detail.key);
+
+    fetchInspectionById(detail.key)
+      .then((saved) => data.replace(saved))
+      .catch(() => askedFull.current.delete(detail.key));
+  }, [detail]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // data lengkap untuk satu baris (dipakai sebelum edit atau simpan catatan)
+  const fullRow = async (row) => {
+    if (hasDefects(row)) return row;
+
+    const saved = await fetchInspectionById(row.key);
+    data.replace(saved);
+    return toRow(section, saved);
+  };
+
+  const openEdit = async (row) => {
+    try {
+      setEditing(await fullRow(row));
+    } catch (e) {
+      flash(e?.message || "Could not load the defects of this check. Please try again.");
+    }
+  };
+
   const defectNames = useMemo(
     () =>
       Object.fromEntries(
@@ -926,7 +968,8 @@ export default function InspectionHistory({
 
   const replaceItem = (saved) => data.replace(saved);
 
-  const saveNotes = async (row, note) => {
+  const saveNotes = async (rawRow, note) => {
+    const row = await fullRow(rawRow);
     const lineId = lineIdOf(row);
 
     if (!lineId) {
@@ -998,7 +1041,7 @@ export default function InspectionHistory({
           typesById={defectTypes}
           canDelete={isAdmin}
           onBack={leaveDetail}
-          onEdit={setEditing}
+          onEdit={openEdit}
           onDelete={doDelete}
           onSaveNotes={saveNotes}
           canEdit={canEdit}

@@ -16,7 +16,7 @@ function group(rows, pick, label) {
   return [...m.values()].sort((a, b) => b.count - a.count);
 }
 
-export default function TopDefectSplit({ overall, fallbackTypes, color, scope, inspected = 0 }) {
+export default function TopDefectSplit({ overall, fallbackTypes, color, scope, inspected = 0, hideAreas = false }) {
   const [open, setOpen] = useState(null);
 
   const rows = useMemo(
@@ -136,7 +136,7 @@ export default function TopDefectSplit({ overall, fallbackTypes, color, scope, i
 
   return (
     <>
-      {areas.length > 0 &&
+      {!hideAreas && areas.length > 0 &&
         block(
           "area",
           "Top 3 Defect Areas",

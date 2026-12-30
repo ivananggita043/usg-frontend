@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import SplashScreen from "./components/SplashScreen.jsx";
 import Login from "./components/Login.jsx";
@@ -134,6 +134,26 @@ function fromQuery(key, allowed) {
 
   return q && allowed.includes(q) ? q : null;
 }
+
+// halaman yang bisa dibuka lagi lewat tombol back browser.
+// Halaman form/alur (butuh data sementara) kembali ke dashboard.
+const BACK_SAFE = [
+  "dashboard",
+  "profile",
+  "records",
+  "attendance",
+  "history",
+  "reports",
+  "users",
+  "buyers",
+  "performance",
+  "lines",
+  "adminattendance",
+  "stats",
+  "fcqa",
+  "live",
+  "visitor",
+];
 
 function syncUrl(key, value) {
   const url = new URL(window.location.href);
@@ -393,6 +413,56 @@ export default function App() {
     setNotice(message);
 
     setScreen("login");
+  }, []);
+
+  // Tombol back browser: pindah ke halaman sebelumnya di dalam aplikasi,
+  // bukan keluar ke login atau halaman kosong.
+  const screenRef = useRef(screen);
+  const sessionRef = useRef(session);
+  const popping = useRef(false);
+
+  screenRef.current = screen;
+  sessionRef.current = session;
+
+  useEffect(() => {
+    const st = window.history.state;
+
+    if (screen === "splash" || screen === "login") {
+      window.history.replaceState({ screen }, "");
+      return;
+    }
+
+    if (popping.current) {
+      popping.current = false;
+      return;
+    }
+
+    if (st?.screen !== screen) {
+      window.history.pushState({ screen }, "");
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    const onPop = (e) => {
+      if (!sessionRef.current) return;
+
+      let target = e.state?.screen;
+
+      if (!BACK_SAFE.includes(target)) {
+        // login, splash, halaman kosong, atau alur form: tetap di dalam aplikasi
+        target = "dashboard";
+        window.history.replaceState({ screen: target }, "");
+      }
+
+      if (target === screenRef.current) return;
+
+      popping.current = true;
+      setScreen(target);
+    };
+
+    window.addEventListener("popstate", onPop);
+
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
@@ -1363,4 +1433,4 @@ export default function App() {
       )}
     </>
   );
-}
+}

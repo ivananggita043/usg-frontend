@@ -133,6 +133,10 @@ export const fetchMyInspections = (section, signal) =>
     Array.isArray(d) ? d : []
   );
 
+// satu data lengkap (dengan daftar defect). Daftar /paginated tidak membawa defect.
+export const fetchInspectionById = (id, signal) =>
+  apiFetch(`${base()}/${encodeURIComponent(id)}`, { signal });
+
 // satu halaman (page mulai 0, size maksimal 100)
 export const fetchInspectionsPage = (section, page, size, signal) =>
   apiFetch(`${base()}/paginated?section=${SECTION_ENUM[section]}&page=${page}&size=${size}`, { signal });
@@ -219,4 +223,4 @@ export function inspectionUserDay(list, section, iso) {
     },
     checks,
   };
-}
+}

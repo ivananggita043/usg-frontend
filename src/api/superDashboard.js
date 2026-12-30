@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DATA_CHANGED } from "./client.js";
 import { fetchCuttingReport } from "./cutting.js";
 import { fetchMyInspections, loadDefectTypes } from "./inspections.js";
 
@@ -16,7 +17,7 @@ export const SECTION_NAME = {
   packing: "Packing",
 };
 
-const REFRESH_MS = 30000;
+const REFRESH_MS = 30 * 60 * 1000; // cadangan: maksimal 30 menit sekali (hemat egress Supabase)
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -104,12 +105,21 @@ export function useSuperDay(date, mock) {
   // refresh otomatis hanya untuk hari ini
   useEffect(() => {
     if (date !== todayISO()) return undefined;
-    const bump = () => { if (!document.hidden) setTick((n) => n + 1); };
-    const t = setInterval(bump, REFRESH_MS);
-    document.addEventListener("visibilitychange", bump);
+    let last = Date.now();
+    const bump = () => {
+      last = Date.now();
+      setTick((n) => n + 1);
+    };
+    const t = setInterval(() => { if (!document.hidden) bump(); }, REFRESH_MS);
+    const onVisible = () => {
+      if (!document.hidden && Date.now() - last >= REFRESH_MS) bump();
+    };
+    window.addEventListener(DATA_CHANGED, bump);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(t);
-      document.removeEventListener("visibilitychange", bump);
+      window.removeEventListener(DATA_CHANGED, bump);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [date]);
 

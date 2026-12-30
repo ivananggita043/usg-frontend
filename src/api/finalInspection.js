@@ -46,6 +46,8 @@ export function finalToDraft(saved) {
         cat: "",
         areaKey: d.defectAreaId ?? "_none",
         defectId: d.defectTypeId,
+        name: d.defectName ?? "",
+        areaName: d.defectAreaName ?? "",
         severity: d.severity,
         qty: String(d.quantity ?? ""),
     }));

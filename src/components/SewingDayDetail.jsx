@@ -9,7 +9,13 @@ const level = (p) => (p >= 90 ? "good" : p >= 80 ? "warn" : "bad");
 const COLORS = ["#4674b8", "#74c0d0", "#2d4d68", "#a8c5e2", "#66a7dc", "#80cbe0"];
 const LIMIT = 10;
 
-export default function SewingDayDetail({ detail, lines, isToday, dateLabel }) {
+export default function SewingDayDetail({
+  detail,
+  lines,
+  isToday,
+  dateLabel,
+  showPerformance = true,
+}) {
   const [more, setMore] = useState(false);
 
   useEffect(() => {
@@ -87,62 +93,64 @@ export default function SewingDayDetail({ detail, lines, isToday, dateLabel }) {
       )}
 
       {/* 3. performa per line (bisa dibuka) */}
-      <section className="cut-section">
-        <h2 className="recent-title">
-          {isToday ? "Today’s Line Performance" : `Line Performance – ${dateLabel}`}
-        </h2>
-        {lines.length === 0 ? (
-          <p className="empty">No data for this date.</p>
-        ) : (
-          <>
-            <ul className="card perf">
-              {lines.map((l) => {
-                const info = byName[String(l.name).toUpperCase()];
-                return (
-                  <li key={l.name} className={`perf-row ${level(l.pct)}`}>
-                    <details className="pp">
-                      <summary>
-                        <div className="top">
-                          <span className="nm">{l.name}</span>
-                          <strong>{l.pct}%</strong>
-                        </div>
-                        <div className="bar" aria-hidden="true">
-                          <i style={{ width: `${l.pct}%` }} />
-                        </div>
-                      </summary>
-                      {info ? (
-                        <dl>
-                          <div>
-                            <dt>Checks</dt>
-                            <dd>{num(info.inspections)}</dd>
+      {showPerformance && (
+        <section className="cut-section">
+          <h2 className="recent-title">
+            {isToday ? "Today’s Line Performance" : `Line Performance – ${dateLabel}`}
+          </h2>
+          {lines.length === 0 ? (
+            <p className="empty">No data for this date.</p>
+          ) : (
+            <>
+              <ul className="card perf">
+                {lines.map((l) => {
+                  const info = byName[String(l.name).toUpperCase()];
+                  return (
+                    <li key={l.name} className={`perf-row ${level(l.pct)}`}>
+                      <details className="pp">
+                        <summary>
+                          <div className="top">
+                            <span className="nm">{l.name}</span>
+                            <strong>{l.pct}%</strong>
                           </div>
-                          <div>
-                            <dt>Inspected</dt>
-                            <dd>{num(info.qty)} pcs</dd>
+                          <div className="bar" aria-hidden="true">
+                            <i style={{ width: `${l.pct}%` }} />
                           </div>
-                          <div>
-                            <dt>Defects</dt>
-                            <dd>{num(info.defects)}</dd>
-                          </div>
-                          <div>
-                            <dt>Defect rate</dt>
-                            <dd>{pct(info.rate)}</dd>
-                          </div>
-                        </dl>
-                      ) : (
-                        <p>No detail for this line.</p>
-                      )}
-                    </details>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="perf-legend">
-              Green 90% above · Orange 80–89% · Red below 80%
-            </p>
-          </>
-        )}
-      </section>
+                        </summary>
+                        {info ? (
+                          <dl>
+                            <div>
+                              <dt>Checks</dt>
+                              <dd>{num(info.inspections)}</dd>
+                            </div>
+                            <div>
+                              <dt>Inspected</dt>
+                              <dd>{num(info.qty)} pcs</dd>
+                            </div>
+                            <div>
+                              <dt>Defects</dt>
+                              <dd>{num(info.defects)}</dd>
+                            </div>
+                            <div>
+                              <dt>Defect rate</dt>
+                              <dd>{pct(info.rate)}</dd>
+                            </div>
+                          </dl>
+                        ) : (
+                          <p>No detail for this line.</p>
+                        )}
+                      </details>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="perf-legend">
+                Green 90% above · Orange 80–89% · Red below 80%
+              </p>
+            </>
+          )}
+        </section>
+      )}
 
       {/* 4. daftar inspeksi hari itu */}
       <section className="cut-section">

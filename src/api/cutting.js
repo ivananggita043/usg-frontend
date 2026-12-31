@@ -83,14 +83,20 @@ async function withBuyerIds(body) {
 // CREATE INSPECTION
 // ======================================================
 
-export const createCuttingInspection = async (body) =>
-  apiFetch(BASE, {
-    method: "POST",
-    body: await withBuyerIds({
-      ...body,
-      inspectionDate: body.inspectionDate,
-    }),
+export const createCuttingInspection = async (body) => {
+  const sent = await withBuyerIds({
+    ...body,
+    inspectionDate: body.inspectionDate,
   });
+
+  try {
+    return await apiFetch(BASE, { method: "POST", body: sent });
+  } catch (e) {
+    // simpan isi request yang dikirim, untuk detail kesalahan di layar
+    if (e && typeof e === "object") e.requestBody = sent;
+    throw e;
+  }
+};
 
 // ======================================================
 // FETCH INSPECTIONS
@@ -269,6 +275,17 @@ export function fetchCuttingReport(kind, arg, signal) {
 // ======================================================
 // ADAPT CUTTING REPORT
 // ======================================================
+
+// Daftar defect satu style: format baru (defects[]) atau lama (defectTypeName).
+export const itemDefects = (it) =>
+  Array.isArray(it?.defects) && it.defects.length
+    ? it.defects.map((d) => ({
+      name: d.defectTypeName || "Defect",
+      quantity: d.quantity || 0,
+    }))
+    : (it?.quantityDefect || 0) > 0
+      ? [{ name: it.defectTypeName || "Defect", quantity: it.quantityDefect }]
+      : [];
 
 export function adaptCuttingReport(r) {
   const insp = r?.totalQuantityInspect ?? 0;
@@ -575,9 +592,11 @@ export function buildCuttingStats(list, endISO, days) {
       p.def += f;
 
       if (f > 0) {
-        const n = (it.defectTypeName || "Defect").trim();
+        itemDefects(it).forEach((d) => {
+          const n = d.name.trim();
 
-        types.set(n, (types.get(n) ?? 0) + f);
+          types.set(n, (types.get(n) ?? 0) + d.quantity);
+        });
       }
     });
 
@@ -704,9 +723,11 @@ export function buildCuttingProcessDefects(list, endISO, days) {
       p.def += f;
 
       if (f > 0) {
-        const n = (it.defectTypeName || "Defect").trim();
+        itemDefects(it).forEach((d) => {
+          const n = d.name.trim();
 
-        p.types.set(n, (p.types.get(n) ?? 0) + f);
+          p.types.set(n, (p.types.get(n) ?? 0) + d.quantity);
+        });
       }
     });
   });

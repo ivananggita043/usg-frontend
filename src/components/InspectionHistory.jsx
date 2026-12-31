@@ -807,6 +807,7 @@ export default function InspectionHistory({
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState(focus?.kind === "style" ? focus.name : "");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
+  const [by, setBy] = useState("all"); // filter nama pengirim
   const [from, setFrom] = useState(focus?.date ?? "");
   const [to, setTo] = useState(focus?.date ?? "");
   const [page, setPage] = useState(1);
@@ -829,6 +830,7 @@ export default function InspectionHistory({
   const filtering =
     query.trim() !== "" ||
     buyer !== "all" ||
+    by !== "all" ||
     from !== "" ||
     to !== "" ||
     sort === "oldest";
@@ -862,6 +864,16 @@ export default function InspectionHistory({
     [all],
   );
 
+  // nama pengirim yang ada di data; huruf besar/kecil yang berbeda digabung
+  const names = useMemo(() => {
+    const map = new Map();
+    for (const n of [...all.map((r) => r.by), by === "all" ? "" : by]) {
+      const t = String(n ?? "").trim();
+      if (t && !map.has(t.toLowerCase())) map.set(t.toLowerCase(), t);
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b));
+  }, [all, by]);
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
 
@@ -870,6 +882,7 @@ export default function InspectionHistory({
 
       return (
         (buyer === "all" || c.buyer === buyer) &&
+        (by === "all" || String(c.by ?? "").trim().toLowerCase() === by.toLowerCase()) &&
         (!from || day >= from) &&
         (!to || day <= to) &&
         (!q ||
@@ -882,7 +895,7 @@ export default function InspectionHistory({
     if (sort === "oldest") list = [...list].reverse();
 
     return list;
-  }, [all, query, buyer, sort, from, to]);
+  }, [all, query, buyer, by, sort, from, to]);
 
   const detail = detailKey ? all.find((c) => c.key === detailKey) : null;
 
@@ -1182,6 +1195,25 @@ export default function InspectionHistory({
                 </option>
               ))}
             </select>
+
+            <select
+              className="hs-select"
+              value={by}
+              aria-label="Filter by name"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setBy(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Names</option>
+
+              {names.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="hs-dates">
@@ -1214,6 +1246,22 @@ export default function InspectionHistory({
             )}
           </div>
         </div>
+
+        {by !== "all" && (
+          <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
+            Showing entries by {by} ·{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setBy("all");
+                setPage(1);
+              }}
+              style={{ minHeight: 44, padding: "0 6px", font: "inherit", fontWeight: 700, color: "var(--indigo)", background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }}
+            >
+              Show all names
+            </button>
+          </p>
+        )}
 
         {data.error || data.fullError ? (
           <p className="hs-empty" role="alert">

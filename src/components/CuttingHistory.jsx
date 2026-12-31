@@ -17,6 +17,20 @@ import "./History.css";
 import PageMenu, { NavContext } from "./PageMenu.jsx";
 import "./CuttingHistory.css";
 import CuttingDetail from "./CuttingDetail.jsx";
+import PanelFields from "./PanelFields.jsx";
+import DefectQty, { DefectChips } from "./DefectQty.jsx";
+import {
+  PANEL_PROCESSES,
+  panelsFromItem,
+  panelDefectsFromItem,
+  panelTypesFromItem,
+  aggregatePanelTypes,
+  panelsToBody,
+  sumPanels,
+  panelError,
+  defectRows,
+  defectError,
+} from "../config/cuttingProcesses.js";
 import Pager from "./Pager.jsx";
 import { useGenie } from "./useGenie.js";
 import { usePagedList } from "../api/paged.js";
@@ -103,6 +117,32 @@ function toRow(x) {
 
 /* ---------- LEMBAR EDIT ---------- */
 
+// daftar defect satu style -> { typeIds, typeQty, typeNames }
+function defectState(i) {
+  const list =
+    Array.isArray(i.defects) && i.defects.length
+      ? i.defects
+      : i.defectTypeId
+        ? [
+          {
+            defectTypeId: i.defectTypeId,
+            defectTypeName: i.defectTypeName,
+            quantity: i.quantityDefect,
+          },
+        ]
+        : [];
+
+  return {
+    typeIds: list.map((d) => d.defectTypeId),
+    typeQty: Object.fromEntries(
+      list.map((d) => [d.defectTypeId, String(d.quantity ?? "")]),
+    ),
+    typeNames: Object.fromEntries(
+      list.map((d) => [d.defectTypeId, d.defectTypeName || "Current type"]),
+    ),
+  };
+}
+
 export function EditSheet({ row, onClose: closeNow, onSave }) {
   const onClose = closeNow;
   const raw = row.raw;
@@ -118,12 +158,20 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
       operator: i.operatorName ?? "",
       inspect: String(i.quantityInspect ?? ""),
       defect: String(i.quantityDefect ?? 0),
-      typeId: i.defectTypeId ?? "",
-      typeName: i.defectTypeName ?? "",
+      // backend baru: daftar defect per style (lama: satu defectTypeId)
+      ...defectState(i),
+      panels: panelsFromItem(i.panels),
+      panelDef: panelDefectsFromItem(i.panels),
+      panelTypes: panelTypesFromItem(i.panels),
     })),
   );
 
   const { buyers } = useBuyers();
+
+  // input panel hanya untuk proses Cutting dan Fuse
+  const hasPanels = PANEL_PROCESSES.includes(
+    String(raw.processCheck ?? "").toLowerCase(),
+  );
 
   const buyerNames = (cur) =>
     [...new Set([cur, ...buyers.map((b) => b.name)].filter(Boolean))];
@@ -177,6 +225,11 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
         }
       }
 
+      if (hasPanels && sumPanels(it.panels) > 0) {
+        const pErr = panelError(it.panels, it.panelDef, it.panelTypes);
+        if (pErr) return setErr(`${tag}: ${pErr}`);
+      }
+
       const insp = Number(it.inspect);
 
       if (!Number.isInteger(insp) || insp < 1) {
@@ -197,8 +250,14 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
         );
       }
 
-      if (Number(it.defect) > 0 && !it.typeId) {
-        return setErr(`${tag}: select a defect type.`);
+      const dErr = defectError(
+        it.typeIds,
+        it.typeQty,
+        Number(it.defect) || 0,
+      );
+
+      if (dErr) {
+        return setErr(`${tag}: ${dErr}`);
       }
     }
 
@@ -216,9 +275,12 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
           lot: it.lot.trim(),
           operatorName: it.operator.trim(),
           quantityInspect: Number(it.inspect),
-          quantityDefect: Number(it.defect),
-          defectTypeId:
-            Number(it.defect) > 0 ? it.typeId : null,
+          // backend memakai daftar defects; jumlah defect dihitung dari sana
+          defects:
+            Number(it.defect) > 0
+              ? defectRows(it.typeIds, it.typeQty, Number(it.defect))
+              : [],
+          panels: hasPanels ? panelsToBody(it.panels, it.panelDef, it.panelTypes) : [],
         })),
       });
     } catch (e) {
@@ -264,19 +326,26 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
         </div>
 
         {items.map((it, n) => {
-          const options = types.some(
-            (t) => String(t.id) === String(it.typeId),
-          )
-            ? types
-            : it.typeId
-              ? [
-                {
-                  id: it.typeId,
-                  name: it.typeName || "Current type",
-                },
-                ...types,
-              ]
-              : types;
+          // jenis yang sudah tersimpan tapi tidak ada di daftar aktif tetap tampil
+          const options = [
+            ...it.typeIds
+              .filter((id) => !types.some((t) => String(t.id) === String(id)))
+              .map((id) => ({ id, name: it.typeNames[id] ?? "Current type" })),
+            ...types,
+          ];
+
+          const toggleType = (id) =>
+            upd(n, (() => {
+              const on = it.typeIds.includes(id);
+              const { [id]: _drop, ...rest } = it.typeQty;
+
+              return {
+                typeIds: on
+                  ? it.typeIds.filter((x) => x !== id)
+                  : [...it.typeIds, id],
+                typeQty: on ? rest : it.typeQty,
+              };
+            })());
 
           return (
             <section key={n} className="hs-item">
@@ -350,6 +419,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     inputMode="numeric"
                     value={it.inspect}
                     disabled={busy}
+                    readOnly={hasPanels && sumPanels(it.panels) > 0}
                     onChange={(e) =>
                       upd(n, {
                         inspect: e.target.value.replace(/\D/g, ""),
@@ -365,6 +435,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     inputMode="numeric"
                     value={it.defect}
                     disabled={busy}
+                    readOnly={hasPanels && sumPanels(it.panels) > 0}
                     onChange={(e) =>
                       upd(n, {
                         defect: e.target.value.replace(/\D/g, ""),
@@ -373,31 +444,68 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                   />
                 </label>
 
-                <label className="hs-field full">
-                  <span>
+                {!(hasPanels && sumPanels(it.panelDef) > 0) && (
+                <div className="hs-defect-wrap">
+                  <p className="dq-cap">
                     Defect type{Number(it.defect) > 0 ? " *" : ""}
-                  </span>
+                    <small className="ok">
+                      {it.typeIds.length > 0
+                        ? `${it.typeIds.length} selected`
+                        : "select one or more"}
+                    </small>
+                  </p>
 
-                  <select
-                    value={it.typeId}
+                  <DefectChips
+                    options={options}
+                    selected={it.typeIds}
                     disabled={busy}
-                    onChange={(e) =>
-                      upd(n, { typeId: e.target.value })
-                    }
-                  >
-                    <option value="">
-                      {Number(it.defect) > 0
-                        ? "- select -"
-                        : "- none -"}
-                    </option>
+                    onToggle={toggleType}
+                  />
 
-                    {options.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <DefectQty
+                    items={it.typeIds.map((id) => ({
+                      id,
+                      name:
+                        options.find((t) => String(t.id) === String(id))?.name ??
+                        "Defect",
+                    }))}
+                    qty={it.typeQty}
+                    total={Number(it.defect) || 0}
+                    disabled={busy}
+                    onChange={(typeQty) => upd(n, { typeQty })}
+                  />
+                </div>
+                )}
+
+                {hasPanels && (
+                  <div className="hs-panel-wrap">
+                    <PanelFields
+                      value={it.panels}
+                      defects={it.panelDef}
+                      ptypes={it.panelTypes}
+                      types={options}
+                      disabled={busy}
+                      onChange={(panels, panelDef, panelTypes) => {
+                        const c = sumPanels(panels);
+                        const agg = aggregatePanelTypes(panelDef, panelTypes);
+                        upd(
+                          n,
+                          c > 0
+                            ? {
+                                panels,
+                                panelDef,
+                                panelTypes,
+                                inspect: String(c),
+                                defect: String(sumPanels(panelDef)),
+                                typeIds: agg.typeIds,
+                                typeQty: agg.typeQty,
+                              }
+                            : { panels, panelDef, panelTypes },
+                        );
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </section>
           );
@@ -468,6 +576,7 @@ export default function CuttingHistory({
 
   const [sort, setSort] = useState("recent");
   const [buyer, setBuyer] = useState(focus?.buyer ?? "all");
+  const [by, setBy] = useState("all"); // filter nama pengirim
   const [date, setDate] = useState("");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -489,7 +598,11 @@ export default function CuttingHistory({
   }, []);
 
   const filtering =
-    query.trim() !== "" || buyer !== "all" || date !== "" || sort === "oldest";
+    query.trim() !== "" ||
+    buyer !== "all" ||
+    by !== "all" ||
+    date !== "" ||
+    sort === "oldest";
 
   const waitingAll = filtering && !data.isFull;
 
@@ -503,12 +616,23 @@ export default function CuttingHistory({
     [all],
   );
 
+  // nama pengirim yang ada di data; huruf besar/kecil yang berbeda digabung
+  const names = useMemo(() => {
+    const map = new Map();
+    for (const n of [...all.map((r) => r.by), by === "all" ? "" : by]) {
+      const t = String(n ?? "").trim();
+      if (t && !map.has(t.toLowerCase())) map.set(t.toLowerCase(), t);
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b));
+  }, [all, by]);
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
 
     const list = all.filter(
       (r) =>
         (buyer === "all" || r.buyers.includes(buyer)) &&
+        (by === "all" || String(r.by ?? "").trim().toLowerCase() === by.toLowerCase()) &&
         (!date || dayOf(r.ts) === date) &&
         (!q ||
           `${r.search} ${r.label} ${r.time} ${r.status}`
@@ -519,7 +643,7 @@ export default function CuttingHistory({
     return list.sort((a, b) =>
       sort === "recent" ? b.ts - a.ts : a.ts - b.ts,
     );
-  }, [all, query, buyer, sort, date]);
+  }, [all, query, buyer, by, sort, date]);
 
   const detail = detailKey
     ? all.find((r) => r.key === detailKey)
@@ -664,6 +788,25 @@ export default function CuttingHistory({
                 </option>
               ))}
             </select>
+
+            <select
+              className="hs-select"
+              value={by}
+              aria-label="Filter by name"
+              onFocus={data.loadFull}
+              onChange={(e) => {
+                setBy(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All Names</option>
+
+              {names.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="hs-dates">
@@ -694,6 +837,22 @@ export default function CuttingHistory({
             )}
           </div>
         </div>
+
+        {by !== "all" && (
+          <p className="hs-note" role="status" style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 600 }}>
+            Showing entries by {by} ·{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setBy("all");
+                setPage(1);
+              }}
+              style={{ minHeight: 44, padding: "0 6px", font: "inherit", fontWeight: 700, color: "var(--indigo)", background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }}
+            >
+              Show all names
+            </button>
+          </p>
+        )}
 
         {data.error || data.fullError ? (
           <p className="hs-empty" role="alert">

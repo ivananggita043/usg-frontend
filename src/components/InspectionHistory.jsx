@@ -399,14 +399,12 @@ function DefectStepper({ section, defs, defectTypes, onCount }) {
     </div>
   );
 }
-
-function toBody(section, row, v, lineId, defects) {
+async function toBody(section, row, v, lineId, defects) {
   const body = {
-    buyerName: v.buyer,
+    buyerId: row.raw.buyerId || (await buyerIdOf(v.buyer)),
     styleCode: v.style,
     colorName: v.color,
     lineId,
-    inspectionDate: row.inspectionDate,
     inspectedQuantity: Number(v.qty),
     transferQuantity:
       section === "sewing" || section === "finishing"
@@ -428,11 +426,12 @@ function toBody(section, row, v, lineId, defects) {
   }
 
   if (section === "finishing") body.process = v.process || undefined;
-  if (section === "packing") body.qtyCheckCartonToday = Number(v.cartons);
+  if (section === "packing") {
+    body.qtyCheckCartonToday = Number(v.cartons);
+  }
 
   return body;
 }
-
 
 function EditSheet({
   section,

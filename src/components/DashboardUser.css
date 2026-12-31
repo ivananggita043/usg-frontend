@@ -1105,6 +1105,7 @@
   border-color: #aab8e8;
   transition: border-color 0.2s ease;
 }
+
 /* Ringkasan Today's QC: 3 kotak memenuhi lebar, label lebih besar */
 .summary .stats:has(> .stat:nth-child(3):last-child) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1136,4 +1137,50 @@
 .summary .stats .stat span {
   font-size: 13px;
   text-align: center;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.pagination-number,
+.pagination-arrow {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: #fff;
+  color: #42574a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pagination-number.active {
+  background: #386b50;
+  color: #fff;
+  border-color: #386b50;
+}
+
+.pagination-number:not(.active):hover,
+.pagination-arrow:not(:disabled):hover {
+  background: #edf4ef;
+}
+
+.pagination-arrow {
+  font-size: 22px;
+}
+
+.pagination-number:disabled,
+.pagination-arrow:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

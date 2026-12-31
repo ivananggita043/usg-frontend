@@ -1,4 +1,3 @@
-
 import { apiFetch } from "./client.js";
 import { useEffect, useState } from "react";
 import { loadSession } from "../auth/session.js";
@@ -6,7 +5,6 @@ import { buyerIdOf } from "./buyers.js";
 
 const BASE = "/user/cutting/inspections";
 
-// Path menurut role.
 const base = () => {
   const role = loadSession()?.user?.role;
 
@@ -16,7 +14,6 @@ const base = () => {
   return BASE;
 };
 
-// Key proses di form -> enum backend.
 export const PROCESS_ENUM = {
   marker: "MARKER",
   fabric: "FABRIC",
@@ -46,10 +43,6 @@ const isoOfDate = (d) =>
 const rateOf = (d, i) =>
   i ? +((d / i) * 100).toFixed(1) : 0;
 
-// ======================================================
-// DEFECT TYPES
-// ======================================================
-
 export async function fetchDefectTypes(processKey, signal) {
   const data = await apiFetch(
     `${base()}/search?processCheck=${PROCESS_ENUM[processKey]}`,
@@ -62,12 +55,6 @@ export async function fetchDefectTypes(processKey, signal) {
   }));
 }
 
-// ======================================================
-// BUYER ID CONVERTER
-// ======================================================
-
-// Form mengirim buyerName.
-// Backend membutuhkan buyerId dan tidak lagi memakai colorName.
 async function withBuyerIds(body) {
   const items = await Promise.all(
     (body.items ?? []).map(async ({ buyerName, colorName, ...rest }) => ({
@@ -79,49 +66,41 @@ async function withBuyerIds(body) {
   return { ...body, items };
 }
 
-// ======================================================
-// CREATE INSPECTION
-// ======================================================
-
 export const createCuttingInspection = async (body) => {
-  const sent = await withBuyerIds({
-    ...body,
-    inspectionDate: body.inspectionDate,
-  });
+  const sent = await withBuyerIds(body);
 
   try {
-    return await apiFetch(BASE, { method: "POST", body: sent });
+    return await apiFetch(BASE, {
+      method: "POST",
+      body: sent,
+    });
   } catch (e) {
-    // simpan isi request yang dikirim, untuk detail kesalahan di layar
     if (e && typeof e === "object") e.requestBody = sent;
     throw e;
   }
 };
 
-// ======================================================
-// FETCH INSPECTIONS
-// ======================================================
-
-// Ambil seluruh inspeksi berdasarkan role yang login.
 export const fetchMyCuttingInspections = (signal) =>
   apiFetch(`${base()}/all`, { signal }).then((data) =>
     Array.isArray(data) ? data : [],
   );
 
-// Ambil inspeksi secara paginated.
-// Dipakai dashboard Admin agar tidak harus meminta endpoint /all.
 export const fetchCuttingPage = (page, size, signal) =>
   apiFetch(`${base()}/paginated?page=${page}&size=${size}`, { signal });
 
-// ======================================================
-// UPDATE / COMMENT / DELETE
-// ======================================================
+export const updateCuttingInspection = async (id, body) => {
+  const sent = await withBuyerIds(body);
 
-export const updateCuttingInspection = async (id, body) =>
-  apiFetch(`${base()}/${id}`, {
-    method: "PUT",
-    body: await withBuyerIds(body),
-  });
+  try {
+    return await apiFetch(`${base()}/${id}`, {
+      method: "PUT",
+      body: sent,
+    });
+  } catch (e) {
+    if (e && typeof e === "object") e.requestBody = sent;
+    throw e;
+  }
+};
 
 export const patchCuttingComment = (id, comment) =>
   apiFetch(`${base()}/${id}/comment`, {
@@ -133,10 +112,6 @@ export const deleteCuttingInspection = (id) =>
   apiFetch(`${base()}/${id}`, {
     method: "DELETE",
   });
-
-// ======================================================
-// USER CUTTING INSPECTIONS HOOK
-// ======================================================
 
 export function useCuttingInspections(enabled) {
   const [state, setState] = useState({
@@ -187,12 +162,6 @@ export function useCuttingInspections(enabled) {
   return state;
 }
 
-// ======================================================
-// USER CUTTING DAILY DATA
-// ======================================================
-
-// Bentuk data sama dengan userDay() di mock:
-// { summary, checks }
 export function cuttingUserDay(list, iso) {
   const rows = list
     .filter(
@@ -236,8 +205,7 @@ export function cuttingUserDay(list, iso) {
       defect: d,
       process: PROCESS_LABEL[x.processCheck] ?? x.processCheck,
       buyer: items[0]
-        ? `${items[0].buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""
-        }`
+        ? `${items[0].buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""}`
         : "-",
     };
   });
@@ -253,17 +221,11 @@ export function cuttingUserDay(list, iso) {
   };
 }
 
-// ======================================================
-// CUTTING REPORTS
-// ======================================================
-
 const reportBase = () =>
   loadSession()?.user?.role === "super_admin"
     ? "/super-admin/cutting-reports"
     : "/admin/cutting-reports";
 
-// kind: "daily" | "weekly" (arg = "YYYY-MM-DD")
-//      | "monthly" (arg = { year, month })
 export function fetchCuttingReport(kind, arg, signal) {
   const q =
     kind === "monthly"
@@ -273,11 +235,6 @@ export function fetchCuttingReport(kind, arg, signal) {
   return apiFetch(`${reportBase()}/${kind}?${q}`, { signal });
 }
 
-// ======================================================
-// ADAPT CUTTING REPORT
-// ======================================================
-
-// Daftar defect satu style: format baru (defects[]) atau lama (defectTypeName).
 export const itemDefects = (it) =>
   Array.isArray(it?.defects) && it.defects.length
     ? it.defects.map((d) => ({
@@ -320,13 +277,6 @@ export function adaptCuttingReport(r) {
   };
 }
 
-// ======================================================
-// CUTTING STATS HOOK
-// ======================================================
-
-// Ambil banyak laporan sekaligus.
-// Hasil disimpan per id supaya tidak diminta ulang.
-// requests: [{ id, kind, arg }]
 export function useCuttingStats(requests, enabled) {
   const [cache, setCache] = useState({});
 
@@ -362,17 +312,11 @@ export function useCuttingStats(requests, enabled) {
     );
 
     return () => ctrl.abort();
-  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sig]);
 
   return cache;
 }
 
-// ======================================================
-// ADMIN CUTTING DAILY DASHBOARD
-// ======================================================
-
-// Laporan harian backend -> bentuk dashboard admin:
-// { overview, lines, processes }
 export function cuttingAdminDay(rep) {
   const insp = rep?.totalQuantityInspect ?? 0;
   const def = rep?.totalDefects ?? 0;
@@ -441,10 +385,6 @@ export function cuttingAdminDay(rep) {
   };
 }
 
-// ======================================================
-// CUTTING DAY HOOK
-// ======================================================
-
 export function useCuttingDay(date, enabled) {
   const [state, setState] = useState({
     data: null,
@@ -487,11 +427,6 @@ export function useCuttingDay(date, enabled) {
   return state;
 }
 
-// ======================================================
-// CUTTING STATS DATA
-// ======================================================
-
-// Unduh sekali semua inspeksi Cutting (admin / super admin).
 export function useCuttingStatsData(enabled) {
   const [state, setState] = useState({
     list: null,
@@ -534,11 +469,6 @@ export function useCuttingStatsData(enabled) {
   return state;
 }
 
-// ======================================================
-// BUILD CUTTING STATISTICS
-// ======================================================
-
-// Bentuk hasil sama dengan fungsi mock di halaman Statistics.
 export function buildCuttingStats(list, endISO, days) {
   const [y, m, d] = endISO.split("-").map(Number);
 
@@ -673,16 +603,11 @@ export function buildCuttingStats(list, endISO, days) {
 
     volume: {
       dates,
-      values: day.map((r) => r.insp), // total pcs yang diinspeksi per hari
+      values: day.map((r) => r.insp),
     },
   };
 }
 
-// ======================================================
-// BUILD CUTTING PROCESS DEFECTS
-// ======================================================
-
-// Top 3 defect untuk tiap proses Cutting.
 export function buildCuttingProcessDefects(list, endISO, days) {
   const [y, m, d] = endISO.split("-").map(Number);
 

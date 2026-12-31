@@ -1,8 +1,8 @@
+
 import { useEffect, useState } from "react";
 import { apiFetch } from "./client.js";
 import { hourLabel, hourValue } from "../config/sections.js";
-import { buyerIdOf } from "./buyers.js"
-
+import { buyerIdOf } from "./buyers.js";
 import { loadSession } from "../auth/session.js";
 
 const base = () => {
@@ -21,13 +21,17 @@ export const SECTION_ENUM = {
   packing: "PACKING",
 };
 
-export const PREFIX = { sewing: "SEW", washing: "WSH", finishing: "FIN", packing: "PCK" };
+export const PREFIX = {
+  sewing: "SEW",
+  washing: "WSH",
+  finishing: "FIN",
+  packing: "PCK",
+};
 
 // label kategori di form -> enum backend
 const CATEGORY_ENUM = {
-  // di database kategori ini bernama DEFECT_SEWING (dulu DEFECT_BACK_TO_LINE); dua-duanya diterima
   "BACK TO LINE": ["DEFECT_SEWING", "DEFECT_BACK_TO_LINE"],
-  "DEFECT SEWING": ["DEFECT_SEWING", "DEFECT_BACK_TO_LINE"], // nama tampilan di washing dan finishing
+  "DEFECT SEWING": ["DEFECT_SEWING", "DEFECT_BACK_TO_LINE"],
   TRIMMING: "DEFECT_TRIMMING",
   STAIN: "DEFECT_STAIN",
   "FABRIC DEF": "DEFECT_FABRIC",
@@ -36,16 +40,24 @@ const CATEGORY_ENUM = {
   FINISHING: "DEFECT_FINISHING",
 };
 
-const norm = (s) => String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
-// "NECK / COLLAR" (database) dan "NECK/COLLAR" (form) dianggap sama
+const norm = (s) =>
+  String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+
 const normArea = (s) => norm(s).replace(/\s*\/\s*/g, "/");
-const catIs = (t, cat) => (cat == null ? t.category == null : [].concat(cat).includes(String(t.category ?? "").toUpperCase()));
+
+const catIs = (t, cat) =>
+  cat == null
+    ? t.category == null
+    : [].concat(cat).includes(String(t.category ?? "").toUpperCase());
+
 const pad2 = (n) => String(n).padStart(2, "0");
+
 const localISO = (d) =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
-/* ---------- daftar defect type dari database (diambil sekali) ---------- */
+/* ---------- daftar defect type dari database ---------- */
 let defectCache = null;
+
 export const loadDefectTypes = () =>
 (defectCache ??= apiFetch(`${base()}/defects/search`)
   .then((d) => (Array.isArray(d) ? d : []))
@@ -55,41 +67,60 @@ export const loadDefectTypes = () =>
   }));
 
 // cari baris defect di database untuk satu pilihan { category, area, type }
-// (dipakai saat kirim QC baru dan di form edit, supaya pilihannya sama)
 export function matchDefectType(all, section, d) {
   const sec = SECTION_ENUM[section];
   const cat = CATEGORY_ENUM[norm(d.category)];
   const name = norm(d.type);
   const area = normArea(d.area);
+
   const byName = all.filter((t) => norm(t.name) === name);
   const pick = (list) => list.find((t) => t.section === sec) ?? list[0];
+
   return (
-    pick(byName.filter((t) => catIs(t, cat) && normArea(t.areaName) === area)) ??
-    pick(byName.filter((t) => normArea(t.areaName) === normArea(d.category))) ??
+    pick(
+      byName.filter(
+        (t) => catIs(t, cat) && normArea(t.areaName) === area
+      )
+    ) ??
+    pick(
+      byName.filter(
+        (t) => normArea(t.areaName) === normArea(d.category)
+      )
+    ) ??
     pick(byName.filter((t) => normArea(t.areaName) === area)) ??
     pick(byName.filter((t) => catIs(t, cat)))
   );
 }
 
-// { category, area, type, count } dari form -> { defectTypeId, quantity }
+// { category, area, type, count } -> { defectTypeId, quantity }
 async function resolveDefects(section, defects) {
   if (!defects.length) return [];
+
   const all = await loadDefectTypes();
   const missing = [];
   const sum = new Map();
 
   defects.forEach((d) => {
     const hit = matchDefectType(all, section, d);
+
     if (!hit) {
       missing.push(d.area ? `${d.area} · ${d.type}` : d.type);
       return;
     }
+
     sum.set(hit.id, (sum.get(hit.id) ?? 0) + d.count);
   });
 
-  if (missing.length)
-    throw new Error(`Defect not found in database: ${missing.join(", ")}`);
-  return [...sum].map(([defectTypeId, quantity]) => ({ defectTypeId, quantity }));
+  if (missing.length) {
+    throw new Error(
+      `Defect not found in database: ${missing.join(", ")}`
+    );
+  }
+
+  return [...sum].map(([defectTypeId, quantity]) => ({
+    defectTypeId,
+    quantity,
+  }));
 }
 
 /* ---------- kirim hasil QC ---------- */
@@ -99,11 +130,19 @@ export async function createInspection(section, job) {
   const defects = await resolveDefects(section, job.defects ?? []);
   const totalDefect = defects.reduce((s, d) => s + d.quantity, 0);
 
-  if (!job.lineId) throw new Error("This account has no line assigned.");
-  if (totalDefect > inspect)
-    throw new Error(`Total defect (${totalDefect}) cannot exceed QTY inspect (${inspect}).`);
-  if (transfer > inspect)
+  if (!job.lineId) {
+    throw new Error("This account has no line assigned.");
+  }
+
+  if (totalDefect > inspect) {
+    throw new Error(
+      `Total defect (${totalDefect}) cannot exceed QTY inspect (${inspect}).`
+    );
+  }
+
+  if (transfer > inspect) {
     throw new Error("Transfer cannot exceed QTY inspect.");
+  }
 
   return apiFetch("/user/inspections", {
     method: "POST",
@@ -112,12 +151,10 @@ export async function createInspection(section, job) {
       styleCode: job.style,
       colorName: job.color,
       lineId: job.lineId,
-
-      inspectionDate: job.inspectionDate,
-
       inspectedQuantity: inspect,
       transferQuantity: transfer,
-      inspectionTimeSlot: job.hour != null ? hourValue(job.hour) : undefined,
+      inspectionTimeSlot:
+        job.hour != null ? hourValue(job.hour) : undefined,
       defects,
       handfeel: job.handfeel,
       grade: job.grade,
@@ -127,14 +164,17 @@ export async function createInspection(section, job) {
     },
   });
 }
-// Deduplikasi request /all yang berjalan bersamaan antar-hook.
+
+/* ---------- deduplikasi request /all ---------- */
 const inspectionRequests = new Map();
 
 function withAbort(promise, signal) {
   if (!signal) return promise;
 
   if (signal.aborted) {
-    return Promise.reject(new DOMException("Aborted", "AbortError"));
+    return Promise.reject(
+      new DOMException("Aborted", "AbortError")
+    );
   }
 
   return new Promise((resolve, reject) => {
@@ -162,11 +202,12 @@ export const fetchMyInspections = (section, signal) => {
   const sectionEnum = SECTION_ENUM[section];
 
   if (!sectionEnum) {
-    return Promise.reject(new Error(`Invalid inspection section: ${section}`));
+    return Promise.reject(
+      new Error(`Invalid inspection section: ${section}`)
+    );
   }
 
   const key = `${base()}::${sectionEnum}`;
-
   let request = inspectionRequests.get(key);
 
   if (!request) {
@@ -192,42 +233,135 @@ export const fetchMyInspections = (section, signal) => {
 
   return withAbort(request, signal);
 };
-// satu data lengkap (dengan daftar defect). Daftar /paginated tidak membawa defect.
+
+// satu data lengkap (dengan daftar defect)
 export const fetchInspectionById = (id, signal) =>
   apiFetch(`${base()}/${encodeURIComponent(id)}`, { signal });
 
 // satu halaman (page mulai 0, size maksimal 100)
-export const fetchInspectionsPage = (section, page, size, signal) =>
-  apiFetch(`${base()}/paginated?section=${SECTION_ENUM[section]}&page=${page}&size=${size}`, { signal });
+export const fetchInspectionsPage = (
+  section,
+  page,
+  size,
+  signal
+) => {
+  const sectionEnum = SECTION_ENUM[section];
+
+  if (!sectionEnum) {
+    return Promise.reject(
+      new Error(`Invalid inspection section: ${section}`)
+    );
+  }
+
+  return apiFetch(
+    `${base()}/paginated?section=${sectionEnum}&page=${page}&size=${size}`,
+    { signal }
+  );
+};
 
 export const updateInspection = async (id, body) => {
   const { buyerName, ...rest } = body;
+
   const payload =
-    rest.buyerId || !buyerName ? rest : { ...rest, buyerId: await buyerIdOf(buyerName) };
-  return apiFetch(`${base()}/${id}`, { method: "PUT", body: payload })
+    rest.buyerId || !buyerName
+      ? rest
+      : { ...rest, buyerId: await buyerIdOf(buyerName) };
+
+  return apiFetch(`${base()}/${id}`, {
+    method: "PUT",
+    body: payload,
+  });
 };
 
 export const deleteInspection = (id) =>
   apiFetch(`${base()}/${id}`, { method: "DELETE" });
 
-/* ---------- daftar milik user yang login ---------- */
+/* ---------- semua data untuk summary ---------- */
 export function useInspections(section, enabled) {
-  const [state, setState] = useState({ list: [], loading: enabled, error: "" });
+  const [state, setState] = useState({
+    list: [],
+    loading: enabled,
+    error: "",
+  });
 
   useEffect(() => {
     if (!enabled) return;
+
     const ctrl = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: "" }));
+
+    setState((s) => ({
+      ...s,
+      loading: true,
+      error: "",
+    }));
+
     fetchMyInspections(section, ctrl.signal)
       .then((data) =>
-        setState({ list: Array.isArray(data) ? data : [], loading: false, error: "" })
+        setState({
+          list: Array.isArray(data) ? data : [],
+          loading: false,
+          error: "",
+        })
       )
       .catch((e) => {
         if (e?.name === "AbortError") return;
-        setState((s) => ({ ...s, loading: false, error: e.message || "Failed to load data." }));
+
+        setState((s) => ({
+          ...s,
+          loading: false,
+          error: e.message || "Failed to load data.",
+        }));
       });
+
     return () => ctrl.abort();
   }, [section, enabled]);
+
+  return state;
+}
+
+/* ---------- pagination Recent Check ---------- */
+export function useInspectionsPage(section, enabled, page = 0) {
+  const [state, setState] = useState({
+    list: [],
+    totalPages: 0,
+    totalElements: 0,
+    loading: false,
+    error: "",
+  });
+
+  useEffect(() => {
+    if (!enabled || !SECTION_ENUM[section]) return;
+
+    const ctrl = new AbortController();
+
+    setState((s) => ({
+      ...s,
+      loading: true,
+      error: "",
+    }));
+
+    fetchInspectionsPage(section, page, 10, ctrl.signal)
+      .then((data) => {
+        setState({
+          list: data?.content ?? [],
+          totalPages: data?.page?.totalPages ?? 0,
+          totalElements: data?.page?.totalElements ?? 0,
+          loading: false,
+          error: "",
+        });
+      })
+      .catch((e) => {
+        if (e?.name === "AbortError") return;
+
+        setState((s) => ({
+          ...s,
+          loading: false,
+          error: e.message || "Failed to load data.",
+        }));
+      });
+
+    return () => ctrl.abort();
+  }, [section, enabled, page]);
 
   return state;
 }
@@ -238,22 +372,29 @@ const hourOfSlot = (slot) => {
   return m ? Number(m[1]) : null;
 };
 
-// bentuk sama dengan userDay() di mock: { summary, checks }
+// bentuk sama dengan userDay(): { summary, checks }
 export function inspectionUserDay(list, section, iso) {
   const rows = list
     .filter((x) => x.inspectionDate === iso)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt) - new Date(a.createdAt)
+    );
 
   let qty = 0;
   let insp = 0;
   let defect = 0;
+
   const checks = rows.map((x) => {
     const t = new Date(x.createdAt);
+
     insp += x.inspectQuantity || 0;
     defect += x.totalDefect || 0;
+
     qty += ["sewing", "finishing"].includes(section)
       ? x.transferQuantity || 0
       : x.inspectQuantity || 0;
+
     return {
       id: `${PREFIX[section]}-${String(x.id).slice(0, 4).toUpperCase()}`,
       hour: hourOfSlot(x.inspectionTimeSlot) ?? t.getHours(),
@@ -264,7 +405,8 @@ export function inspectionUserDay(list, section, iso) {
       qty: x.inspectQuantity,
       defect: x.totalDefect || 0,
       process: x.washingType
-        ? x.washingType[0] + x.washingType.slice(1).toLowerCase()
+        ? x.washingType[0] +
+        x.washingType.slice(1).toLowerCase()
         : x.process === "WASH"
           ? "Wash"
           : x.process === "NON_WASH"
@@ -277,8 +419,10 @@ export function inspectionUserDay(list, section, iso) {
     summary: {
       inspections: rows.length,
       defect,
-      pieces: insp, // total piece yang diinspeksi
-      defectPct: insp ? +((defect / insp) * 100).toFixed(1) : 0,
+      pieces: insp,
+      defectPct: insp
+        ? +((defect / insp) * 100).toFixed(1)
+        : 0,
       qty,
     },
     checks,

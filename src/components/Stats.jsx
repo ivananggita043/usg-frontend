@@ -708,7 +708,13 @@ export default function Stats({
     volume.values.reduce((a, b) => a + b, 0) / (volume.values.length || 1),
   );
 
-  const maxLine = Math.max(0.1, ...lines.rows.map((r) => r.rate));
+  // line bernama DEFAULT (section tanpa line) tidak ditampilkan di perbandingan defect rate
+  const lineRows =
+    lines.kind === "line"
+      ? lines.rows.filter((r) => !/^default$/i.test(String(r.name).trim()))
+      : lines.rows;
+  const hideLines = lines.kind === "line" && lineRows.length === 0;
+  const maxLine = Math.max(0.1, ...lineRows.map((r) => r.rate));
   const maxDef = Math.max(1, ...defects.rows.map((r) => r.count));
 
   const trendIcon = diff === 0 ? "■" : diff > 0 ? "▲" : "▼";
@@ -982,11 +988,11 @@ export default function Stats({
               endISO={endDate}
               live={buyerStyleLive}
             />
-          ) : (
+          ) : hideLines ? null : (
             <section className="card st-card">
               <h2>
-                {lines.rows[0]
-                  ? `${lines.rows[0].name} has the highest defect rate (${pct(lines.rows[0].rate)})`
+                {lineRows[0]
+                  ? `${lineRows[0].name} has the highest defect rate (${pct(lineRows[0].rate)})`
                   : "Comparison"}
               </h2>
               <p className="st-note">
@@ -998,7 +1004,7 @@ export default function Stats({
                 , sorted by the highest rate
               </p>
               <ul className="st-hbars">
-                {lines.rows.map((r) => (
+                {lineRows.map((r) => (
                   <li key={r.name}>
                     <div className="row">
                       <span className="nm">{r.name}</span>

@@ -5,6 +5,7 @@ import { fetchSectionsPerformance, ON_TARGET } from "../api/performance.js";
 import { SECTIONS } from "../config/sections.js";
 import "./DashboardUser.css";
 import "./Users.css";
+import QcHourly from "./QcHourly.jsx";
 import "./Performance.css";
 import "./PerformanceSuper.css";
 
@@ -231,6 +232,7 @@ export default function PerformanceSuper({ onBack }) {
   const [mode, setMode] = useState("daily");
   const [anchor, setAnchor] = useState(todayISO);
   const [sort, setSort] = useState("low");
+  const [view, setView] = useState("main");
   const [open, setOpen] = useState(null);
   const [state, setState] = useState({ loading: true, error: "", data: null });
   const [tick, setTick] = useState(0);
@@ -418,6 +420,20 @@ export default function PerformanceSuper({ onBack }) {
           </div>
 
           <div className="pf-main">
+            {mode === "daily" && (
+              <div className="pf-view" role="group" aria-label="View">
+                <button type="button" className={view === "main" ? "on" : ""} aria-pressed={view === "main"} onClick={() => setView("main")}>
+                  By section
+                </button>
+                <button type="button" className={view === "qc" ? "on" : ""} aria-pressed={view === "qc"} onClick={() => setView("qc")}>
+                  By QC (hourly)
+                </button>
+              </div>
+            )}
+            {mode === "daily" && view === "qc" ? (
+              <QcHourly date={anchor} isSuper={true} ownSection={undefined} />
+            ) : (
+            <>
             <div className="pf-listhead">
               <span>Section {"\u00B7"} Tap for details</span>
 
@@ -527,6 +543,8 @@ export default function PerformanceSuper({ onBack }) {
                   );
                 })}
             </ul>
+            </>
+            )}
           </div>
         </div>
       </div>

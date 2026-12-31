@@ -6,6 +6,7 @@ import { SECTIONS } from "../config/sections.js";
 import { loadSession } from "../auth/session.js";
 import "./DashboardUser.css";
 import "./Users.css";
+import QcHourly from "./QcHourly.jsx";
 import "./Performance.css";
 
 const TZ = "Asia/Jakarta";
@@ -218,6 +219,7 @@ export default function Performance() {
   const [mode, setMode] = useState("daily");
   const [anchor, setAnchor] = useState(todayISO());
   const [sort, setSort] = useState("low");
+  const [view, setView] = useState("main");
   const [open, setOpen] = useState(null);
   const [state, setState] = useState({
     loading: true,
@@ -435,6 +437,20 @@ export default function Performance() {
             </div>
 
             <div className="pf-main">
+              {mode === "daily" && (
+                <div className="pf-view" role="group" aria-label="View">
+                  <button type="button" className={view === "main" ? "on" : ""} aria-pressed={view === "main"} onClick={() => setView("main")}>
+                    By line
+                  </button>
+                  <button type="button" className={view === "qc" ? "on" : ""} aria-pressed={view === "qc"} onClick={() => setView("qc")}>
+                    By QC (hourly)
+                  </button>
+                </div>
+              )}
+              {mode === "daily" && view === "qc" ? (
+                <QcHourly date={anchor} isSuper={false} ownSection={section} />
+              ) : (
+              <>
               <div className="pf-listhead">
                 <span>Line {"\u00B7"} Tap for details</span>
 
@@ -552,6 +568,8 @@ export default function Performance() {
                   );
                 })}
               </ul>
+              </>
+              )}
             </div>
           </div>
         )}

@@ -333,3 +333,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.pnl-note {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  color: #3b4570;
+  border-radius: 10px;
+  background: #eef1fb;
+}
+

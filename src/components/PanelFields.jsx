@@ -50,13 +50,15 @@ export default function PanelFields({
   types = [],
   onChange,
   disabled = false,
+  checkedOnly = false, // hanya jumlah di-check (defect diatur di luar)
 }) {
   const [sheet, setSheet] = useState(false);
   const [cur, setCur] = useState(PANELS[0]);
   // isi saat halaman dibuka; tombol Back mengembalikan ke sini
   const snap = useRef(null);
 
-  const hasData = (p) => Number(value[p]) > 0 || Number(defects[p]) > 0;
+  const hasData = (p) =>
+    Number(value[p]) > 0 || (!checkedOnly && Number(defects[p]) > 0);
   const used = PANELS.filter(hasData);
   const checked = sumPanels(value);
   const bad = sumPanels(defects);
@@ -123,7 +125,7 @@ export default function PanelFields({
       <header className="pnl-sh-top">
         <strong>Panels</strong>
         <span>
-          {checked} checked · {bad} defect
+          {checked} checked{checkedOnly ? "" : ` · ${bad} defect`}
         </span>
       </header>
 
@@ -137,7 +139,7 @@ export default function PanelFields({
             onClick={() => setCur(p)}
           >
             {p}
-            {Number(defects[p]) > 0 ? ` (${defects[p]})` : ""}
+            {!checkedOnly && Number(defects[p]) > 0 ? ` (${defects[p]})` : ""}
           </button>
         ))}
       </nav>
@@ -161,6 +163,12 @@ export default function PanelFields({
             onChange={(v) => setChecked(cur, v)}
           />
 
+          {checkedOnly ? (
+            <p className="pnl-note">
+              Defect types are set for the whole style in the Edit form.
+            </p>
+          ) : (
+            <>
           <span className="pnl-lab">
             Defects in {cur}: {d}
             <small> · tap a type to count it</small>
@@ -201,6 +209,8 @@ export default function PanelFields({
 
           {over && <em>Defect is greater than checked.</em>}
           {d > 0 && t.ids.length === 0 && <em>Tap the defect types found in this panel.</em>}
+            </>
+          )}
         </div>
       </div>
 
@@ -219,7 +229,11 @@ export default function PanelFields({
     <div className="pnl" role="group" aria-label="Panel checked">
       <p className="pnl-cap">
         Panel Checked
-        <small>{checked > 0 ? `${checked} checked \u00b7 ${bad} defect` : "required"}</small>
+        <small>
+          {checked > 0
+            ? `${checked} checked${checkedOnly ? "" : ` \u00b7 ${bad} defect`}`
+            : "required"}
+        </small>
       </p>
 
       {used.length > 0 && (
@@ -232,8 +246,10 @@ export default function PanelFields({
                 <button type="button" disabled={disabled} onClick={() => openAt(p)}>
                   <strong>{p}</strong>
                   <span>
-                    {Number(value[p]) || 0} checked · {Number(defects[p]) || 0} defect
-                    {names ? ` (${names})` : ""}
+                    {Number(value[p]) || 0} checked
+                    {checkedOnly
+                      ? ""
+                      : ` · ${Number(defects[p]) || 0} defect${names ? ` (${names})` : ""}`}
                   </span>
                 </button>
               </li>

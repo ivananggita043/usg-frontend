@@ -21,6 +21,7 @@ import PanelFields from "./PanelFields.jsx";
 import DefectQty, { DefectChips } from "./DefectQty.jsx";
 import {
   PANEL_PROCESSES,
+  SEND_PANEL_DEFECTS,
   panelsFromItem,
   panelDefectsFromItem,
   panelTypesFromItem,
@@ -225,7 +226,7 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
         }
       }
 
-      if (hasPanels && sumPanels(it.panels) > 0) {
+      if (hasPanels && SEND_PANEL_DEFECTS && sumPanels(it.panels) > 0) {
         const pErr = panelError(it.panels, it.panelDef, it.panelTypes);
         if (pErr) return setErr(`${tag}: ${pErr}`);
       }
@@ -334,6 +335,13 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
             ...types,
           ];
 
+          // proses panel: ada data panel -> total otomatis; tanpa panel -> data lama (manual)
+          const panelMode = hasPanels && sumPanels(it.panels) > 0;
+          const checkedOnly = !SEND_PANEL_DEFECTS; // defect per panel belum disimpan backend
+          const pctText = Number(it.inspect) > 0
+            ? `${Math.round((Number(it.defect) / Number(it.inspect)) * 1000) / 10}%`
+            : "0%";
+
           const toggleType = (id) =>
             upd(n, (() => {
               const on = it.typeIds.includes(id);
@@ -412,6 +420,84 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                   </label>
                 ))}
 
+                {hasPanels && (
+                  <div className="hs-panel-wrap">
+                    {!panelMode && (
+                      <p className="hs-legacy">
+                        This entry has no panel data, so the totals are manual.
+                        Add panels to switch to automatic totals (QTY INSP will
+                        be replaced by the panel total).
+                      </p>
+                    )}
+
+                    <PanelFields
+                      value={it.panels}
+                      defects={it.panelDef}
+                      ptypes={it.panelTypes}
+                      types={options}
+                      disabled={busy}
+                      checkedOnly={checkedOnly}
+                      onChange={(panels, panelDef, panelTypes) => {
+                        const c = sumPanels(panels);
+                        if (checkedOnly) {
+                          upd(
+                            n,
+                            c > 0
+                              ? { panels, inspect: String(c) }
+                              : { panels },
+                          );
+                          return;
+                        }
+                        const agg = aggregatePanelTypes(panelDef, panelTypes);
+                        upd(
+                          n,
+                          c > 0
+                            ? {
+                                panels,
+                                panelDef,
+                                panelTypes,
+                                inspect: String(c),
+                                defect: String(sumPanels(panelDef)),
+                                typeIds: agg.typeIds,
+                                typeQty: agg.typeQty,
+                              }
+                            : { panels, panelDef, panelTypes },
+                        );
+                      }}
+                    />
+                  </div>
+                )}
+
+                {panelMode ? (
+                  <div className="hs-tiles">
+                    <div className="hs-tile">
+                      <span>Checked</span>
+                      <b>{it.inspect}</b>
+                    </div>
+
+                    <label className="hs-tile">
+                      <span>QTY DEFF *</span>
+                      {checkedOnly ? (
+                        <input
+                          inputMode="numeric"
+                          value={it.defect}
+                          disabled={busy}
+                          onChange={(e) =>
+                            upd(n, { defect: e.target.value.replace(/\D/g, "") })
+                          }
+                        />
+                      ) : (
+                        <b>{it.defect}</b>
+                      )}
+                    </label>
+
+                    <div className="hs-tile">
+                      <span>% DEFF</span>
+                      <b>{pctText}</b>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 <label className="hs-field">
                   <span>QTY INSP (pcs) *</span>
 
@@ -419,7 +505,6 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     inputMode="numeric"
                     value={it.inspect}
                     disabled={busy}
-                    readOnly={hasPanels && sumPanels(it.panels) > 0}
                     onChange={(e) =>
                       upd(n, {
                         inspect: e.target.value.replace(/\D/g, ""),
@@ -435,7 +520,6 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     inputMode="numeric"
                     value={it.defect}
                     disabled={busy}
-                    readOnly={hasPanels && sumPanels(it.panels) > 0}
                     onChange={(e) =>
                       upd(n, {
                         defect: e.target.value.replace(/\D/g, ""),
@@ -443,8 +527,10 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     }
                   />
                 </label>
+                  </>
+                )}
 
-                {!(hasPanels && sumPanels(it.panelDef) > 0) && (
+                {!(panelMode && !checkedOnly && sumPanels(it.panelDef) > 0) && (
                 <div className="hs-defect-wrap">
                   <p className="dq-cap">
                     Defect type{Number(it.defect) > 0 ? " *" : ""}
@@ -475,36 +561,6 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                     onChange={(typeQty) => upd(n, { typeQty })}
                   />
                 </div>
-                )}
-
-                {hasPanels && (
-                  <div className="hs-panel-wrap">
-                    <PanelFields
-                      value={it.panels}
-                      defects={it.panelDef}
-                      ptypes={it.panelTypes}
-                      types={options}
-                      disabled={busy}
-                      onChange={(panels, panelDef, panelTypes) => {
-                        const c = sumPanels(panels);
-                        const agg = aggregatePanelTypes(panelDef, panelTypes);
-                        upd(
-                          n,
-                          c > 0
-                            ? {
-                                panels,
-                                panelDef,
-                                panelTypes,
-                                inspect: String(c),
-                                defect: String(sumPanels(panelDef)),
-                                typeIds: agg.typeIds,
-                                typeQty: agg.typeQty,
-                              }
-                            : { panels, panelDef, panelTypes },
-                        );
-                      }}
-                    />
-                  </div>
                 )}
               </div>
             </section>

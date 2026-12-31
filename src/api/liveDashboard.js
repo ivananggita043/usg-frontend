@@ -113,8 +113,7 @@ const finalList = () => cached("f", 20000, () => get("/visitor/final/inspections
 const summary = (a, b, section) =>
   cached(`s|${a}|${b}|${section}`, ttlFor(b), () =>
     get(
-      `/visitor/dashboard/inspection-summary?startDate=${a}&endDate=${b}${
-        section && section !== "all" ? `&section=${section.toUpperCase()}` : ""
+      `/visitor/dashboard/inspection-summary?startDate=${a}&endDate=${b}${section && section !== "all" ? `&section=${section.toUpperCase()}` : ""
       }`,
     ),
   );
@@ -159,18 +158,54 @@ function finalDay(list, date) {
   return { inspected, defects, names: [...names.values()] };
 }
 
-// satu hari: { section: { inspected, defects } } untuk semua section yang datanya ada
 async function daySnapshot(date) {
-  const [rep, cut, fin] = await Promise.all([dailyRep(date), soft(cutRep(date)), soft(finalList())]);
+  const [sewing, washing, finishing, packing, cut, fin] = await Promise.all([
+    summary(date, date, "sewing"),
+    summary(date, date, "washing"),
+    summary(date, date, "finishing"),
+    summary(date, date, "packing"),
+    soft(cutRep(date)),
+    soft(finalList()),
+  ]);
+
   const by = {};
-  (rep?.sectionSummaries ?? []).forEach((s) => {
-    by[String(s.section).toLowerCase()] = { inspected: s.totalQuantityInspect ?? 0, defects: s.totalDefects ?? 0 };
+
+  // Data empat section reguler dari Inspection Dashboard
+  const inspectionSections = {
+    sewing,
+    washing,
+    finishing,
+    packing,
+  };
+
+  Object.entries(inspectionSections).forEach(([section, response]) => {
+    const period = response?.periodComparison?.currentPeriod;
+
+    if (period) {
+      by[section] = {
+        inspected: period.totalQuantityInspect ?? 0,
+        defects: period.totalDefects ?? 0,
+      };
+    }
   });
-  if (cut) by.cutting = { inspected: cut.totalQuantityInspect ?? 0, defects: cut.totalDefects ?? 0 };
+
+  // Cutting tetap dari Cutting Daily Report
+  if (cut) {
+    by.cutting = {
+      inspected: cut.totalQuantityInspect ?? 0,
+      defects: cut.totalDefects ?? 0,
+    };
+  }
+
+  // Final tetap dihitung dari Final Inspection List
   if (fin) {
     const f = finalDay(fin, date);
-    by.final = { inspected: f.inspected, defects: f.defects };
+    by.final = {
+      inspected: f.inspected,
+      defects: f.defects,
+    };
   }
+
   return by;
 }
 
@@ -448,4 +483,4 @@ export function useLiveTick(ms = REFRESH_MS) {
     };
   }, [ms]);
   return state;
-}
+}

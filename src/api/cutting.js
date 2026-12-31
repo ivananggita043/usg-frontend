@@ -1,3 +1,4 @@
+
 import { apiFetch } from "./client.js";
 import { useEffect, useState } from "react";
 import { loadSession } from "../auth/session.js";
@@ -67,7 +68,8 @@ async function withBuyerIds(body) {
 }
 
 export const createCuttingInspection = async (body) => {
-  const sent = await withBuyerIds(body);
+  const { inspectionDate, ...payload } = body;
+  const sent = await withBuyerIds(payload);
 
   try {
     return await apiFetch(BASE, {
@@ -88,8 +90,10 @@ export const fetchMyCuttingInspections = (signal) =>
 export const fetchCuttingPage = (page, size, signal) =>
   apiFetch(`${base()}/paginated?page=${page}&size=${size}`, { signal });
 
+
 export const updateCuttingInspection = async (id, body) => {
-  const sent = await withBuyerIds(body);
+  const { inspectionDate, ...payload } = body;
+  const sent = await withBuyerIds(payload);
 
   try {
     return await apiFetch(`${base()}/${id}`, {

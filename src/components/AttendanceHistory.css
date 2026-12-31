@@ -626,3 +626,158 @@
     background: linear-gradient(110deg, #f28c45, #ffad69) !important;
     color: #fff;
 }
+
+/* jarak antar bagian dibuat seragam */
+.dash-inner.us.aa {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dash-inner.us.aa>* {
+    flex-shrink: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+    .dash-inner.us.aa {
+        gap: 14px;
+    }
+}
+
+/* ===== Tema satu warna + animasi (header tidak diubah) ===== */
+
+/* Kartu polos, tanpa gradasi dan garis oranye */
+.ah-summary::before,
+.aa-card.ah-card::before {
+    display: none;
+}
+
+.ah-period,
+.dash-inner .ah-summary,
+.dash-inner .aa-card.ah-card {
+    border: 1px solid #e4e7f4;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(55, 72, 161, 0.06);
+}
+
+.dash-inner .ah-summary,
+.dash-inner .aa-card.ah-card {
+    padding: 16px;
+}
+
+.ah-period .aa-tabs button.on {
+    background: #3748a1;
+}
+
+.ah-period .aa-tabs button:focus-visible,
+.ah-period .aa-nav button:focus-visible {
+    outline-color: #3748a1;
+}
+
+.ah-date-icon {
+    background: #eef1ff;
+    box-shadow: none;
+    color: #3748a1;
+}
+
+/* Status tetap dibedakan, tapi lembut */
+.ah-card .aa-pill {
+    border: 0;
+    border-radius: 999px;
+}
+
+.ah-card .aa-pill.info {
+    background: #eef1ff;
+    color: #3748a1;
+}
+
+.ah-card .aa-pill.ok {
+    background: #ecf7f1;
+    color: #1d7a4f;
+}
+
+.ah-card .aa-pill.warn {
+    background: #fbf5e8;
+    color: #8a6116;
+}
+
+.ah-card .aa-pill.bad {
+    background: #fbeeee;
+    color: #ab3b42;
+}
+
+/* Animasi masuk */
+@keyframes ah-naik {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.ah-period,
+.ah-summary,
+.ah-record-section,
+.aa-card.ah-card {
+    animation: ah-naik 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ah-summary {
+    animation-delay: 0.06s;
+}
+
+.ah-record-section {
+    animation-delay: 0.1s;
+}
+
+/* Kartu muncul bergantian */
+.aa-card.ah-card:nth-child(1) {
+    animation-delay: 0.14s;
+}
+
+.aa-card.ah-card:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.aa-card.ah-card:nth-child(3) {
+    animation-delay: 0.26s;
+}
+
+.aa-card.ah-card:nth-child(4) {
+    animation-delay: 0.32s;
+}
+
+.aa-card.ah-card:nth-child(n + 5) {
+    animation-delay: 0.38s;
+}
+
+/* Respons saat disentuh */
+.ah-period .aa-tabs button:active {
+    transform: scale(0.96);
+}
+
+.aa-card.ah-card:hover .ah-date-icon {
+    background: #3748a1;
+    color: #fff;
+}
+
+.ah-date-icon {
+    transition: background 0.25s ease, color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ah-period,
+    .ah-summary,
+    .ah-record-section,
+    .aa-card.ah-card {
+        animation: none;
+    }
+}

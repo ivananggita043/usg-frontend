@@ -17,33 +17,13 @@ import MenuDrawer from "./MenuDrawer.jsx";
 
 /* ---------- helper tanggal ---------- */
 const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 const SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sept",
-  "Oct",
-  "Nov",
-  "Dec",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
 ];
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -164,10 +144,9 @@ export default function DashboardUser({
       ? Math.min(nowHour, WORK_HOURS.end - 1)
       : WORK_HOURS.end - 1;
 
-  const slots = hourSlots()
-    .filter((h) => h <= lastDue || checks.some((c) => c.hour === h))
-    .reverse();
-
+  const slots = [...new Set(checks.map((c) => c.hour))]
+    .filter((h) => h != null)
+    .sort((a, b) => b - a);
   const openCalendar = () => {
     const el = dateRef.current;
 
@@ -181,6 +160,23 @@ export default function DashboardUser({
 
     setSelectedCutting(toCuttingDetail(c.raw));
   };
+
+  const source = isFinal
+    ? liveFinal
+    : isCutting
+      ? live
+      : isLive
+        ? liveInsp
+        : null;
+
+  const renderCard = (c, i) => (
+    <CheckCard
+      key={i}
+      c={c}
+      date={date}
+      onClick={isCutting ? () => openCuttingDetail(c) : undefined}
+    />
+  );
 
   return (
     <main className="dash">
@@ -210,194 +206,121 @@ export default function DashboardUser({
           </button>
         </header>
 
-        {/* Pilih tanggal */}
-        <div className="datepick">
-          <button
-            type="button"
-            className="date-chip"
-            onClick={openCalendar}
-          >
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              aria-hidden="true"
-            >
-              <rect
-                x="0.5"
-                y="1.5"
-                width="11"
-                height="10"
-                rx="1.5"
-                fill="none"
-                stroke="currentColor"
-              />
-              <rect
-                x="0"
-                y="3"
-                width="12"
-                height="2"
-                fill="currentColor"
-              />
-            </svg>
+        {/* FRAME 1: tanggal dan check in */}
+        <section className="top-box">
+          {/* Pilih tanggal */}
+          <div className="datepick">
+            <button type="button" className="date-chip" onClick={openCalendar}>
+              {longDate(date)}
+            </button>
 
-            {longDate(date)}
-          </button>
-
-          <input
-            ref={dateRef}
-            className="date-native"
-            type="date"
-            value={date}
-            max={TODAY}
-            tabIndex={-1}
-            aria-label="Choose date"
-            onChange={(e) => {
-              if (e.target.value) setDate(e.target.value);
-            }}
-          />
-        </div>
-
-        {/* Absensi (hanya untuk hari ini) */}
-        {date === TODAY && <AttendanceCard />}
-
-        {/* Ringkasan */}
-        <section className="card summary">
-          <h2 className="summary-title">
-            {date === TODAY ? "Today’s QC" : `QC – ${shortDate(date)}`}
-          </h2>
-
-          <div className="stats">
-            <Stat value={summary.pieces ?? summary.qty} label="total inspect" />
-
-            <Stat value={summary.defect} label="defect" red />
-
-            <Stat value={`${summary.defectPct}%`} label="% defect" red />
-
-            <Stat
-              value={Math.max(0, (summary.pieces ?? summary.qty ?? 0) - (summary.defect ?? 0))}
-              label="good QC"
-              green
+            <input
+              ref={dateRef}
+              className="date-native"
+              type="date"
+              value={date}
+              max={TODAY}
+              tabIndex={-1}
+              aria-label="Choose date"
+              onChange={(e) => {
+                if (e.target.value) setDate(e.target.value);
+              }}
             />
-
-            {["sewing", "finishing"].includes(user.section) && (
-              <Stat value={summary.qty} label="QTY Transfer" />
-            )}
           </div>
+
+          {/* Absensi (hanya untuk hari ini) */}
+          {date === TODAY && <AttendanceCard />}
+
         </section>
 
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={onNewCheck}
-        >
-          {user.section === "final"
-            ? "+ New Inspect"
-            : "+ New QC Check"}
-        </button>
+        {/* FRAME 2: ringkasan dan tombol */}
+        <section className="action-box">
+          {/* Ringkasan */}
+          <section className="card summary">
+            <h2 className="summary-title">
+              {date === TODAY ? "Today’s QC" : `QC – ${shortDate(date)}`}
+            </h2>
 
-        <button
-          type="button"
-          className="btn-outline"
-          onClick={onHistory}
-        >
-          History
-        </button>
+            <div className="stats">
+              <Stat value={summary.pieces ?? summary.qty} label="total inspect" />
 
-        {/* Daftar check */}
-        <h2 className="recent-title">
-          {hourly ? "Checks per Hour" : "Recent Check"}
-        </h2>
+              <Stat value={summary.defect} label="defect" red />
 
-        {(() => {
-          const s = isFinal
-            ? liveFinal
-            : isCutting
-              ? live
-              : isLive
-                ? liveInsp
-                : null;
+              <Stat value={`${summary.defectPct}%`} label="% defect" red />
 
-          return (
-            <>
-              {s?.loading && <p className="empty">Loading…</p>}
+              <Stat
+                value={Math.max(0, (summary.pieces ?? summary.qty ?? 0) - (summary.defect ?? 0))}
+                label="good QC"
+                green
+              />
 
-              {s?.error && (
-                <p className="empty" role="alert">
-                  {s.error}
-                </p>
+              {["sewing", "finishing"].includes(user.section) && (
+                <Stat value={summary.qty} label="QTY Transfer" />
               )}
-            </>
-          );
-        })()}
+            </div>
+          </section>
 
-        {hourly ? (
-          slots.length === 0 ? (
-            <p className="empty">No data for this date.</p>
-          ) : (
-            <div className="hours">
-              {slots.map((h) => {
-                const list = checks.filter((c) => c.hour === h);
+          <button type="button" className="btn-primary" onClick={onNewCheck}>
+            {isFinal ? "+ New Inspect" : "+ New QC Check"}
+          </button>
 
-                if (list.length === 0) {
+          <button type="button" className="btn-outline" onClick={onHistory}>
+            History
+          </button>
+        </section>
+
+        {/* FRAME 3: daftar check */}
+        <section className="recent-box">
+          <h2 className="recent-title">
+            {hourly ? "Checks per Hour" : "Recent Check"}
+          </h2>
+
+          {source?.loading && <p className="empty">Loading…</p>}
+
+          {source?.error && (
+            <p className="empty" role="alert">
+              {source.error}
+            </p>
+          )}
+
+          {hourly ? (
+            slots.length === 0 ? (
+              <p className="empty">No data for this date.</p>
+            ) : (
+              <div className="hours">
+                {slots.map((h) => {
+                  const list = checks.filter((c) => c.hour === h);
+                  const none = list.length === 0;
+
                   return (
-                    <section key={h} className="hour-group empty">
+                    <section
+                      key={h}
+                      className={`hour-group${none ? " empty" : ""}`}
+                    >
                       <h3 className="hour-head">
                         <span>{hourLabel(h)}</span>
-                        <small>Not filled yet</small>
+
+                        <small>
+                          {none
+                            ? "Not filled yet"
+                            : `${list.length} ${list.length === 1 ? "check" : "checks"}`}
+                        </small>
                       </h3>
+
+                      {!none && (
+                        <ul className="checks">{list.map(renderCard)}</ul>
+                      )}
                     </section>
                   );
-                }
-
-                return (
-                  <section key={h} className="hour-group">
-                    <h3 className="hour-head">
-                      <span>{hourLabel(h)}</span>
-
-                      <small>
-                        {list.length}{" "}
-                        {list.length === 1 ? "check" : "checks"}
-                      </small>
-                    </h3>
-
-                    <ul className="checks">
-                      {list.map((c, i) => (
-                        <CheckCard
-                          key={i}
-                          c={c}
-                          date={date}
-                          onClick={
-                            isCutting
-                              ? () => openCuttingDetail(c)
-                              : undefined
-                          }
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
-          )
-        ) : checks.length === 0 ? (
-          <p className="empty">No QC checks on this date.</p>
-        ) : (
-          <ul className="checks">
-            {checks.map((c, i) => (
-              <CheckCard
-                key={i}
-                c={c}
-                date={date}
-                onClick={
-                  isCutting
-                    ? () => openCuttingDetail(c)
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-        )}
+                })}
+              </div>
+            )
+          ) : checks.length === 0 ? (
+            <p className="empty">No QC checks on this date.</p>
+          ) : (
+            <ul className="checks">{checks.map(renderCard)}</ul>
+          )}
+        </section>
       </div>
 
       {/* Menu Drawer */}
@@ -428,18 +351,16 @@ export default function DashboardUser({
 }
 
 function CheckCard({ c, date, onClick }) {
+  const clickable = Boolean(onClick && c.raw);
+
   return (
     <li
-      className={`card check${onClick && c.raw ? " click" : ""}`}
-      role={onClick && c.raw ? "button" : undefined}
-      tabIndex={onClick && c.raw ? 0 : undefined}
-      onClick={onClick && c.raw ? onClick : undefined}
+      className={`card check${clickable ? " click" : ""}`}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={clickable ? onClick : undefined}
       onKeyDown={(e) => {
-        if (
-          onClick &&
-          c.raw &&
-          (e.key === "Enter" || e.key === " ")
-        ) {
+        if (clickable && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
           onClick();
         }
@@ -447,9 +368,7 @@ function CheckCard({ c, date, onClick }) {
     >
       <span className="check-id">{c.id}</span>
 
-      <span className="check-buyer">
-        {c.buyer ?? buyerOfStyle(c.style)}
-      </span>
+      <span className="check-buyer">{c.buyer ?? buyerOfStyle(c.style)}</span>
 
       <span className="check-meta">
         {shortDate(date)}
@@ -462,9 +381,13 @@ function CheckCard({ c, date, onClick }) {
       </span>
 
       {c.defect != null && (
-        <span className="check-meta check-good">
-          {c.defect} defects {" | "}
-          <b>{Math.max(0, (c.qty || 0) - c.defect)} good QC</b>
+        <span className="check-stats">
+          <span className={`chip-stat ${c.defect > 0 ? "bad" : "zero"}`}>
+            <b>{c.defect}</b> defects
+          </span>
+          <span className="chip-stat good">
+            <b>{Math.max(0, (c.qty || 0) - c.defect)}</b> good QC
+          </span>
         </span>
       )}
     </li>
@@ -478,4 +401,4 @@ function Stat({ value, label, red, green }) {
       <span>{label}</span>
     </div>
   );
-}
+}

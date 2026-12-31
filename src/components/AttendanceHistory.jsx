@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
-import MenuDrawer from "./MenuDrawer.jsx";
+import PageMenu from "./PageMenu.jsx";
 import { SECTIONS } from "../config/sections.js";
 import {
   useMyAttendance,
@@ -11,6 +11,7 @@ import {
 import "./DashboardUser.css";
 import "./Users.css";
 import "./AttendanceAdmin.css";
+import "./Performance.css";
 import "./AttendanceHistory.css";
 import Pager from "./Pager.jsx";
 
@@ -102,10 +103,9 @@ export default function AttendanceHistory({
   onLogout,
   onNavigate,
 }) {
+
   const [mode, setMode] = useState("daily");
   const [anchor, setAnchor] = useState(todayISO());
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activePage, setActivePage] = useState("attendance");
 
   const { range, recs, perf, loading, error, reload, mock } = useMyAttendance(
     mode,
@@ -131,7 +131,7 @@ export default function AttendanceHistory({
   );
 
   const handleNavigate = (key) => {
-    setActivePage(key); // item yang ditekan ikut menyala
+    setActivePage(key);
     setMenuOpen(false);
 
     if (key === "home" && !onNavigate) {
@@ -146,26 +146,19 @@ export default function AttendanceHistory({
     <main className="dash us-bg">
       <StatusBar />
 
-      <div className="dash-inner us aa">
-        {/* HEADER */}
-        <header className="us-head aa-head">
-          <div className="aa-heading">
-            <span className="aa-eyebrow">WORK MANAGEMENT</span>
-            <h1 className="us-title">Attendance History</h1>
-            <p className="aa-header-sub">Your attendance overview</p>
+      <div className="dash-inner us pf aa">
+        <header className="dash-head us-header pf-header">
+          <div className="us-heading">
+            <div>
+              <h1 className="dash-greeting">
+                <span className="code">Attendance History</span>
+              </h1>
+
+              <p className="dash-area">Your attendance overview</p>
+            </div>
           </div>
 
-          <button
-            type="button"
-            className="burger"
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          <PageMenu active="attendance" />
         </header>
 
         {/* SAMPLE DATA */}
@@ -368,16 +361,6 @@ export default function AttendanceHistory({
           />
         )}
       </div>
-
-      <MenuDrawer
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        user={user}
-        items={MENU}
-        active={activePage}
-        onSelect={handleNavigate}
-        onLogout={onLogout}
-      />
     </main>
   );
 }

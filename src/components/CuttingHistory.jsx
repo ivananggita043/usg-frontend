@@ -4,7 +4,6 @@ import {
   PROCESS_ENUM,
   deleteCuttingInspection,
   fetchDefectTypes,
-  fetchMyCuttingInspections,
   patchCuttingComment,
   updateCuttingInspection,
   fetchCuttingPage,
@@ -453,14 +452,14 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                           n,
                           c > 0
                             ? {
-                                panels,
-                                panelDef,
-                                panelTypes,
-                                inspect: String(c),
-                                defect: String(sumPanels(panelDef)),
-                                typeIds: agg.typeIds,
-                                typeQty: agg.typeQty,
-                              }
+                              panels,
+                              panelDef,
+                              panelTypes,
+                              inspect: String(c),
+                              defect: String(sumPanels(panelDef)),
+                              typeIds: agg.typeIds,
+                              typeQty: agg.typeQty,
+                            }
                             : { panels, panelDef, panelTypes },
                         );
                       }}
@@ -498,69 +497,69 @@ export function EditSheet({ row, onClose: closeNow, onSave }) {
                   </div>
                 ) : (
                   <>
-                <label className="hs-field">
-                  <span>QTY INSP (pcs) *</span>
+                    <label className="hs-field">
+                      <span>QTY INSP (pcs) *</span>
 
-                  <input
-                    inputMode="numeric"
-                    value={it.inspect}
-                    disabled={busy}
-                    onChange={(e) =>
-                      upd(n, {
-                        inspect: e.target.value.replace(/\D/g, ""),
-                      })
-                    }
-                  />
-                </label>
+                      <input
+                        inputMode="numeric"
+                        value={it.inspect}
+                        disabled={busy}
+                        onChange={(e) =>
+                          upd(n, {
+                            inspect: e.target.value.replace(/\D/g, ""),
+                          })
+                        }
+                      />
+                    </label>
 
-                <label className="hs-field">
-                  <span>QTY DEFF (pcs) *</span>
+                    <label className="hs-field">
+                      <span>QTY DEFF (pcs) *</span>
 
-                  <input
-                    inputMode="numeric"
-                    value={it.defect}
-                    disabled={busy}
-                    onChange={(e) =>
-                      upd(n, {
-                        defect: e.target.value.replace(/\D/g, ""),
-                      })
-                    }
-                  />
-                </label>
+                      <input
+                        inputMode="numeric"
+                        value={it.defect}
+                        disabled={busy}
+                        onChange={(e) =>
+                          upd(n, {
+                            defect: e.target.value.replace(/\D/g, ""),
+                          })
+                        }
+                      />
+                    </label>
                   </>
                 )}
 
                 {!(panelMode && !checkedOnly && sumPanels(it.panelDef) > 0) && (
-                <div className="hs-defect-wrap">
-                  <p className="dq-cap">
-                    Defect type{Number(it.defect) > 0 ? " *" : ""}
-                    <small className="ok">
-                      {it.typeIds.length > 0
-                        ? `${it.typeIds.length} selected`
-                        : "select one or more"}
-                    </small>
-                  </p>
+                  <div className="hs-defect-wrap">
+                    <p className="dq-cap">
+                      Defect type{Number(it.defect) > 0 ? " *" : ""}
+                      <small className="ok">
+                        {it.typeIds.length > 0
+                          ? `${it.typeIds.length} selected`
+                          : "select one or more"}
+                      </small>
+                    </p>
 
-                  <DefectChips
-                    options={options}
-                    selected={it.typeIds}
-                    disabled={busy}
-                    onToggle={toggleType}
-                  />
+                    <DefectChips
+                      options={options}
+                      selected={it.typeIds}
+                      disabled={busy}
+                      onToggle={toggleType}
+                    />
 
-                  <DefectQty
-                    items={it.typeIds.map((id) => ({
-                      id,
-                      name:
-                        options.find((t) => String(t.id) === String(id))?.name ??
-                        "Defect",
-                    }))}
-                    qty={it.typeQty}
-                    total={Number(it.defect) || 0}
-                    disabled={busy}
-                    onChange={(typeQty) => upd(n, { typeQty })}
-                  />
-                </div>
+                    <DefectQty
+                      items={it.typeIds.map((id) => ({
+                        id,
+                        name:
+                          options.find((t) => String(t.id) === String(id))?.name ??
+                          "Defect",
+                      }))}
+                      qty={it.typeQty}
+                      total={Number(it.defect) || 0}
+                      disabled={busy}
+                      onChange={(typeQty) => upd(n, { typeQty })}
+                    />
+                  </div>
                 )}
               </div>
             </section>
@@ -641,11 +640,10 @@ export default function CuttingHistory({
   const [detailKey, setDetailKey] = useState(openId ?? null);
 
   const data = usePagedList({
-    resetKey: "cutting",
-    page,
-    size,
-    fetchPage: fetchCuttingPage,
-    fetchAll: () => fetchMyCuttingInspections(),
+     resetKey: "cutting",
+  page,
+  size,
+  fetchPage: fetchCuttingPage,
   });
 
   useEffect(() => {

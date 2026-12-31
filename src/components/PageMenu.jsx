@@ -1,24 +1,29 @@
+
 import { createContext, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 import MenuDrawer from "./MenuDrawer.jsx";
-import { MENU_SUPER, menuAdminFor } from "../config/menus.js";
+import {
+  MENU_SUPER,
+  MENU_USER,
+  menuAdminFor,
+} from "../config/menus.js";
 import "./DashboardUser.css";
 
-// Data navigasi dari App.jsx (satu kali), dipakai semua halaman menu admin / super admin.
 export const NavContext = createContext(null);
 export const NavProvider = NavContext.Provider;
 
-/**
- * Tombol hamburger + menu samping, sama seperti di halaman Statistik.
- * Pakai di dalam <header> halaman:  <PageMenu active="users" />
- * `active` = key menu halaman ini (home, history, stats, fcqa, users, buyers, attendance, performance, lines, reports, profile).
- */
 export default function PageMenu({ active }) {
   const nav = useContext(NavContext);
   const [open, setOpen] = useState(false);
+
   if (!nav) return null;
 
-  const items = nav.isSuper ? MENU_SUPER : menuAdminFor(nav.section);
+  // Pilih menu berdasarkan role
+  const items = nav.isSuper
+    ? MENU_SUPER
+    : nav.isAdmin
+      ? menuAdminFor(nav.section)
+      : MENU_USER;
 
   return (
     <>
@@ -33,6 +38,7 @@ export default function PageMenu({ active }) {
         <span />
         <span />
       </button>
+
       {createPortal(
         <MenuDrawer
           open={open}

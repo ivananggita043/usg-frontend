@@ -112,3 +112,79 @@
 .hs-defect-wrap {
   grid-column: 1 / -1;
 }
+
+
+.cc .dq-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+  color: var(--indigo);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cc .dq-heading strong {
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--indigo);
+}
+
+.cc .dq-heading small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.dq .dq-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 10px 8px 13px;
+  border: 1px solid #efcaca;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.dq .dq-total-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dq .dq-total-text span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #424961;
+}
+
+.dq .dq-total-text small {
+  font-size: 11px;
+  color: #737b95;
+}
+
+.dq .dq-total-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 72px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fdf3f3;
+  color: #b83d46;
+}
+
+.dq .dq-total-num strong {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dq .dq-total-num small {
+  font-size: 11px;
+}

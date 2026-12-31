@@ -29,7 +29,7 @@
 /* daftar menjadi kartu */
 .us-list { display: grid; gap: 12px; border-top: 0; }
 .us-list li { position: relative; overflow: hidden; border: 1px solid rgba(55, 72, 161, 0.09); border-radius: 16px; background: linear-gradient(120deg, #fff, #fafbff); box-shadow: var(--shadow-card); transition: transform 0.2s, box-shadow 0.2s; }
-.us-list li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); }
+/* .us-list li::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: linear-gradient(180deg, var(--indigo), var(--orange)); } */
 .us-list li:has(.us-badge.off)::before, .us-list li.ln-row.off::before { background: #b9bfd3; }
 .us-list li:has(.us-row:not(:disabled)):hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 47, 100, 0.1); }
 .us-list li.us-empty, .us-list li.us-skel { border: 0; background: none; box-shadow: none; }

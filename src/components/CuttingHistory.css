@@ -1,46 +1,13 @@
-.cut-history .hs-title {
-  font-size: 19px;
-  font-weight: 700;
-  color: #3748a1;
+.cut-history {
+  --indigo: #3748a1;
+  --indigo-soft: #eef1ff;
+  --ink: #30364b;
+  --muted: #737b95;
+  --line: #e4e7f4;
+  --shadow: 0 4px 14px rgba(55, 72, 161, 0.06);
 }
 
-.cut-history .hs-card {
-  padding: 14px 15px;
-  border: 1px solid #e9ebf4;
-  border-radius: 13px;
-  background: #fff;
-  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.045);
-}
-
-.cut-history .hs-card:hover {
-  border-color: #c9d0f0;
-}
-
-.cut-history .hs-card:focus-visible {
-  outline: 2px solid #3748a1;
-  outline-offset: 2px;
-}
-
-.cut-history .hs-id {
-  font-size: 14px;
-  font-weight: 700;
-  color: #30364b;
-}
-
-.cut-history .hs-badge.buyer {
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: #eef1ff;
-  font-size: 11px;
-  font-weight: 700;
-  color: #3748a1;
-}
-
-.cut-history .hs-meta {
-  font-size: 11.5px;
-  color: #6b738c;
-}
-
+/* ===== HEADER (tidak diubah) ===== */
 .cut-history .dash-head {
   display: flex;
   align-items: center;
@@ -66,40 +33,52 @@
   background: transparent;
 }
 
+.cut-history .hs-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: #3748a1;
+}
+
+/* ===== PENCARIAN & FILTER ===== */
 .cut-history .hs-tools {
   display: flex !important;
   flex-direction: column;
-  gap: 0 !important;
-  margin: 16px 0 20px !important;
-  background: transparent;
+  gap: 10px !important;
+  margin: 16px 0 18px !important;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow);
 }
 
 .cut-history .hs-search {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  flex: none;
   gap: 10px;
   width: 100%;
   height: 46px;
-  margin: 0 0 16px !important;
+  margin: 0 !important;
   padding: 0 14px;
-  border: 1px solid #e9ebf4;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 3px 10px rgba(35, 47, 100, 0.045);
+  background: #f7f8fd;
+  box-shadow: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .cut-history .hs-search:focus-within {
-  border-color: #3748a1;
-  box-shadow: 0 0 0 3px #eef1ff;
+  border-color: var(--indigo);
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--indigo-soft);
 }
 
 .cut-history .hs-search svg {
   position: static;
   flex: none;
   transform: none;
-  color: #8a91a8;
+  color: var(--indigo);
 }
 
 .cut-history .hs-search input {
@@ -114,6 +93,7 @@
   background: transparent;
   box-shadow: none;
   font-size: 16px;
+  color: var(--ink);
 }
 
 .cut-history .hs-search input::placeholder {
@@ -123,26 +103,81 @@
 
 .cut-history .hs-filters {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 0 !important;
 }
 
-.cut-history .hs-filters .hs-select {
+.cut-history .hs-filters .hs-select,
+.cut-history .hs-date input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   height: 40px;
-  padding-right: 32px;
-  border: 1px solid #e9ebf4;
+  border: 1px solid var(--line);
   border-radius: 10px;
+  background-color: #fff;
+  font-family: inherit;
   font-size: 13px;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b738c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px;
+  color: var(--ink);
 }
 
+.cut-history .hs-filters .hs-select {
+  padding: 0 28px 0 11px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%233748a1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px;
+}
+
+.cut-history .hs-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.cut-history .hs-date {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.cut-history .hs-date>span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cut-history .hs-date input {
+  flex: 1;
+  padding: 0 11px;
+}
+
+.cut-history .hs-date-clear {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--indigo-soft);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--indigo);
+  cursor: pointer;
+}
+
+.cut-history .hs-select:focus-visible,
+.cut-history .hs-date input:focus-visible,
+.cut-history .hs-date-clear:focus-visible,
+.cut-history .hs-card:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+/* ===== DAFTAR ===== */
 .cut-history .hs-list {
   display: grid;
   gap: 10px;
@@ -151,57 +186,141 @@
 }
 
 .cut-history .hs-list .hs-card {
+  position: relative;
+  overflow: hidden;
   margin: 0;
+  padding: 15px 15px 15px 19px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  animation: ch-naik 0.35s ease backwards;
 }
 
-.cut-history .hs-list~*,
-.cut-history .hs-list~* * {
+.cut-history .hs-list .hs-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--indigo);
+}
+
+.cut-history .hs-list .hs-card:hover {
+  transform: translateY(-2px);
+  border-color: #c5cdf0;
+  box-shadow: 0 9px 22px rgba(55, 72, 161, 0.11);
+}
+
+.cut-history .hs-list .hs-card:active {
+  transform: scale(0.99);
+}
+
+.cut-history .hs-card:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.cut-history .hs-card:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.cut-history .hs-card:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.cut-history .hs-card:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+.cut-history .hs-id {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.cut-history .hs-badge.buyer {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--indigo-soft);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--indigo);
+}
+
+.cut-history .hs-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cut-history .hs-by {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cut-history .hs-by b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ch-edited {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #f3f4f9;
+  color: #737b95;
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.cut-history .hs-empty {
+  padding: 28px 16px;
+  border: 1px dashed #c5cdf0;
+  border-radius: 14px;
+  background: #fafbff;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ===== PAGER (elemen tepat setelah daftar) ===== */
+.cut-history .hs-list+*,
+.cut-history .hs-list+* * {
   font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #8a91a8 !important;
+  color: var(--muted) !important;
 }
 
-.cut-history .hs-list~* button {
-  width: auto !important;
-  min-width: 32px !important;
+.cut-history .hs-list+* button,
+.cut-history .hs-list+* select {
   height: 32px !important;
   min-height: 32px !important;
-  padding: 0 8px !important;
   border-radius: 8px !important;
 }
 
-.cut-history .hs-list~* svg {
+.cut-history .hs-list+* button {
+  width: auto !important;
+  min-width: 32px !important;
+  padding: 0 8px !important;
+}
+
+.cut-history .hs-list+* svg {
   width: 12px !important;
   height: 12px !important;
 }
 
-.cut-history .hs-list~* select {
-  height: 32px !important;
-  min-height: 32px !important;
-}
-
-.cut-history .hs-list~* [aria-current],
-.cut-history .hs-list~* .active,
-.cut-history .hs-list~* .on {
+.cut-history .hs-list+* [aria-current],
+.cut-history .hs-list+* .active,
+.cut-history .hs-list+* .on {
   background: #3748a1 !important;
   color: #fff !important;
 }
 
-.ch-edited {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 8px;
-  padding: 3px 9px;
-  border: 1px solid #d8e3ff;
-  border-radius: 20px;
-  background: #edf3ff;
-  color: #3856a5;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
-  vertical-align: middle;
-}
-
+/* ===== LEMBAR EDIT ===== */
 .hs-overlay.edit-overlay {
   box-sizing: border-box;
   position: fixed;
@@ -210,11 +329,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
   padding: 20px;
   background: rgba(22, 28, 55, 0.58);
-  animation: hs-fade 0.15s ease-out both;
+  animation: ch-fade 0.15s ease-out both;
 }
 
 .hs-overlay .edit-sheet {
@@ -225,20 +342,16 @@
   max-height: calc(100dvh - 40px);
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: #cdd2e3 transparent;
-  border-radius: 16px;
+  border-radius: 18px;
   background: #fff;
   box-shadow: 0 16px 45px rgba(20, 26, 55, 0.22);
-  animation: hs-pop 0.18s ease-out both;
+  animation: ch-naik 0.22s ease-out both;
 }
 
 .hs-overlay .edit-sheet .hs-sheet-head {
-  box-sizing: border-box;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -246,31 +359,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: 100%;
   margin: 0 !important;
   padding: 14px 18px !important;
-  border-bottom: 1px solid #edf0f6;
+  border-bottom: 1px solid #e9ebf4;
   background: #fff;
 }
 
 .hs-overlay .edit-sheet .hs-sheet-head>div {
   flex: 1;
   min-width: 0;
-  padding: 0;
 }
 
 .hs-overlay .edit-sheet .hs-sheet-title {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  line-height: 1.35;
   color: #30364b;
 }
 
 .hs-overlay .edit-sheet .hs-sheet-sub {
   margin: 2px 0 0;
   font-size: 11px;
-  color: #8991a7;
+  color: #737b95;
 }
 
 .hs-overlay .edit-sheet .hs-sheet-head button {
@@ -280,57 +390,46 @@
   width: 32px;
   height: 32px;
   min-height: 32px;
-  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 9px;
-  background: #f3f5fa;
+  background: #eef1ff;
   font-size: 20px;
-  line-height: 1;
-  color: #6b738c;
+  color: #3748a1;
   cursor: pointer;
 }
 
-.hs-overlay .edit-sheet .hs-sheet-head button:hover {
-  background: #e9ecf6;
-  color: #30364b;
-}
-
 .hs-overlay .edit-sheet .edit-process {
-  box-sizing: border-box;
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin: 14px 18px;
-  padding: 10px 14px;
+  padding: 11px 14px;
   border: 0;
-  border-radius: 10px;
-  background: #f3f5fc;
+  border-radius: 11px;
+  background: #eef1ff;
 }
 
 .hs-overlay .edit-sheet .edit-process span {
   font-size: 11px;
   font-weight: 600;
-  text-transform: capitalize;
-  color: #7a839e;
+  color: #737b95;
 }
 
 .hs-overlay .edit-sheet .edit-process b {
   font-size: 13px;
-  font-weight: 700;
   color: #3748a1;
 }
 
 .hs-overlay .edit-sheet .hs-item {
   box-sizing: border-box;
-  position: relative;
   margin: 0 18px 12px;
   padding: 14px;
-  border: 1px solid #e2e6f0;
-  border-radius: 12px;
-  background: #fafbfe;
+  border: 1px solid #e4e7f4;
+  border-radius: 14px;
+  background: #f8f9fe;
 }
 
 .hs-overlay .edit-sheet .hs-item-head {
@@ -339,8 +438,8 @@
   justify-content: space-between;
   gap: 10px;
   margin: 0 0 12px;
-  padding: 0 0 9px;
-  border-bottom: 1px solid #e5e8f1;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e4e7f4;
   font-size: 13px;
   font-weight: 700;
   color: #3748a1;
@@ -349,22 +448,13 @@
 .hs-overlay .edit-sheet .hs-item-remove {
   min-height: 30px;
   padding: 0 11px;
-  border: 1px solid #f3c4c0;
+  border: 1px solid #f0c4c6;
   border-radius: 8px;
   background: #fff;
   font-size: 11px;
   font-weight: 700;
-  color: #c94444;
+  color: #b83d46;
   cursor: pointer;
-}
-
-.hs-overlay .edit-sheet .hs-item-remove:hover {
-  background: #fdeeee;
-}
-
-.hs-overlay .edit-sheet .hs-item-remove:focus-visible {
-  outline: 2px solid #3748a1;
-  outline-offset: 2px;
 }
 
 .hs-overlay .edit-sheet .hs-item .hs-grid {
@@ -381,11 +471,14 @@
   margin: 0;
 }
 
-.hs-overlay .edit-sheet .hs-item .hs-grid .hs-field.full {
+.hs-overlay .edit-sheet .hs-item .hs-grid .hs-field.full,
+.hs-overlay .edit-sheet .hs-panel-wrap,
+.hs-overlay .edit-sheet .hs-defect-wrap {
   grid-column: 1 / -1;
+  min-width: 0;
 }
 
-.hs-overlay .edit-sheet .hs-item .hs-field>span,
+.hs-overlay .edit-sheet .hs-field>span,
 .hs-overlay .edit-sheet .hs-comment>span {
   font-size: 11px;
   font-weight: 600;
@@ -399,7 +492,7 @@
   width: 100%;
   min-width: 0;
   border: 1px solid #dfe3ed;
-  border-radius: 9px;
+  border-radius: 10px;
   background-color: #fff;
   color: #30364b;
   font-size: 16px;
@@ -415,12 +508,11 @@
 .hs-overlay .edit-sheet .hs-item .hs-field select:focus,
 .hs-overlay .edit-sheet .hs-comment textarea:focus {
   outline: none;
-  border-color: #5265b5;
-  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.09);
+  border-color: #3748a1;
+  box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.1);
 }
 
 .hs-overlay .edit-sheet .hs-comment {
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -440,24 +532,21 @@
 }
 
 .hs-overlay .edit-sheet .edit-actions {
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 0;
   padding: 14px 18px 18px;
-  border-top: 1px solid #edf0f6;
+  border-top: 1px solid #e9ebf4;
 }
 
 .hs-overlay .edit-sheet .edit-actions .hs-btn {
-  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 10px;
+  min-height: 44px;
+  border-radius: 11px;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -465,75 +554,41 @@
 
 .hs-overlay .edit-sheet .edit-actions .hs-btn.save {
   order: 1;
-  border: 1px solid #25834d;
-  background: #29965a;
+  border: 1px solid #198b58;
+  background: #239b65;
   color: #fff;
 }
 
 .hs-overlay .edit-sheet .edit-actions .hs-btn.save:hover {
-  background: #217d49;
-}
-
-.hs-overlay .edit-sheet .edit-actions .hs-btn.save:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+  background: #198b58;
 }
 
 .hs-overlay .edit-sheet .edit-actions .hs-btn.cancel {
   order: 2;
-  border: 1px solid #e2e5ed;
+  border: 1px solid #e4e7f4;
   background: #fff;
   color: #697187;
 }
 
-.hs-overlay .edit-sheet .edit-actions .hs-btn.cancel:hover {
-  background: #f4f5f8;
+.hs-overlay .edit-sheet .edit-actions .hs-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .hs-toast {
   z-index: 1200;
 }
 
-@media (min-width: 640px) {
-
-  .hs-overlay .edit-sheet .hs-item .hs-field input,
-  .hs-overlay .edit-sheet .hs-item .hs-field select,
-  .hs-overlay .edit-sheet .hs-comment textarea {
-    font-size: 13px;
-  }
-}
-
-@media (max-width: 600px) {
-  .hs-overlay.edit-overlay {
-    padding: 10px;
-  }
-
-  .hs-overlay .edit-sheet {
-    max-width: 100%;
-    max-height: calc(100vh - 20px);
-    max-height: calc(100dvh - 20px);
-    border-radius: 14px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .hs-overlay.edit-overlay,
-  .hs-overlay .edit-sheet {
-    animation: none !important;
-  }
-}
-
-/* Edit proses panel: pesan data lama dan kotak total otomatis */
+/* Edit proses panel: pesan data lama dan kotak total */
 .hs-legacy {
   margin: 0 0 10px;
   padding: 10px 12px;
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.45;
   color: #7a4b00;
-  border: 1.5px solid #f2c27a;
+  border: 1px solid #f2c27a;
   border-radius: 10px;
-  background: #fff6e5;
+  background: #fff8ec;
 }
 
 .hs-tiles {
@@ -549,19 +604,19 @@
   gap: 4px;
   min-width: 0;
   padding: 10px;
-  border-radius: 10px;
-  background: #eef1fb;
+  border-radius: 11px;
+  background: #eef1ff;
 }
 
 .hs-tile span {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  color: #3b4570;
+  color: #59627c;
 }
 
 .hs-tile b {
   font-size: 22px;
-  color: #1f2a5a;
+  color: #29377f;
 }
 
 .hs-tile input {
@@ -573,8 +628,215 @@
   font-size: 20px;
   font-weight: 700;
   text-align: center;
-  border: 1.5px solid #cfd5ea;
+  border: 1px solid #cfd5ea;
   border-radius: 10px;
   background: #fff;
 }
 
+/* ===== RESPONSIF & ANIMASI ===== */
+@media (min-width: 640px) {
+
+  .hs-overlay .edit-sheet .hs-item .hs-field input,
+  .hs-overlay .edit-sheet .hs-item .hs-field select,
+  .hs-overlay .edit-sheet .hs-comment textarea {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hs-overlay.edit-overlay {
+    padding: 10px;
+  }
+
+  .hs-overlay .edit-sheet {
+    max-height: calc(100dvh - 20px);
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cut-history .hs-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cut-history .hs-filters .hs-select:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes ch-naik {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ch-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .cut-history .hs-list .hs-card,
+  .hs-overlay.edit-overlay,
+  .hs-overlay .edit-sheet {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ===== SUSUNAN ISI KARTU ===== */
+.cut-history .hs-list .hs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "id     buyer"
+    "meta   total"
+    "meta   by";
+  align-items: center;
+  gap: 7px 10px;
+}
+
+.cut-history .hs-card .hs-id {
+  grid-area: id;
+  min-width: 0;
+  font-size: 15px;
+}
+
+.cut-history .hs-card .hs-badges {
+  grid-area: buyer;
+  justify-self: end;
+  margin: 0;
+}
+
+.cut-history .hs-card .hs-meta:not(.r) {
+  grid-area: meta;
+  align-self: start;
+  margin: 0;
+  text-align: left;
+}
+
+.cut-history .hs-card .hs-meta.r {
+  grid-area: total;
+  justify-self: end;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* nama penginput, di bawah style dan jumlah */
+.cut-history .hs-card .hs-by {
+  grid-area: by;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  margin: 0;
+  padding: 4px 11px 4px 4px;
+  border-radius: 99px;
+  background: var(--indigo-soft);
+}
+
+.cut-history .hs-card .hs-by svg {
+  box-sizing: border-box;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--indigo);
+  color: #fff;
+}
+
+.cut-history .hs-card .hs-by b {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--indigo);
+}
+
+/* susunan ke bawah supaya teks tidak bertabrakan */
+.cut-history .hs-list .hs-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "id    buyer"
+    "meta  meta"
+    "total total"
+    "by    by";
+  align-content: start;
+}
+
+.cut-history .hs-card .hs-meta.r {
+  justify-self: stretch;
+  min-width: 0;
+  margin-top: 3px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #f7f8fd;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cut-history .hs-card .hs-by {
+  justify-self: start;
+  max-width: 100%;
+}
+
+/* filter: tipis saat default */
+.cut-history .hs-tools .hs-filters .hs-select,
+.cut-history .hs-tools .hs-date input {
+  font-weight: 400;
+}
+
+/* tebal dan berwarna kalau sudah dipilih */
+.cut-history .hs-tools .hs-filters .hs-select:has(option:checked:not([value="all"], [value="recent"])),
+.cut-history .hs-tools .hs-date input:not([value=""]) {
+  border-color: #3748a1;
+  font-weight: 700;
+  color: #3748a1;
+}
+
+/* keterangan filter nama (menimpa style inline di JSX) */
+.cut-history .hs-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin: -6px 0 12px !important;
+  padding: 7px 8px 7px 12px;
+  border-radius: 10px;
+  background: #eef1ff;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #59627c;
+}
+
+.cut-history .hs-note button {
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border: 0;
+  border-radius: 8px;
+  background: #fff !important;
+  font-size: 11px !important;
+  text-decoration: none !important;
+  color: #3748a1;
+}

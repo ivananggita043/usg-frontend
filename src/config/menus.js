@@ -1,3 +1,4 @@
+
 export const MENU_ADMIN = [
   { key: "home", label: "HOME", icon: "home" },
   { key: "history", label: "ALL DATA", icon: "records" },
@@ -8,9 +9,31 @@ export const MENU_ADMIN = [
   { key: "profile", label: "PROFILE", icon: "profile" },
 ];
 
-const PERFORMANCE = { key: "performance", label: "PERFORMANCE", icon: "performance" };
-const FCQA = { key: "fcqa", label: "FCQA", icon: "fcqa" };
-const LINES = { key: "lines", label: "LINES", icon: "line" };
+// Menu khusus USER
+export const MENU_USER = [
+  { key: "home", label: "HOME", icon: "home" },
+  { key: "history", label: "HISTORY", icon: "records" },
+  { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
+  { key: "profile", label: "PROFILE", icon: "profile" },
+];
+
+const PERFORMANCE = {
+  key: "performance",
+  label: "PERFORMANCE",
+  icon: "performance",
+};
+
+const FCQA = {
+  key: "fcqa",
+  label: "FCQA",
+  icon: "fcqa",
+};
+
+const LINES = {
+  key: "lines",
+  label: "LINES",
+  icon: "line",
+};
 
 export const MENU_ADMIN_SEWING = [
   ...MENU_ADMIN.slice(0, 4),
@@ -18,19 +41,22 @@ export const MENU_ADMIN_SEWING = [
   ...MENU_ADMIN.slice(4),
 ];
 
-// section yang punya data performa per line (Cutting dan Final tidak ada)
+// Section yang punya data performa per line (Cutting dan Final tidak ada)
 const PERF_SECTIONS = ["sewing", "washing", "finishing", "packing"];
 
-// menu hamburger admin per section
+// Menu hamburger admin per section
 export const menuAdminFor = (section) => {
   if (section === "final") {
-    // admin Final: tambah menu FCQA setelah STATISTIK
     const at = MENU_ADMIN.findIndex((m) => m.key === "stats") + 1;
     return [...MENU_ADMIN.slice(0, at), FCQA, ...MENU_ADMIN.slice(at)];
   }
+
   const base = section === "sewing" ? MENU_ADMIN_SEWING : MENU_ADMIN;
+
   if (!PERF_SECTIONS.includes(section)) return base;
+
   const at = base.findIndex((m) => m.key === "attendance");
+
   return [...base.slice(0, at), PERFORMANCE, ...base.slice(at)];
 };
 

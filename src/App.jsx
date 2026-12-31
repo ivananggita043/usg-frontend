@@ -1413,13 +1413,12 @@ export default function App() {
           isSuper,
           isAdmin,
           section,
-          onNavigate: goAdminMenu,
+          onNavigate: isAdmin ? goAdminMenu : goUserMenu,
           onLogout: () => handleLogout(),
         }}
       >
         {renderScreen()}
       </NavProvider>
-
       {import.meta.env.DEV && (
         <DevSectionSwitcher
           role={roleKey}

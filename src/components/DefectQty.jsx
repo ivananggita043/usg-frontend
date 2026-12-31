@@ -1,59 +1,114 @@
+
 import "./DefectQty.css";
 
-/* Jumlah per jenis defect. Tampil hanya bila lebih dari satu jenis dipilih.
-   items: [{ id, name }]  qty: { [id]: "2" }  total: QTY DEFF */
-export default function DefectQty({ items, qty = {}, total = 0, onChange, disabled = false }) {
-  if (items.length < 2) return null;
+export default function DefectQty({
+  items,
+  qty = {},
+  total = 0,
+  onChange,
+  disabled = false,
+}) {
+  const changeQty = (id, amount) => {
+    const current = Number(qty[id]) || 0;
+    const next = Math.max(0, current + amount);
 
-  const sum = items.reduce((n, d) => n + (Number(qty[d.id]) || 0), 0);
-  const ok = total > 0 && sum === total;
+    onChange({
+      ...qty,
+      [id]: next > 0 ? String(next) : "",
+    });
+  };
+
+  const sum = items.reduce(
+    (n, d) => n + (Number(qty[d.id]) || 0),
+    0
+  );
 
   return (
-    <div className="dq" role="group" aria-label="Quantity per defect type">
-      <p className="dq-cap">
-        Quantity per defect type
-        <small className={ok ? "ok" : "bad"}>
-          {sum} of {total || 0} pcs {ok ? "✓" : "– must match QTY DEFF"}
-        </small>
-      </p>
+    <div className="dq" role="group" aria-label="Detail Defect">
+      <div className="dq-heading">
+        <span>Detail Defect</span>
+      </div>
 
-      {items.map((d) => (
-        <label key={d.id} className="dq-row">
-          <span>{d.name}</span>
-          <input
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="0"
-            value={qty[d.id] ?? ""}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({ ...qty, [d.id]: e.target.value.replace(/\D/g, "") })
-            }
-          />
-        </label>
-      ))}
+      <div className="dq-list">
+        {items.map((d) => {
+          const value = Number(qty[d.id]) || 0;
+
+          return (
+            <div key={d.id} className="dq-row">
+              <span className="dq-name">{d.name}</span>
+
+              <div className="dq-counter">
+                <button
+                  type="button"
+                  className="dq-btn"
+                  disabled={disabled || value <= 0}
+                  onClick={() => changeQty(d.id, -1)}
+                  aria-label={`Decrease ${d.name}`}
+                >
+                  −
+                </button>
+
+                <span className="dq-value">{value}</span>
+
+                <button
+                  type="button"
+                  className="dq-btn"
+                  disabled={disabled}
+                  onClick={() => changeQty(d.id, 1)}
+                  aria-label={`Increase ${d.name}`}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="dq-total" aria-live="polite">
+        <div className="dq-total-text">
+          <span>Total defects</span>
+          <small>
+            {sum > 0
+              ? `${items.filter((d) => Number(qty[d.id]) > 0).length} defect ${items.filter((d) => Number(qty[d.id]) > 0).length === 1
+                ? "type"
+                : "types"
+              }`
+              : "No defects yet"}
+          </small>
+        </div>
+        <div className="dq-total-num">
+          <strong>{sum}</strong>
+          <small>pcs</small>
+        </div>
+      </div>
     </div>
   );
 }
 
-/* Pemilih jenis defect (boleh lebih dari satu) untuk lembar edit. */
-export function DefectChips({ options, selected, onToggle, disabled = false }) {
+export function DefectChips({
+  options = [],
+  selected = [],
+  disabled = false,
+  onToggle,
+}) {
   return (
-    <div className="dp" role="group" aria-label="Defect types">
-      {options.map((t) => {
-        const on = selected.includes(t.id);
+    <div className="dq-chips">
+      {options.map((item) => {
+        const active = selected.some(
+          (id) => String(id) === String(item.id)
+        );
 
         return (
           <button
-            key={t.id}
+            key={item.id}
             type="button"
-            className={`dp-chip ${on ? "on" : ""}`}
-            aria-pressed={on}
+            className={`dq-chip ${active ? "active" : ""}`}
             disabled={disabled}
-            onClick={() => onToggle(t.id)}
+            aria-pressed={active}
+            onClick={() => onToggle(item.id)}
           >
-            <i aria-hidden="true">{on ? "✓" : ""}</i>
-            <span>{t.name}</span>
+            {item.name}
           </button>
         );
       })}

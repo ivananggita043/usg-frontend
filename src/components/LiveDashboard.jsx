@@ -38,7 +38,6 @@ const longDay = (iso) => {
 };
 const nameOf = (key) => SELECT_OPTIONS.find(([k]) => k === key)?.[1] ?? key;
 
-// nada dihitung dari defect rate terhadap target tiap section (lihat TARGETS di api/liveDashboard.js)
 const TONE_TEXT = { good: "On target", warn: "Watch", bad: "Over limit", none: "No target" };
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -344,12 +343,9 @@ function LineTop({ date, line }) {
   return (
     <ol className="td" aria-label={`Top 3 defects on ${line.name}`}>
       {data.map((d, k) => (
-        <li key={`${d.name}|${d.area}`}>
+        <li key={d.name}>
           <span className="n">{k + 1}</span>
-          <span className="dn">
-            {d.name}
-            {d.area && <em className="ar">Area: {d.area}</em>}
-          </span>
+          <span className="dn">{d.name}</span>
           <b>{num(d.count)} <small>· {pct(d.share)}</small></b>
         </li>
       ))}
@@ -375,32 +371,32 @@ function SewingLines({ rows: data, date }) {
   const worst = Math.max(...rows.map((l) => l.rate), TARGETS.sewing.warnTo * 1.4);
   return (
     <>
-    <div className="lv-sort" role="radiogroup" aria-label="Sort sewing lines">
-      <span className="lb">Sort by</span>
-      {LINE_SORTS.map(([k, n]) => (
-        <button type="button" key={k} role="radio" aria-checked={sort === k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{n}</button>
-      ))}
-    </div>
-    <ul className="lv-lines" onKeyDown={(e) => e.key === "Escape" && setOpen(null)}>
-      {rows.map((l, i) => {
-        const tone = toneFor("sewing", l.rate);
-        const isOpen = open === l.name;
-        return (
-          <li key={l.name} className={`${tone} ${isOpen ? "open" : ""}`} style={{ animationDelay: `${i * 35}ms` }}>
-            <button type="button" className="head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.name)}>
-              <span className="row">
-                <span className="nm">{l.name}</span>
-                <span className={`pill ${tone}`}>{TONE_TEXT[tone]}</span>
-              </span>
-              <span className="rate">{pct1(l.rate)}<small> defect</small></span>
-              <span className="bar"><i style={{ width: `${Math.min(100, (l.rate / worst) * 100)}%` }} /></span>
-              <span className="sub">{num(l.defects)} / {num(l.inspected)} pcs <span className="chev" aria-hidden="true" /></span>
-            </button>
-            {isOpen && <LineTop date={date} line={l} />}
-          </li>
-        );
-      })}
-    </ul>
+      <div className="lv-sort" role="radiogroup" aria-label="Sort sewing lines">
+        <span className="lb">Sort by</span>
+        {LINE_SORTS.map(([k, n]) => (
+          <button type="button" key={k} role="radio" aria-checked={sort === k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{n}</button>
+        ))}
+      </div>
+      <ul className="lv-lines" onKeyDown={(e) => e.key === "Escape" && setOpen(null)}>
+        {rows.map((l, i) => {
+          const tone = toneFor("sewing", l.rate);
+          const isOpen = open === l.name;
+          return (
+            <li key={l.name} className={`${tone} ${isOpen ? "open" : ""}`} style={{ animationDelay: `${i * 35}ms` }}>
+              <button type="button" className="head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.name)}>
+                <span className="row">
+                  <span className="nm">{l.name}</span>
+                  <span className={`pill ${tone}`}>{TONE_TEXT[tone]}</span>
+                </span>
+                <span className="rate">{pct1(l.rate)}<small> defect</small></span>
+                <span className="bar"><i style={{ width: `${Math.min(100, (l.rate / worst) * 100)}%` }} /></span>
+                <span className="sub">{num(l.defects)} / {num(l.inspected)} pcs <span className="chev" aria-hidden="true" /></span>
+              </button>
+              {isOpen && <LineTop date={date} line={l} />}
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }
@@ -411,14 +407,11 @@ function TopDefects({ rows }) {
   return (
     <ul className="lv-top">
       {rows.map((d, i) => (
-        <li key={`${d.name}|${d.area}`} style={{ animationDelay: `${i * 70}ms` }}>
+        <li key={d.name} style={{ animationDelay: `${i * 70}ms` }}>
           <span className="rank">{i + 1}</span>
           <div className="grow">
             <div className="row">
-              <span className="nm">
-                {d.name}
-                {d.area && <em className="ar">Area: {d.area}</em>}
-              </span>
+              <span className="nm">{d.name}</span>
               <strong>{num(d.count)} <small>· {pct(d.share)}</small></strong>
             </div>
             <div className="bar"><i style={{ width: `${(d.count / max) * 100}%` }} /></div>
@@ -446,7 +439,8 @@ export default function LiveDashboard({ onExit }) {
   const [date, setDate] = useState(TODAY);
   const [trendSec, setTrendSec] = useState("all");
   const [topSec, setTopSec] = useState("all");
-  const [hourSec, setHourSec] = useState("all");
+  const [hourSec, setHourSec] = useState("sewing");
+  // const [hourSec, setHourSec] = useState("all");
   const [focus, setFocus] = useState(null); // section yang dipilih dari gauge
   const dateRef = useRef(null);
   const isLive = date === TODAY;
@@ -510,7 +504,7 @@ export default function LiveDashboard({ onExit }) {
           </div>
         </header>
 
-        {offline && <p className="lv-offline" role="alert">Live data cannot be reached right now. The page keeps retrying every 30 minutes.</p>}
+        {offline && <p className="lv-offline" role="alert">Live data cannot be reached right now. The page keeps retrying every 30 seconds.</p>}
 
         <div className="lv-bar">
           <div className="lv-datewrap">
@@ -616,8 +610,8 @@ export default function LiveDashboard({ onExit }) {
           </section>
         </div>
 
-        <p className="lv-foot">Updated {hms(updatedAt)} · refreshes after new input, at least every 30 minutes</p>
+        <p className="lv-foot">Updated {hms(updatedAt)} · refreshes every 30 seconds</p>
       </div>
     </main>
   );
-}
+}

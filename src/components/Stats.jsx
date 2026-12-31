@@ -533,23 +533,23 @@ export default function Stats({
   const key = secs.join();
   const byBuyer =
     secs.length === 1 && (secs[0] === "washing" || secs[0] === "finishing");
-  const bsData = useInspectionStatsData(secs[0], secs.length === 1 && byBuyer);
-  const buyerStyleLive = useMemo(
-    () =>
-      byBuyer && bsData.list
-        ? buildBuyerStyleStats(bsData.list, bsData.types, endDate, days)
-        : null,
-    [byBuyer, bsData.list, bsData.types, days, endDate],
-  );
-  const prevEnd = toISO(addDays(parse(endDate), -days));
 
-  // section yang statistiknya sudah memakai data asli
-  const LIVE_INS = ["sewing", "washing", "finishing", "packing"]; // tambahkan "washing", "finishing", "packing" bila siap
+  const LIVE_INS = ["sewing", "washing", "finishing", "packing"];
 
   const isCut = secs.length === 1 && secs[0] === "cutting";
   const isIns = secs.length === 1 && LIVE_INS.includes(secs[0]);
+
   const liveCut = useCuttingStatsData(isCut);
-  const liveIns = useInspectionStatsData(secs[0], isIns);
+  const liveIns = useInspectionStatsData(secs[0], isIns || byBuyer);
+
+  const buyerStyleLive = useMemo(
+    () =>
+      byBuyer && liveIns.list
+        ? buildBuyerStyleStats(liveIns.list, liveIns.types, endDate, days)
+        : null,
+    [byBuyer, liveIns.list, liveIns.types, days, endDate],
+  );
+  const prevEnd = toISO(addDays(parse(endDate), -days));
 
   const cut = useMemo(() => {
     if (isCut && liveCut.list)
@@ -1069,4 +1069,4 @@ export default function Stats({
       )}
     </main>
   );
-}
+}

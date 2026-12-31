@@ -186,7 +186,7 @@ export function useBuyerStyleDay(section, date, enabled, refreshKey = 0) {
     const ctrl = new AbortController();
     // reset tampilan hanya saat ganti section; refresh berkala berjalan diam-diam
     if (secRef.current !== section) {
-      secRef.ref = section;
+      secRef.current = section;
       setRaw({ list: null, types: {}, error: "" });
     }
 

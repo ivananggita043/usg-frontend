@@ -127,12 +127,71 @@ export async function createInspection(section, job) {
     },
   });
 }
+// Deduplikasi request /all yang berjalan bersamaan antar-hook.
+const inspectionRequests = new Map();
 
-export const fetchMyInspections = (section, signal) =>
-  apiFetch(`${base()}/all?section=${SECTION_ENUM[section]}`, { signal }).then((d) =>
-    Array.isArray(d) ? d : []
-  );
+function withAbort(promise, signal) {
+  if (!signal) return promise;
 
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    promise.then(
+      (data) => {
+        signal.removeEventListener("abort", onAbort);
+        if (!signal.aborted) resolve(data);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        if (!signal.aborted) reject(error);
+      }
+    );
+  });
+}
+
+export const fetchMyInspections = (section, signal) => {
+  const sectionEnum = SECTION_ENUM[section];
+
+  if (!sectionEnum) {
+    return Promise.reject(new Error(`Invalid inspection section: ${section}`));
+  }
+
+  const key = `${base()}::${sectionEnum}`;
+
+  let request = inspectionRequests.get(key);
+
+  if (!request) {
+    request = apiFetch(
+      `${base()}/all?section=${sectionEnum}`
+    ).then((data) => (Array.isArray(data) ? data : []));
+
+    inspectionRequests.set(key, request);
+
+    request.then(
+      () => {
+        if (inspectionRequests.get(key) === request) {
+          inspectionRequests.delete(key);
+        }
+      },
+      () => {
+        if (inspectionRequests.get(key) === request) {
+          inspectionRequests.delete(key);
+        }
+      }
+    );
+  }
+
+  return withAbort(request, signal);
+};
 // satu data lengkap (dengan daftar defect). Daftar /paginated tidak membawa defect.
 export const fetchInspectionById = (id, signal) =>
   apiFetch(`${base()}/${encodeURIComponent(id)}`, { signal });
@@ -159,7 +218,7 @@ export function useInspections(section, enabled) {
     if (!enabled) return;
     const ctrl = new AbortController();
     setState((s) => ({ ...s, loading: true, error: "" }));
-    apiFetch(`${base()}/all?section=${SECTION_ENUM[section]}`, { signal: ctrl.signal })
+    fetchMyInspections(section, ctrl.signal)
       .then((data) =>
         setState({ list: Array.isArray(data) ? data : [], loading: false, error: "" })
       )

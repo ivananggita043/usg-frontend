@@ -822,9 +822,7 @@ export default function InspectionHistory({
     size,
     fetchPage: (p, s, signal) => fetchInspectionsPage(section, p, s, signal),
     fetchAll: () => fetchMyInspections(section),
-  });
-
-  useEffect(() => {
+  }); useEffect(() => {
     if (focus || openId) data.loadFull();
   }, []);
 
@@ -837,23 +835,19 @@ export default function InspectionHistory({
 
   const waitingAll = filtering && !data.isFull;
 
+  // Ambil data line khusus ADMIN.
+  // Tidak mengambil daftar defect saat menu History dibuka.
   useEffect(() => {
+    if (!isAdmin) return;
+
     const ctrl = new AbortController();
 
-    loadDefectTypes()
-      .then((all) =>
-        setDefectTypes(Object.fromEntries(all.map((t) => [t.id, t]))),
-      )
+    fetchLines(ctrl.signal)
+      .then(setAdminLines)
       .catch(() => { });
 
-    if (isAdmin) {
-      fetchLines(ctrl.signal)
-        .then(setAdminLines)
-        .catch(() => { });
-    }
-
     return () => ctrl.abort();
-  }, [section, isAdmin]);
+  }, [isAdmin, section]);
 
   const all = useMemo(
     () =>
@@ -892,30 +886,59 @@ export default function InspectionHistory({
 
   const detail = detailKey ? all.find((c) => c.key === detailKey) : null;
 
-  // Daftar halaman (/paginated) tidak membawa defect. Ambil data lengkapnya satu kali
-  // saat sebuah data dibuka, supaya defect tampil dan tidak hilang saat disimpan.
+  // Ambil daftar defect hanya ketika pengguna membuka detail inspeksi.
+  useEffect(() => {
+    if (!detail) return;
+
+    let active = true;
+
+    loadDefectTypes()
+      .then((all) => {
+        if (active) {
+          setDefectTypes(
+            Object.fromEntries(all.map((t) => [t.id, t])),
+          );
+        }
+      })
+      .catch(() => { });
+
+    return () => {
+      active = false;
+    };
+  }, [detail?.key, section]);
+
+  // Daftar halaman (/paginated) tidak membawa defect.
+  // Ambil data lengkapnya satu kali saat sebuah data dibuka.
   const hasDefects = (row) => Array.isArray(row?.raw?.defects);
   const askedFull = useRef(new Set());
 
-  // bantu cek data: id jenis defect yang tidak ada di daftar defect aktif section ini
+  // Bantu cek data: ID jenis defect yang tidak ada di daftar defect aktif section ini.
   useEffect(() => {
     if (!detail || !Object.keys(defectTypes).length) return;
+
     const miss = (detail.raw?.defects ?? [])
       .map((d) => d.defectTypeId)
       .filter((id) => !defectTypes[id]);
-    if (miss.length)
-      console.warn("[defect] type id not in active list of this section:", miss);
+
+    if (miss.length) {
+      console.warn(
+        "[defect] type id not in active list of this section:",
+        miss,
+      );
+    }
   }, [detail, defectTypes]);
 
   useEffect(() => {
-    if (!detail || hasDefects(detail) || askedFull.current.has(detail.key)) return;
+    if (!detail || hasDefects(detail) || askedFull.current.has(detail.key)) {
+      return;
+    }
+
     askedFull.current.add(detail.key);
 
     fetchInspectionById(detail.key)
       .then((saved) => data.replace(saved))
       .catch(() => askedFull.current.delete(detail.key));
   }, [detail]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // data lengkap untuk satu baris (dipakai sebelum edit atau simpan catatan)
   const fullRow = async (row) => {
     if (hasDefects(row)) return row;

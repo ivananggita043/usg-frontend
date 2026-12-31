@@ -453,7 +453,7 @@ function TodayCompare({ series, prevSeries, totals, prevTotals, label = "Today" 
         </div>
         <div>
           <strong>{num(totals.pieces ?? totals.inspections)}</strong>
-          <span>total pieces</span>
+          <span>total inspect</span>
         </div>
         <div>
           <strong>{num(totals.defects)}</strong>
@@ -865,7 +865,7 @@ export default function Stats({
             </span>
           </div>
           <div className="st-kpi">
-            <span className="lb">Total pieces</span>
+            <span className="lb">Total inspect</span>
             <span className="v">{num(trend.totals.pieces ?? trend.totals.inspections)}</span>
             <span className="un">pcs inspected</span>
           </div>
@@ -1038,16 +1038,16 @@ export default function Stats({
           <section className="card st-card wide">
             <h2>
               {days === 1
-                ? `${num(volAvg)} inspections today`
-                : `Average ${num(volAvg)} inspections per day`}
+                ? `${num(volAvg)} total inspect today`
+                : `Average ${num(volAvg)} total inspect per day`}
             </h2>
-            <p className="st-note">Number of checks per day</p>
+            <p className="st-note">Total pcs inspected per day</p>
             <BarChart
               items={volItems}
               fmt={(v) => num(v)}
-              noun="Inspection"
+              noun="Total inspect"
               defaultIndex={volItems.length - 1}
-              ariaLabel="Volume inspections per day"
+              ariaLabel="Total inspect per day"
             />
           </section>
         </div>

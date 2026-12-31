@@ -122,7 +122,7 @@ export default function FinalAdminDashboard({ user, onNavigate, onBack, onLogout
               <div className="fa-top">
                 <div>
                   <strong>{num(data.inspected)}</strong>
-                  <span>total pieces</span>
+                  <span>total inspect</span>
                 </div>
                 <div className="red">
                   <strong>{num(data.major)}</strong>

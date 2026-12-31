@@ -66,3 +66,9 @@
 .pf-view { display: flex; gap: 8px; margin-bottom: 12px; padding: 4px; background: #eef1ff; border-radius: 14px; }
 .pf-view button { flex: 1; min-height: 48px; font-size: 16px; font-weight: 750; border: 0; border-radius: 11px; background: transparent; color: #3748a1; cursor: pointer; }
 .pf-view button.on { background: #3748a1; color: #fff; box-shadow: 0 2px 6px rgba(55, 72, 161, .3); }
+
+.qh-back { min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 750; border: 1.5px solid #3748a1; border-radius: 12px; background: #fff; color: #3748a1; cursor: pointer; }
+.qh-sechead { flex: 1 1 100%; margin: 0; font-size: 20px; color: #1d2340; }
+.qh-sec:disabled { opacity: .6; cursor: default; }
+.qh-sec .qh-more { align-self: center; font-size: 16px; }
+.qh-sec { grid-template-columns: 44px 1fr auto; }

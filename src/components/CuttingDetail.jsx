@@ -154,6 +154,10 @@ export default function CuttingDetail({
               <strong className="ink">{fmt(inspect)}</strong>
               <span>QTY Inspect</span>
             </div>
+            <div className="idt-stat good">
+              <strong className="good">{fmt(Math.max(0, inspect - defects))}</strong>
+              <span>Good QC</span>
+            </div>
           </div>
 
           <dl className="idt-info cdt-card">
@@ -181,6 +185,7 @@ export default function CuttingDetail({
                       <div><dt>Operator</dt><dd>{i.operatorName || "-"}</dd></div>
                       <div><dt>QTY Inspect</dt><dd>{fmt(q)}</dd></div>
                       <div><dt>QTY Defect</dt><dd className={d > 0 ? "bad" : ""}>{fmt(d)}</dd></div>
+                      <div><dt>Good QC</dt><dd>{fmt(Math.max(0, q - d))}</dd></div>
                       {d > 0 && itemDefects(i).length ? <div className="full"><dt>Defect type</dt><dd>{itemDefects(i).map((x) => x.name).join(", ")}</dd></div> : null}
                       {(i.panels ?? []).length > 0 ? (
                         <div className="full">

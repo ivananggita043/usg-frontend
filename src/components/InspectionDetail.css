@@ -71,7 +71,8 @@
 .idt-err { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #c62828; }
 
 /* Tiga angka */
-.idt-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.idt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .idt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .idt-stat {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: 96px; padding: 10px 6px; text-align: center;

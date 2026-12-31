@@ -45,6 +45,7 @@ function infoRows(section, c) {
     ["Style", c.style],
     ["Color", c.color],
     ["Inspect", `${c.qty} pcs`],
+    ["Good QC", `${Math.max(0, (c.qty || 0) - (c.totalDefect || 0))} pcs`],
   ];
   if (section === "washing")
     rows.push(
@@ -284,6 +285,10 @@ export default function InspectionDetail({
                   {fmt(transferCard ? c.transfer : c.qty)}
                 </strong>
                 <span>{transferCard ? "QTY Transfer" : "QTY Inspect"}</span>
+              </div>
+              <div className="idt-stat good">
+                <strong className="good">{fmt(Math.max(0, (c.qty || 0) - (defects || 0)))}</strong>
+                <span>Good QC</span>
               </div>
             </div>
           </div>

@@ -451,11 +451,16 @@ export default function AdminDashboard({
           </h2>
 
           <div className="stats filled">
-            <Stat value={overview.total} label="total pieces" />
+            <Stat value={overview.total} label="total inspect" />
             <Stat value={overview.defect} label="defect" tone="red" />
             <Stat
               value={`${overview.passRate}% `}
               label="pass rate"
+              tone="green"
+            />
+            <Stat
+              value={Math.max(0, (overview.total ?? 0) - (overview.defect ?? 0))}
+              label="good QC"
               tone="green"
             />
           </div>

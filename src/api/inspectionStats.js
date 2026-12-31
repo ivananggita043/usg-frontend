@@ -164,7 +164,7 @@ export function buildInspectionStats(list, typesById, endISO, days, section) {
         .map((l) => ({ name: l.name, rate: rateOf(l.def, l.insp), inspections: l.checks }))
         .sort((a, b) => b.rate - a.rate),
     },
-    volume: { dates, values: day.map((r) => r.checks) },
+    volume: { dates, values: day.map((r) => r.insp) }, // total pcs yang diinspeksi per hari
   };
 }
 

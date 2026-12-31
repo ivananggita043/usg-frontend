@@ -179,6 +179,7 @@
 .lv-top .grow { flex: 1; min-width: 0; }
 .lv-top .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .lv-top .nm { font-size: 16px; font-weight: 700; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
+.lv-top .ar, .td .ar { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; text-transform: none; color: var(--muted); }
 .lv-top strong { flex: none; font-size: 18px; font-weight: 780; color: var(--red); }
 .lv-top small { font-size: 14px; font-weight: 500; color: var(--muted); }
 .lv-top .bar { height: 9px; margin-top: 10px; background: #f6dede; border-radius: 99px; overflow: hidden; }

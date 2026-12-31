@@ -268,11 +268,17 @@ export default function DashboardUser({
           </h2>
 
           <div className="stats">
-            <Stat value={summary.pieces ?? summary.qty} label="total pieces" />
+            <Stat value={summary.pieces ?? summary.qty} label="total inspect" />
 
             <Stat value={summary.defect} label="defect" red />
 
             <Stat value={`${summary.defectPct}%`} label="% defect" red />
+
+            <Stat
+              value={Math.max(0, (summary.pieces ?? summary.qty ?? 0) - (summary.defect ?? 0))}
+              label="good QC"
+              green
+            />
 
             {["sewing", "finishing"].includes(user.section) && (
               <Stat value={summary.qty} label="QTY Transfer" />
@@ -454,13 +460,20 @@ function CheckCard({ c, date, onClick }) {
       <span className="check-meta r">
         {c.style} - {c.qty} pcs
       </span>
+
+      {c.defect != null && (
+        <span className="check-meta check-good">
+          {c.defect} defects {" | "}
+          <b>{Math.max(0, (c.qty || 0) - c.defect)} good QC</b>
+        </span>
+      )}
     </li>
   );
 }
 
-function Stat({ value, label, red }) {
+function Stat({ value, label, red, green }) {
   return (
-    <div className={`stat ${red ? "red" : ""}`}>
+    <div className={`stat ${red ? "red" : ""}${green ? "green" : ""}`}>
       <strong>{value}</strong>
       <span>{label}</span>
     </div>

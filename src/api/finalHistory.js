@@ -132,6 +132,7 @@ export function finalUserDay(rows) {
       status: r.result,
       style: r.style,
       qty: r.qty,
+      defect: r.defect, // null untuk IN LINE (backend tidak membawa total defect)
       process: r.title,
       buyer: r.buyer,
     })),

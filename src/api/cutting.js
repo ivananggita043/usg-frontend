@@ -233,6 +233,7 @@ export function cuttingUserDay(list, iso) {
       status: d > 0 ? "Defect" : "Pass",
       style: items[0]?.styleCode ?? "-",
       qty: q,
+      defect: d,
       process: PROCESS_LABEL[x.processCheck] ?? x.processCheck,
       buyer: items[0]
         ? `${items[0].buyerName}${items.length > 1 ? ` +${items.length - 1}` : ""
@@ -672,7 +673,7 @@ export function buildCuttingStats(list, endISO, days) {
 
     volume: {
       dates,
-      values: day.map((r) => r.checks),
+      values: day.map((r) => r.insp), // total pcs yang diinspeksi per hari
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchUsers } from "../api/users.js";
 import { fetchAttendanceByDate, mapLimit } from "../api/attendanceAdmin.js";
 import { fetchQcHourly } from "../api/qcHourly.js";
@@ -116,11 +116,13 @@ export default function QcHourly({ date, isSuper, ownSection }) {
   const [sort, setSort] = useState("low");
   const [open, setOpen] = useState(null);
   const [tick, setTick] = useState(0);
+  const asked = useRef(new Set());
 
   useEffect(() => {
     let off = false;
     setState({ loading: true, error: "", recs: [], names: {} });
     setPerf({});
+    asked.current = new Set();
     setOpen(null);
     (async () => {
       try {
@@ -129,10 +131,6 @@ export default function QcHourly({ date, isSuper, ownSection }) {
         const names = Object.fromEntries((users ?? []).map((u) => [u.id, u.nama]));
         const recs = att.filter((a) => a.checkInAt && PERF_SECTIONS.includes(a.section));
         setState({ loading: false, error: "", recs, names });
-        await mapLimit(recs, 6, async (r) => {
-          const p = await fetchQcHourly({ userId: r.userId, username: r.username, checkedOut: !!r.checkOutAt }, date);
-          if (!off) setPerf((prev) => ({ ...prev, [r.userId]: p }));
-        });
       } catch (e) {
         if (!off) setState({ loading: false, error: e?.message || "Failed to load QC performance.", recs: [], names: {} });
       }
@@ -141,6 +139,39 @@ export default function QcHourly({ date, isSuper, ownSection }) {
       off = true;
     };
   }, [date, tick]);
+
+  // data per jam dimuat per section yang dibuka (super admin) atau langsung (admin)
+  useEffect(() => {
+    if (state.loading || (isSuper && sec === "all")) return undefined;
+    let off = false;
+    const todo = state.recs.filter((r) => (sec === "all" || r.section === sec) && !asked.current.has(r.userId));
+    todo.forEach((r) => asked.current.add(r.userId));
+    mapLimit(todo, 6, async (r) => {
+      const p = await fetchQcHourly({ userId: r.userId, username: r.username, checkedOut: !!r.checkOutAt }, date);
+      if (!off) setPerf((prev) => ({ ...prev, [r.userId]: p }));
+    });
+    return () => {
+      off = true;
+    };
+  }, [state, sec, isSuper, date]);
+
+  const bySection = useMemo(
+    () =>
+      PERF_SECTIONS.map((k) => {
+        const list = state.recs.filter((a) => a.section === k);
+        const ready = list.filter((a) => perf[a.userId]);
+        const actual = ready.reduce((n, a) => n + (perf[a.userId].actual || 0), 0);
+        const target = ready.reduce((n, a) => n + (perf[a.userId].target || 0), 0);
+        return {
+          key: k,
+          count: list.length,
+          rate: ready.length === list.length && list.length > 0 && target > 0 ? (actual / target) * 100 : null,
+          actual,
+          target,
+        };
+      }),
+    [state.recs, perf],
+  );
 
   const items = useMemo(() => {
     const list = state.recs
@@ -171,18 +202,54 @@ export default function QcHourly({ date, isSuper, ownSection }) {
 
   return (
     <div className="qh">
+      {isSuper && sec === "all" ? (
+        <>
+          {state.loading && <p className="qh-empty" role="status">Loading QC list{"\u2026"}</p>}
+          {state.error && (
+            <p className="qh-error" role="alert">
+              {state.error}{" "}
+              <button type="button" className="qh-retry" onClick={() => setTick((t) => t + 1)}>Retry</button>
+            </p>
+          )}
+          {!state.loading && !state.error && (
+            <>
+              <p className="qh-empty">Choose a section to see its QC hourly performance.</p>
+              <ul className="qh-list">
+                {bySection.map((x) => {
+                  const t = toneOf(x.rate);
+                  return (
+                    <li key={x.key}>
+                      <button
+                        type="button"
+                        className={`qh-card qh-sec ${x.count ? t : "none"}`}
+                        disabled={x.count === 0}
+                        onClick={() => setSec(x.key)}
+                      >
+                        <span className="qh-av" aria-hidden="true">{secLabel(x.key).slice(0, 2).toUpperCase()}</span>
+                        <span className="qh-info">
+                          <b>{secLabel(x.key)}</b>
+                          <span className="qh-sub">
+                            {x.count ? `${x.count} QC present` : "No QC checked in"}
+                          </span>
+                        </span>
+                        <span className="qh-more">{x.count ? "Open \u203A" : ""}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </>
+      ) : (
+      <>
       <div className="qh-tools">
         {isSuper && (
-          <label className="qh-field">
-            <span>Section</span>
-            <select value={sec} onChange={(e) => setSec(e.target.value)}>
-              <option value="all">All sections</option>
-              {PERF_SECTIONS.map((s) => (
-                <option key={s} value={s}>{secLabel(s)}</option>
-              ))}
-            </select>
-          </label>
+          <button type="button" className="qh-back" onClick={() => setSec("all")}>
+            {"\u2039"} All sections
+          </button>
         )}
+        {isSuper && <h3 className="qh-sechead">{secLabel(sec)}</h3>}
         <label className="qh-field">
           <span>Sort</span>
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -245,6 +312,8 @@ export default function QcHourly({ date, isSuper, ownSection }) {
           );
         })}
       </ul>
+      </>
+      )}
     </div>
   );
 }

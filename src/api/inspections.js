@@ -262,6 +262,7 @@ export function inspectionUserDay(list, section, iso) {
       style: x.styleCode,
       buyer: x.buyerName,
       qty: x.inspectQuantity,
+      defect: x.totalDefect || 0,
       process: x.washingType
         ? x.washingType[0] + x.washingType.slice(1).toLowerCase()
         : x.process === "WASH"

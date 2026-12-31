@@ -418,6 +418,12 @@
   box-shadow: 0 10px 20px rgba(229, 49, 43, 0.12);
 }
 
+.stat.green {
+  border-color: rgba(14, 168, 74, 0.2);
+  background: linear-gradient(145deg, #eaf8f0, #fff);
+  color: #0ea84a;
+}
+
 .btn-primary,
 .btn-outline {
   display: flex;
@@ -697,6 +703,20 @@
 
 .hour-group .check-id {
   font-size: 15px;
+}
+
+/* baris tambahan: defect dan good QC */
+.check-meta.check-good {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink, #1d2340);
+}
+
+.check-meta.check-good b {
+  color: #0b7a3b;
+  font-weight: 750;
 }
 
 .hour-group .check-buyer {
@@ -1088,6 +1108,23 @@
 /* Ringkasan Today's QC: 3 kotak memenuhi lebar, label lebih besar */
 .summary .stats:has(> .stat:nth-child(3):last-child) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 5 kotak (Sewing/Finishing): 3 + 2 di layar lebar; di HP 2 kolom dan kotak terakhir selebar penuh */
+@media (min-width: 600px) {
+  .summary .stats:has(> .stat:nth-child(5):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.summary .stats > .stat:nth-child(5):last-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 600px) {
+  .summary .stats > .stat:nth-child(5):last-child {
+    grid-column: auto;
+  }
 }
 
 .summary .stats .stat {

@@ -17,7 +17,9 @@ import "./FinalInspection.css";
 import FinalInline from "./FinalInline.jsx";
 
 const TZ = "Asia/Jakarta";
-const todayISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+const todayISO = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+
 const isoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const MAX_QTY = 999999999;
 
@@ -48,11 +50,17 @@ const blank = () => ({
   rows: [newRow()],
 });
 
-// Lookup dari server
-const buyerFetcher = (_key, signal) => fetchFinalBuyers(signal);
-const styleFetcher = (buyerId, signal) => fetchFinalStyles(buyerId, signal);
-const colorFetcher = (styleId, signal) => fetchFinalColors(styleId, signal);
+// LOOKUP FETCHERS
+const buyerFetcher = (_key, signal) =>
+  fetchFinalBuyers(signal);
 
+const styleFetcher = (buyerId, signal) =>
+  fetchFinalStyles(buyerId, signal);
+
+const colorFetcher = (styleId, signal) =>
+  fetchFinalColors(styleId, signal);
+
+// REUSABLE LOOKUP HOOK
 function useLookup(fetcher, key) {
   const [s, setS] = useState({
     items: [],
@@ -64,29 +72,51 @@ function useLookup(fetcher, key) {
 
   useEffect(() => {
     if (key === null) {
-      setS({ items: [], loading: false, error: "" });
+      setS({
+        items: [],
+        loading: false,
+        error: "",
+      });
       return undefined;
     }
 
     const ctrl = new AbortController();
 
-    setS((p) => ({ ...p, loading: true, error: "" }));
+    setS((p) => ({
+      ...p,
+      loading: true,
+      error: "",
+    }));
 
-    fetcher(key, ctrl.signal)
-      .then((items) => setS({ items, loading: false, error: "" }))
-      .catch((e) => {
-        if (e?.name === "AbortError") return;
+    const timer = setTimeout(() => {
+      fetcher(key, ctrl.signal)
+        .then((items) => {
+          if (!ctrl.signal.aborted) {
+            setS({
+              items: Array.isArray(items) ? items : [],
+              loading: false,
+              error: "",
+            });
+          }
+        })
+        .catch((e) => {
+          if (e?.name === "AbortError") return;
 
-        setS({
-          items: [],
-          loading: false,
-          error: e?.message || "Failed to load the list.",
+          if (!ctrl.signal.aborted) {
+            setS({
+              items: [],
+              loading: false,
+              error: e?.message || "Failed to load the list.",
+            });
+          }
         });
-      });
+    }, 300);
 
-    return () => ctrl.abort();
-    // fetcher merupakan fungsi tetap di luar komponen
-  }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [key, tick]);
 
   return {
     ...s,
@@ -94,6 +124,7 @@ function useLookup(fetcher, key) {
   };
 }
 
+// SELECT COMPONENT
 function Sel({
   id,
   value,
@@ -104,7 +135,9 @@ function Sel({
   children,
 }) {
   return (
-    <div className={`fi-sel${pill ? " pill" : ""}${bad ? " bad" : ""}`}>
+    <div
+      className={`fi-sel${pill ? " pill" : ""}${bad ? " bad" : ""}`}
+    >
       <select
         id={id}
         value={value}
@@ -127,35 +160,67 @@ export default function FinalInspection({
   onNext,
   onInlineNext,
 }) {
-  // null = halaman pilihan
-  // "pre" = Pre & Final
-  // "inline" = In Line
-
   const [f, setF] = useState(() => {
     const initialForm = initial ?? blank();
 
     return {
       ...initialForm,
-      inspectionLevel: initialForm.inspectionLevel ?? "II",
+      inspectionLevel:
+        initialForm.inspectionLevel ?? "II",
     };
   });
 
   const [mode, setMode] = useState(() =>
-    initialTab === "inline" ? "inline" : initial ? "pre" : null
+    initialTab === "inline"
+      ? "inline"
+      : initial
+        ? "pre"
+        : null
   );
 
   const [tried, setTried] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(null);
 
+  // ========================================
+  // BUYER, STYLE, COLOR LOOKUP
+  // ========================================
+
   const set = (k, v) =>
-    setF((p) => ({ ...p, [k]: v }));
+    setF((p) => ({
+      ...p,
+      [k]: v,
+    }));
 
-  const buyers = useLookup(buyerFetcher, "buyers");
-  const styles = useLookup(styleFetcher, f.buyerId || null);
-  const colors = useLookup(colorFetcher, f.styleId || null);
+  // Load buyers
+  const buyers = useLookup(
+    buyerFetcher,
+    "buyers"
+  );
 
-  // Status PO: purpose mana yang sudah dikerjakan
+  // Load styles based on selected buyer
+  const styles = useLookup(
+    styleFetcher,
+    f.buyerId || null
+  );
+
+  // Find database style ID from typed/selected style name
+  const selectedStyle = styles.items.find(
+    (s) =>
+      String(s.name ?? "").trim().toUpperCase() ===
+      String(f.styleId ?? "").trim().toUpperCase()
+  );
+
+  // Load colors using database style ID
+  const colors = useLookup(
+    colorFetcher,
+    selectedStyle?.id ?? null
+  );
+
+  // ========================================
+  // PO PROGRESS
+  // ========================================
+
   useEffect(() => {
     const po = f.po.trim();
 
@@ -170,7 +235,9 @@ export default function FinalInspection({
       fetchFinalProgress(po, ctrl.signal)
         .then(setProgress)
         .catch((e) => {
-          if (e?.name !== "AbortError") setProgress(null);
+          if (e?.name !== "AbortError") {
+            setProgress(null);
+          }
         });
     }, 500);
 
@@ -185,7 +252,13 @@ export default function FinalInspection({
     ...purposeState(p, progress),
   }));
 
-  const current = purposes.find((p) => p.value === f.purpose);
+  const current = purposes.find(
+    (p) => p.value === f.purpose
+  );
+
+  // ========================================
+  // MODE NAVIGATION
+  // ========================================
 
   const openMode = (value) => {
     setMode(value);
@@ -196,8 +269,15 @@ export default function FinalInspection({
 
   const toChooser = () => openMode(null);
 
+  // ========================================
+  // FORM HANDLERS
+  // ========================================
+
   const clearColors = (rows) =>
-    rows.map((r) => ({ ...r, colorId: "" }));
+    rows.map((r) => ({
+      ...r,
+      colorId: "",
+    }));
 
   const setBuyer = (buyerId) =>
     setF((p) => ({
@@ -218,7 +298,9 @@ export default function FinalInspection({
     setF((p) => ({
       ...p,
       rows: p.rows.map((r) =>
-        r.key === key ? { ...r, ...patch } : r
+        r.key === key
+          ? { ...r, ...patch }
+          : r
       ),
     }));
 
@@ -234,6 +316,10 @@ export default function FinalInspection({
       rows: p.rows.filter((r) => r.key !== key),
     }));
 
+  // ========================================
+  // TOTALS
+  // ========================================
+
   const totalOrder = f.rows.reduce(
     (s, r) => s + Number(r.order || 0),
     0
@@ -244,19 +330,27 @@ export default function FinalInspection({
     0
   );
 
+  // ========================================
+  // VALIDATION
+  // ========================================
+
   const miss = {
     po: !f.po.trim(),
     date: !f.date,
     buyer: !f.buyerId,
-    style: !f.styleId,
+    style: !f.styleId.trim(),
   };
 
   const rowBad = (r) => ({
-    color: !r.colorId,
+    color: !r.colorId.trim(),
     order: !(Number(r.order) >= 1),
   });
 
   const bad = (k) => tried && miss[k];
+
+  // ========================================
+  // NEXT
+  // ========================================
 
   const next = () => {
     setTried(true);
@@ -273,7 +367,10 @@ export default function FinalInspection({
       return b.color || b.order;
     });
 
-    if (Object.values(miss).some(Boolean) || rowsBad) {
+    if (
+      Object.values(miss).some(Boolean) ||
+      rowsBad
+    ) {
       return setError(
         "Please fill in all required fields marked in red."
       );
@@ -306,16 +403,16 @@ export default function FinalInspection({
       );
     }
 
-    if (!INSPECTION_LEVELS.includes(f.inspectionLevel)) {
-      return setError("Please select a valid Inspection Level.");
+    if (
+      !INSPECTION_LEVELS.includes(f.inspectionLevel)
+    ) {
+      return setError(
+        "Please select a valid Inspection Level."
+      );
     }
 
     const buyer = buyers.items.find(
       (b) => b.id === f.buyerId
-    );
-
-    const style = styles.items.find(
-      (s) => s.id === f.styleId
     );
 
     onNext?.({
@@ -333,10 +430,10 @@ export default function FinalInspection({
 
         styles: [
           {
-            styleId: f.styleId,
+            styleCode: f.styleId.trim(),
 
             colors: f.rows.map((r) => ({
-              styleColorId: r.colorId,
+              colorName: r.colorId.trim(),
               qtyOrder: Number(r.order),
               qtyReady: Number(r.ready || 0),
             })),
@@ -346,7 +443,7 @@ export default function FinalInspection({
 
       labels: {
         buyer: buyer?.name ?? "",
-        style: style?.name ?? "",
+        style: f.styleId.trim(),
         purpose: current?.label ?? "",
       },
 
@@ -357,6 +454,10 @@ export default function FinalInspection({
     });
   };
 
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
     <main className="fi">
       <StatusBar />
@@ -365,8 +466,11 @@ export default function FinalInspection({
         <header className="dash-head fi-head">
           <div>
             <h1 className="dash-greeting">
-              {editing ? "Edit Final Inspection" : "Final Inspection"}
+              {editing
+                ? "Edit Final Inspection"
+                : "Final Inspection"}
             </h1>
+
             <p className="dash-area">
               PRE & FINAL QUALITY CONTROL
             </p>
@@ -375,7 +479,6 @@ export default function FinalInspection({
 
         <div className="fi-body">
           {mode === null ? (
-            /* ===== HALAMAN PILIHAN ===== */
             <>
               <h2 className="fi-ask">
                 Choose inspection type
@@ -387,10 +490,15 @@ export default function FinalInspection({
                   className="fi-choice"
                   onClick={() => openMode("pre")}
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
                     <path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8.5 14l2.5 2.5 4.5-5" />
                   </svg>
+
                   <strong>Pre &amp; Final</strong>
+
                   <span>
                     Check finished goods by PO, color and AQL.
                   </span>
@@ -401,10 +509,15 @@ export default function FinalInspection({
                   className="fi-choice alt"
                   onClick={() => openMode("inline")}
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
                     <path d="M3 17h18M5 17v3M19 17v3M5 8h6v6H5zM14 11h5v3h-5z" />
                   </svg>
+
                   <strong>In Line</strong>
+
                   <span>
                     Check while production is still running.
                   </span>
@@ -428,7 +541,6 @@ export default function FinalInspection({
               onNext={onInlineNext}
             />
           ) : (
-            /* ===== FORM PRE & FINAL ===== */
             <>
               {error && (
                 <p className="fi-error" role="alert">
@@ -437,6 +549,7 @@ export default function FinalInspection({
               )}
 
               <div className="fi-cols">
+                {/* INSPECTION INFO */}
                 <section
                   className="fi-card"
                   aria-labelledby="fi-info"
@@ -472,7 +585,9 @@ export default function FinalInspection({
                             }
                           >
                             {p.label}
-                            {p.note ? ` (${p.note})` : ""}
+                            {p.note
+                              ? ` (${p.note})`
+                              : ""}
                           </option>
                         ))}
                       </Sel>
@@ -503,7 +618,6 @@ export default function FinalInspection({
                     </div>
                   </div>
 
-                  {/* INSPECTION LEVEL */}
                   <label
                     className="fi-l"
                     htmlFor="fi-inspection-level"
@@ -516,11 +630,17 @@ export default function FinalInspection({
                     pill
                     value={f.inspectionLevel}
                     onChange={(e) =>
-                      set("inspectionLevel", e.target.value)
+                      set(
+                        "inspectionLevel",
+                        e.target.value
+                      )
                     }
                   >
                     {INSPECTION_LEVELS.map((level) => (
-                      <option key={level} value={level}>
+                      <option
+                        key={level}
+                        value={level}
+                      >
                         Level {level}
                       </option>
                     ))}
@@ -544,7 +664,10 @@ export default function FinalInspection({
                     autoComplete="off"
                     placeholder="Enter PO number"
                     onChange={(e) =>
-                      set("po", e.target.value.toUpperCase())
+                      set(
+                        "po",
+                        e.target.value.toUpperCase()
+                      )
                     }
                   />
 
@@ -589,6 +712,7 @@ export default function FinalInspection({
                     </div>
                   </div>
 
+                  {/* BUYER & STYLE */}
                   <div className="fi-two">
                     <div>
                       <label
@@ -603,7 +727,8 @@ export default function FinalInspection({
                         value={f.buyerId}
                         bad={bad("buyer")}
                         disabled={
-                          buyers.loading || !!buyers.error
+                          buyers.loading ||
+                          !!buyers.error
                         }
                         onChange={(e) =>
                           setBuyer(e.target.value)
@@ -616,7 +741,10 @@ export default function FinalInspection({
                         </option>
 
                         {buyers.items.map((b) => (
-                          <option key={b.id} value={b.id}>
+                          <option
+                            key={b.id}
+                            value={b.id}
+                          >
                             {b.name}
                           </option>
                         ))}
@@ -633,29 +761,27 @@ export default function FinalInspection({
 
                       <FinalSearchSelect
                         id="fi-style"
-                        items={styles.items}
                         value={f.styleId}
+                        options={styles.items}
+                        loading={styles.loading}
                         bad={bad("style")}
-                        disabled={
-                          !f.buyerId ||
-                          styles.loading ||
-                          !!styles.error
-                        }
+                        disabled={!f.buyerId}
                         onChange={setStyle}
                         placeholder={
                           !f.buyerId
                             ? "Select buyer first"
-                            : styles.loading
-                              ? "Loading…"
-                              : "Search or select style"
+                            : "Search or enter style"
                         }
-                        emptyText="No style found"
+                        emptyText="No matching style. You can enter a new style."
                       />
                     </div>
                   </div>
 
                   {(buyers.error || styles.error) && (
-                    <p className="fi-hint warn" role="alert">
+                    <p
+                      className="fi-hint warn"
+                      role="alert"
+                    >
                       {buyers.error || styles.error}{" "}
 
                       <button
@@ -671,15 +797,6 @@ export default function FinalInspection({
                       </button>
                     </p>
                   )}
-
-                  {f.buyerId &&
-                    !styles.loading &&
-                    !styles.error &&
-                    styles.items.length === 0 && (
-                      <p className="fi-hint warn">
-                        This buyer has no styles yet.
-                      </p>
-                    )}
 
                   <label
                     className="fi-l"
@@ -701,6 +818,7 @@ export default function FinalInspection({
                   />
                 </section>
 
+                {/* COLOR DETAILS */}
                 <section
                   className="fi-card"
                   aria-labelledby="fi-colors"
@@ -709,14 +827,17 @@ export default function FinalInspection({
                     Color details
                   </h2>
 
-                  {!f.styleId && (
+                  {!f.styleId.trim() && (
                     <p className="fi-hint">
-                      Select a buyer and a style to choose colors.
+                      Enter a buyer and a style to search or enter colors.
                     </p>
                   )}
 
                   {colors.error && (
-                    <p className="fi-hint warn" role="alert">
+                    <p
+                      className="fi-hint warn"
+                      role="alert"
+                    >
                       {colors.error}{" "}
 
                       <button
@@ -729,27 +850,25 @@ export default function FinalInspection({
                     </p>
                   )}
 
-                  {f.styleId &&
-                    !colors.loading &&
-                    !colors.error &&
-                    colors.items.length === 0 && (
-                      <p className="fi-hint warn">
-                        This style has no colors yet.
-                      </p>
-                    )}
-
                   <ul className="fi-rows">
                     {f.rows.map((r, i) => {
-                      const b = tried ? rowBad(r) : {};
+                      const b = tried
+                        ? rowBad(r)
+                        : {};
 
                       const usedElsewhere = new Set(
                         f.rows
                           .filter((x) => x.key !== r.key)
-                          .map((x) => x.colorId)
+                          .map((x) =>
+                            x.colorId.toUpperCase()
+                          )
                       );
 
                       return (
-                        <li key={r.key} className="fi-row">
+                        <li
+                          key={r.key}
+                          className="fi-row"
+                        >
                           <span
                             className="fi-no"
                             aria-hidden="true"
@@ -762,7 +881,9 @@ export default function FinalInspection({
                               type="button"
                               className="fi-del"
                               aria-label={`Remove color row ${i + 1}`}
-                              onClick={() => delRow(r.key)}
+                              onClick={() =>
+                                delRow(r.key)
+                              }
                             >
                               ✕
                             </button>
@@ -777,72 +898,75 @@ export default function FinalInspection({
                                 Color
                               </label>
 
-                              <Sel
+                              <FinalSearchSelect
                                 id={`fi-color-${r.key}`}
                                 value={r.colorId}
+                                options={colors.items.filter(
+                                  (c) =>
+                                    !usedElsewhere.has(
+                                      c.name.toUpperCase()
+                                    ) ||
+                                    c.name.toUpperCase() ===
+                                    r.colorId
+                                      .trim()
+                                      .toUpperCase()
+                                )}
+                                loading={colors.loading}
                                 bad={b.color}
-                                disabled={
-                                  !f.styleId ||
-                                  colors.loading ||
-                                  !!colors.error
-                                }
-                                onChange={(e) =>
+                                disabled={!f.styleId.trim()}
+                                onChange={(value) =>
                                   updRow(r.key, {
-                                    colorId: e.target.value,
+                                    colorId: value,
                                   })
                                 }
-                              >
-                                <option value="">
-                                  {colors.loading
-                                    ? "Loading…"
-                                    : "Select color"}
-                                </option>
-
-                                {colors.items.map((c) => (
-                                  <option
-                                    key={c.id}
-                                    value={c.id}
-                                    disabled={usedElsewhere.has(c.id)}
-                                  >
-                                    {c.name}
-                                  </option>
-                                ))}
-                              </Sel>
+                                placeholder={
+                                  !f.styleId.trim()
+                                    ? "Enter style first"
+                                    : "Search or enter color"
+                                }
+                                emptyText="No matching color. You can enter a new color."
+                              />
                             </div>
 
                             {[
-                              ["order", "Qty order", b.order],
+                              [
+                                "order",
+                                "Qty order",
+                                b.order,
+                              ],
                               [
                                 "ready",
                                 "Qty ready",
                                 tried && totalReady < 1,
                               ],
-                            ].map(([field, label, isBad]) => (
-                              <div key={field}>
-                                <label
-                                  className="fi-l"
-                                  htmlFor={`fi-${field}-${r.key}`}
-                                >
-                                  {label}
-                                </label>
+                            ].map(
+                              ([field, label, isBad]) => (
+                                <div key={field}>
+                                  <label
+                                    className="fi-l"
+                                    htmlFor={`fi-${field}-${r.key}`}
+                                  >
+                                    {label}
+                                  </label>
 
-                                <input
-                                  id={`fi-${field}-${r.key}`}
-                                  maxLength={9}
-                                  className={`fi-in num${isBad ? " bad" : ""}`}
-                                  inputMode="numeric"
-                                  placeholder="0"
-                                  value={r[field]}
-                                  onChange={(e) =>
-                                    updRow(r.key, {
-                                      [field]: digits(
-                                        e.target.value
-                                      ),
-                                    })
-                                  }
-                                />
-                              </div>
-                            ))}
+                                  <input
+                                    id={`fi-${field}-${r.key}`}
+                                    maxLength={9}
+                                    className={`fi-in num${isBad ? " bad" : ""}`}
+                                    inputMode="numeric"
+                                    placeholder="0"
+                                    value={r[field]}
+                                    onChange={(e) =>
+                                      updRow(r.key, {
+                                        [field]: digits(
+                                          e.target.value
+                                        ),
+                                      })
+                                    }
+                                  />
+                                </div>
+                              )
+                            )}
                           </div>
                         </li>
                       );
@@ -860,22 +984,29 @@ export default function FinalInspection({
                   <div className="fi-totals">
                     <div className="fi-tot order">
                       <span>Qty Order</span>
-                      <strong>{num(totalOrder)}</strong>
+                      <strong>
+                        {num(totalOrder)}
+                      </strong>
                     </div>
 
                     <div className="fi-tot ready">
                       <span>Qty Ready</span>
-                      <strong>{num(totalReady)}</strong>
+                      <strong>
+                        {num(totalReady)}
+                      </strong>
                     </div>
                   </div>
                 </section>
               </div>
 
+              {/* ACTIONS */}
               <div className="fi-actions">
                 <button
                   type="button"
                   className="fi-btn"
-                  onClick={editing ? onBack : toChooser}
+                  onClick={
+                    editing ? onBack : toChooser
+                  }
                 >
                   {editing ? "Cancel" : "Back"}
                 </button>
@@ -894,4 +1025,4 @@ export default function FinalInspection({
       </div>
     </main>
   );
-}
+}

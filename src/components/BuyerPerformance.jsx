@@ -64,7 +64,7 @@ export default function BuyerPerformance({
 
   return (
     <section className="bp">
-      <h2 className="bp-title">Buyer performance &amp; Style</h2>
+      <h2 className="bp-title">Buyer &amp; Style performance</h2>
       <p className="bp-sub">Ranking based on defect rate</p>
 
       {sections.length > 1 && (

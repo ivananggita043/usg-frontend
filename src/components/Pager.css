@@ -1,38 +1,185 @@
-.pg { display: grid; gap: 12px; margin: 22px 0 8px; }
-.pg-info { margin: 0; font-size: 15px; color: #555; text-align: center; }
-.pg-bar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
-.pg-btn, .pg-num {
-  min-width: 44px;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1.5px solid #3748a1;
-  border-radius: 10px;
+.pg {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 17px 0 7px;
+  font-family: "Poppins", sans-serif;
+}
+
+.pg-info {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #737b95;
+  text-align: center;
+}
+
+.pg-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.pg-btn,
+.pg-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 35px;
+  min-height: 35px;
+  padding: 0 10px;
+  border: 1px solid #dfe3ed;
+  border-radius: 9px;
   background: #fff;
   color: #3748a1;
-  font: inherit;
-  font-size: 16px;
+  font-family: inherit;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
 }
-.pg-btn:hover:not(:disabled), .pg-num:hover:not(.on) { background: #eef0fa; }
-.pg-btn:disabled { opacity: 0.4; cursor: default; }
-.pg-num.on { background: #3748a1; color: #fff; }
-.pg-btn:focus-visible, .pg-num:focus-visible { outline: 3px solid #f08a24; outline-offset: 2px; }
-.pg-nums { display: none; margin: 0; padding: 0; list-style: none; gap: 6px; }
-.pg-gap { display: grid; place-items: center; min-width: 24px; color: #777; }
-.pg-now { font-size: 16px; font-weight: 600; color: #262323; padding: 0 6px; }
-.pg-size { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; color: #444; }
+
+.pg-btn:hover:not(:disabled),
+.pg-num:hover:not(.on) {
+  border-color: #aeb9e5;
+  background: #eef1ff;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 8px rgba(55, 72, 161, .10);
+}
+
+.pg-btn:active:not(:disabled),
+.pg-num:active {
+  transform: scale(.95);
+}
+
+.pg-btn:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.pg-num.on {
+  border-color: #3748a1;
+  background: #3748a1;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(55, 72, 161, .18);
+  animation: pg-pop .22s ease;
+}
+
+.pg-btn:focus-visible,
+.pg-num:focus-visible {
+  outline: 2px solid #aeb9e5;
+  outline-offset: 2px;
+}
+
+.pg-nums {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-gap {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  font-size: 12px;
+  color: #8a91a8;
+}
+
+.pg-now {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5270;
+}
+
+.pg-size {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #737b95;
+}
+
 .pg-size select {
-  min-height: 44px;
+  min-height: 35px;
   padding: 0 10px;
-  border: 1.5px solid #8a8d9e;
-  border-radius: 10px;
+  border: 1px solid #dfe3ed;
+  border-radius: 9px;
   background: #fff;
-  font: inherit;
-  font-size: 16px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #3748a1;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
-/* tablet ke atas: tampilkan nomor halaman, sembunyikan "Page x of y" */
+
+.pg-size select:focus {
+  outline: none;
+  border-color: #8796d5;
+  box-shadow: 0 0 0 3px rgba(55, 72, 161, .08);
+}
+
+@keyframes pg-pop {
+  0% {
+    transform: scale(.92);
+  }
+
+  65% {
+    transform: scale(1.06);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (min-width: 640px) {
-  .pg-nums { display: flex; }
-  .pg-now { display: none; }
+  .pg-nums {
+    display: flex;
+  }
+
+  .pg-now {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .pg {
+    gap: 8px;
+  }
+
+  .pg-bar {
+    gap: 5px;
+  }
+
+  .pg-btn,
+  .pg-num {
+    min-width: 32px;
+    min-height: 33px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .pg-btn,
+  .pg-num,
+  .pg-size select {
+    transition: none;
+  }
+
+  .pg-num.on {
+    animation: none;
+  }
 }

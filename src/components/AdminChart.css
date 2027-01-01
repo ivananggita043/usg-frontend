@@ -1,0 +1,426 @@
+.ac {
+    display: grid;
+    gap: 16px;
+    margin: 20px 0;
+    min-width: 0;
+}
+
+.ac-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.ac-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e1e4f2;
+    border-radius: 16px;
+    background: #f6f7fc;
+    color: #30364b;
+    font-family: "Poppins", system-ui, sans-serif;
+    animation: acUp .5s ease both;
+}
+
+.ac-card h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #3748a1;
+}
+
+.ac-note {
+    margin: 0;
+    font-size: 12px;
+    color: #788099;
+}
+
+.ac-pie-box,
+.ac-scroll {
+    padding: 14px 12px;
+    border: 1px solid #e9ebf4;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(35, 47, 100, .045);
+}
+
+.ac-pie {
+    display: block;
+    width: min(230px, 100%);
+    margin: 0 auto 12px;
+    overflow: visible;
+    animation: acSpin .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ac-slice {
+    stroke: #fff;
+    stroke-width: 2;
+    cursor: pointer;
+    transform-origin: 100px 100px;
+    animation: acPop .5s ease backwards;
+    transition: transform .5s cubic-bezier(.3, 1.8, .5, 1), opacity .3s, filter .3s;
+}
+
+.ac-slice:hover {
+    filter: brightness(1.08);
+    transform: scale(1.04);
+}
+
+.ac-slice.on {
+    transform: translate(var(--dx), var(--dy)) scale(1.08);
+    filter: drop-shadow(0 7px 8px rgba(55, 72, 161, .4));
+}
+
+.ac-slice.off {
+    opacity: .45;
+}
+
+.ac-keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ac-keys button,
+.ac-tabs button {
+    border: 1px solid #e9ebf4;
+    background: #fff;
+    color: #30364b;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: transform .25s, background .25s, box-shadow .25s;
+}
+
+.ac-keys button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 99px;
+}
+
+.ac-keys i {
+    width: 10px;
+    height: 10px;
+}
+
+.ac-keys button:hover,
+.ac-tabs button:hover {
+    transform: translateY(-2px);
+}
+
+.ac-keys button[aria-pressed="true"],
+.ac-tabs button[aria-pressed="true"] {
+    background: #dfe4ff;
+    border-color: #c9d0f0;
+    color: #4553a8;
+    box-shadow: 0 4px 10px rgba(100, 115, 210, .25);
+}
+
+.ac-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.ac-tabs button {
+    min-height: 36px;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.ac-info {
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #eef1ff;
+    color: #3748a1;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    animation: acBounce .4s ease both;
+}
+
+.ac-scroll {
+    overflow-x: auto;
+}
+
+.ac-scroll svg {
+    display: block;
+    width: 100%;
+    margin: auto;
+    overflow: visible;
+}
+
+.ac-scroll text {
+    font-size: 11px;
+    fill: #788099;
+}
+
+.ac-gridline {
+    stroke: #c9cde0;
+    stroke-dasharray: 4 3;
+}
+
+.ac-hit {
+    fill: transparent;
+}
+
+.ac-col,
+.ac-point {
+    cursor: pointer;
+}
+
+.ac-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: acGrow .9s cubic-bezier(.3, 1.5, .5, 1) backwards;
+    transition: transform .4s cubic-bezier(.3, 1.8, .5, 1), filter .3s, opacity .3s;
+}
+
+.ac-scroll .ac-val {
+    font-weight: 700;
+    fill: #3748a1;
+    animation: acUp .4s ease backwards;
+}
+
+.ac-col:hover .ac-bar {
+    transform: scaleX(1.15);
+}
+
+.ac-col.on .ac-bar {
+    transform: scaleX(1.3);
+    filter: brightness(.85) drop-shadow(0 4px 7px rgba(55, 72, 161, .45));
+}
+
+.ac-col.off .ac-bar {
+    opacity: .4;
+}
+
+.ac-line {
+    fill: none;
+    stroke: #4a74b8;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: acDraw 1.6s ease both;
+}
+
+.ac-area {
+    fill: #66a8dc;
+    opacity: .16;
+    animation: acFade 1.2s .6s ease backwards;
+}
+
+.ac-dot {
+    fill: #fff;
+    stroke: #3748a1;
+    stroke-width: 3;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: acPop .5s 1s ease backwards;
+    transition: transform .35s cubic-bezier(.3, 1.8, .5, 1), fill .2s;
+}
+
+.ac-point:hover .ac-dot {
+    transform: scale(1.35);
+}
+
+.ac-point.on .ac-dot {
+    transform: scale(1.8);
+    fill: #3748a1;
+}
+
+.ac-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 11px;
+}
+
+.ac-chips span {
+    padding: 10px 12px;
+    border-radius: 18px 6px;
+    background: #eef1ff;
+    color: #788099;
+}
+
+.ac-chips span:nth-child(1) {
+    background: #edf8f1;
+}
+
+.ac-chips span:nth-child(2) {
+    background: #fff1f0;
+}
+
+.ac-chips b {
+    display: block;
+    margin-top: 3px;
+    font-size: 14px;
+    color: #3748a1;
+}
+
+@keyframes acUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes acGrow {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes acDraw {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+@keyframes acFade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes acSpin {
+    from {
+        opacity: 0;
+        transform: rotate(-150deg) scale(.4);
+    }
+}
+
+@keyframes acPop {
+    from {
+        opacity: 0;
+        transform: scale(.3);
+    }
+}
+
+@keyframes acBounce {
+    from {
+        opacity: 0;
+        transform: scale(.85);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ac * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* font grafik lebih kecil */
+.ac-scroll text {
+    font-size: 9.5px;
+}
+
+.ac-tabs button {
+    min-height: 32px;
+    font-size: 11px;
+}
+
+.ac-info {
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* dua pie dalam satu kartu */
+.ac-pies {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ac-pies figure {
+    margin: 0;
+    text-align: center;
+}
+
+.ac-pies .ac-pie {
+    width: min(190px, 100%);
+    margin: 0 auto 6px;
+}
+
+.ac-pies figcaption {
+    font-size: 11px;
+    font-weight: 600;
+    color: #788099;
+}
+
+/* legenda satu baris */
+.ac-legend {
+    display: flex;
+    gap: 4px;
+    margin: 12px 0 0;
+    padding: 0 0 2px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.ac-legend li {
+    flex: none;
+}
+
+.ac-legend li:first-child {
+    margin-left: auto;
+}
+
+.ac-legend li:last-child {
+    margin-right: auto;
+}
+
+.ac-legend button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    color: #30364b;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.ac-legend button.on {
+    background: #eef1ff;
+    color: #3748a1;
+}
+
+.ac-legend i {
+    width: 8px;
+    height: 8px;
+}
+
+/* hilangkan kotak hitam saat diklik, fokus keyboard tetap terlihat */
+.ac * {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ac :focus:not(:focus-visible) {
+    outline: none;
+}
+
+.ac :focus-visible {
+    outline: 2px solid #8197dc;
+    outline-offset: 2px;
+}
+
+.ac-part {
+    margin-top: 16px;
+}

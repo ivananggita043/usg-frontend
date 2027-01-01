@@ -96,7 +96,7 @@ export default function SewingDayDetail({
       {showPerformance && (
         <section className="cut-section">
           <h2 className="recent-title">
-            {isToday ? "Today’s Line Performance" : `Line Performance – ${dateLabel}`}
+            {isToday ? "Today’s Line Performance" : `Line Performance`}
           </h2>
           {lines.length === 0 ? (
             <p className="empty">No data for this date.</p>

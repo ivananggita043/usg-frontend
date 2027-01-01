@@ -238,7 +238,7 @@ export default function DashboardUser({
           {/* Ringkasan */}
           <section className="card summary">
             <h2 className="summary-title">
-              {date === TODAY ? "Today’s QC" : `QC – ${shortDate(date)}`}
+              {date === TODAY ? "Today’s QC" : `Overview`}
             </h2>
 
             <div className="stats">

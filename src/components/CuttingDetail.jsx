@@ -1,6 +1,5 @@
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
-import "./InspectionDetail.css";
 import "./DetailTheme.css";
 import "./CuttingDetail.css";
 import { itemDefects } from "../api/cutting.js";
@@ -118,7 +117,7 @@ export default function CuttingDetail({
   return createPortal(
     <div className="cdt-overlay" onClick={busy || editNote ? undefined : onBack}>
       <div
-        className="idt hst cdt-modal"
+        className="cdt-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Result Detail"
@@ -160,14 +159,20 @@ export default function CuttingDetail({
             </div>
           </div>
 
-          <dl className="idt-info cdt-card">
-            {rows.map(([k, v]) => (
-              <div key={k} className="idt-row">
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <section className="cdt-card" aria-label="Inspection Information">
+            <div className="cdt-section-heading">
+              <h2>Inspection Information</h2>
+            </div>
+
+            <dl className="idt-info">
+              {rows.map(([k, v]) => (
+                <div key={k} className="idt-row">
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
           <section className="idt-card cdt-card" aria-label="Styles">
             <h2>Styles checked</h2>
@@ -191,18 +196,17 @@ export default function CuttingDetail({
                         <div className="full">
                           <dt>Panel checked</dt>
                           <dd>{i.panels
-                              .map((p) =>
-                                p.defectQuantity > 0
-                                  ? `${p.panel} ${p.quantity} (${p.defectQuantity} defect${
-                                      (p.defects ?? []).length > 0
-                                        ? `: ${p.defects
-                                            .map((x) => `${x.defectTypeName || "Defect"} ${x.quantity}`)
-                                            .join(", ")}`
-                                        : ""
-                                    })`
-                                  : `${p.panel} ${p.quantity}`,
-                              )
-                              .join(" · ")}</dd>
+                            .map((p) =>
+                              p.defectQuantity > 0
+                                ? `${p.panel} ${p.quantity} (${p.defectQuantity} defect${(p.defects ?? []).length > 0
+                                  ? `: ${p.defects
+                                    .map((x) => `${x.defectTypeName || "Defect"} ${x.quantity}`)
+                                    .join(", ")}`
+                                  : ""
+                                })`
+                                : `${p.panel} ${p.quantity}`,
+                            )
+                            .join(" · ")}</dd>
                         </div>
                       ) : null}
                     </dl>

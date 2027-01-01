@@ -90,13 +90,24 @@ const TONE_TEXT = {
 
 const naturalCmp = (a, b) =>
   a.name.localeCompare(b.name, undefined, { numeric: true });
-
-const W = 320, H = 170, PL = 34, PR = 10, PT = 14, PB = 28;
-
 function TrendChart({ trend, loading, mode }) {
+  const [box, setBox] = useState(null);
+  const [width, setWidth] = useState(340);
+  const [active, setActive] = useState(null);
+
+  // ikuti lebar kartu, jadi grafik penuh tanpa teks ikut membesar
+  useEffect(() => {
+    if (!box) return undefined;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width || 340));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
+
+  useEffect(() => setActive(null), [trend]);
+
   const pts = trend.filter((t) => t.rate != null);
 
-  if (trend.length === 0 || pts.length === 0) {
+  if (pts.length === 0) {
     return (
       <p className="pf-empty">
         {loading ? "Loading\u2026" : "No data to chart for this period."}
@@ -104,110 +115,117 @@ function TrendChart({ trend, loading, mode }) {
     );
   }
 
-  const top = Math.max(
-    100,
-    Math.ceil(Math.max(...pts.map((t) => t.rate)) / 20) * 20
-  );
-
-  const x = (i) =>
-    PL + (trend.length === 1
-      ? (W - PL - PR) / 2
-      : (i * (W - PL - PR)) / (trend.length - 1));
-
+  const W = width, H = 220, PL = 32, PR = 8, PT = 24, PB = 28;
+  const last = trend.length - 1;
+  const top = Math.max(100, Math.ceil(Math.max(...pts.map((t) => t.rate)) / 20) * 20);
+  const x = (i) => (last === 0 ? (PL + W - PR) / 2 : PL + (i * (W - PL - PR)) / last);
   const y = (r) => PT + (1 - r / top) * (H - PT - PB);
 
-  const segs = [];
-  let cur = [];
-
+  const segs = [[]];
   trend.forEach((t, i) => {
-    if (t.rate == null) {
-      if (cur.length) segs.push(cur);
-      cur = [];
-    } else {
-      cur.push(`${x(i).toFixed(1)},${y(t.rate).toFixed(1)}`);
-    }
+    if (t.rate == null) segs.push([]);
+    else segs[segs.length - 1].push([x(i), y(t.rate)]);
   });
 
-  if (cur.length) segs.push(cur);
+  const curve = (s) =>
+    s.reduce((d, [px, py], i) => {
+      if (i === 0) return `M${px},${py}`;
+      const [ax, ay] = s[i - 1];
+      const mx = (ax + px) / 2;
+      return `${d} C${mx},${ay} ${mx},${py} ${px},${py}`;
+    }, "");
 
+  const hi = pts.reduce((a, b) => (b.rate > a.rate ? b : a));
+  const lo = pts.reduce((a, b) => (b.rate < a.rate ? b : a));
+  const dl = (t) => `${DAYS[parts(t.date).w]} ${parts(t.date).d} ${MONTHS[parts(t.date).m].slice(0, 3)}`;
   const step = mode === "weekly" ? 1 : Math.ceil(trend.length / 7);
 
-  const dayText = (d) =>
-    mode === "weekly"
-      ? `${DAYS[parts(d).w]} ${parts(d).d}`
-      : String(parts(d).d);
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.round(((px - PL) / (W - PL - PR)) * last);
+    setActive(Math.max(0, Math.min(last, i)));
+  };
 
-  const hi = pts.reduce((a, b) => b.rate > a.rate ? b : a);
-  const lo = pts.reduce((a, b) => b.rate < a.rate ? b : a);
-
-  const dl = (t) =>
-    `${DAYS[parts(t.date).w]} ${parts(t.date).d} ${MONTHS[parts(t.date).m].slice(0, 3)}`;
+  const cur = active == null ? null : trend[active];
+  const prev = cur && trend.slice(0, active).reverse().find((t) => t.rate != null);
+  const diff = cur?.rate != null && prev ? Math.round(cur.rate) - Math.round(prev.rate) : null;
 
   return (
-    <>
-      <svg
-        className="pf-line"
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`Daily performance, highest ${Math.round(hi.rate)}% on ${dl(hi)}, lowest ${Math.round(lo.rate)}% on ${dl(lo)}`}
-      >
-        {[0, 50, 100].filter((v) => v <= top).map((v) => (
-          <g key={v}>
-            <line
-              x1={PL}
-              x2={W - PR}
-              y1={y(v)}
-              y2={y(v)}
-              className={v === 100 ? "pf-g100" : "pf-g"}
-            />
-            <text
-              x={PL - 6}
-              y={y(v) + 4}
-              textAnchor="end"
-              className="pf-ax"
-            >
-              {v}%
-            </text>
-          </g>
-        ))}
+    <div>
+      <div className="pf-plot" ref={setBox}>
+        <svg
+          key={`${trend[0].date}-${mode}`}
+          className="pf-line"
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label="Performance trend"
+          onPointerMove={pick}
+          onPointerDown={pick}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+        >
+          <defs>
+            <linearGradient id="pfArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8c95e8" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#8c95e8" stopOpacity="0" />
+            </linearGradient>
+          </defs>
 
-        {segs.map((sg, i) =>
-          sg.length > 1
-            ? <polyline key={i} points={sg.join(" ")} className="pf-path" />
-            : null
-        )}
+          {[0, 50, 100].map((v) => (
+            <g key={v}>
+              <line x1={PL} x2={W - PR} y1={y(v)} y2={y(v)} className={v === 100 ? "pf-g100" : "pf-g"} />
+              <text x={PL - 5} y={y(v) + 3} textAnchor="end" className="pf-ax">{v}%</text>
+            </g>
+          ))}
 
-        {trend.map((t, i) =>
-          t.rate == null ? null : (
-            <circle
-              key={t.date}
-              cx={x(i)}
-              cy={y(t.rate)}
-              r={trend.length > 16 ? 3 : 4.5}
-              className={`pf-dot ${toneOf(t.rate)}`}
-            />
-          )
-        )}
+          {segs.filter((s) => s.length > 1).map((s) => (
+            <g key={s[0][0]}>
+              <path className="pf-area" d={`${curve(s)} L${s[s.length - 1][0]},${y(0)} L${s[0][0]},${y(0)} Z`} />
+              <path className="pf-path" d={curve(s)} pathLength="1" />
+            </g>
+          ))}
 
-        {trend.map((t, i) =>
-          i % step === 0 || i === trend.length - 1 ? (
-            <text
-              key={`x${t.date}`}
-              x={x(i)}
-              y={H - 8}
-              textAnchor={i === trend.length - 1 && trend.length > 1 ? "end" : "middle"}
-              className="pf-ax"
-            >
-              {dayText(t.date)}
-            </text>
-          ) : null
+          {cur && <line className="pf-cross" x1={x(active)} x2={x(active)} y1={PT} y2={y(0)} />}
+
+          {trend.map((t, i) => (
+            <g key={t.date} className={toneOf(t.rate)}>
+              {t.rate != null && (
+                <circle className="pf-dot" cx={x(i)} cy={y(t.rate)} r={i === active ? 6.5 : trend.length > 16 ? 3 : 4.5} />
+              )}
+              {(i % step === 0 || i === last) && (
+                <text className="pf-ax" x={x(i)} y={H - 8} textAnchor={i === last && last > 0 ? "end" : "middle"}>
+                  {mode === "weekly" ? DAYS[parts(t.date).w] : parts(t.date).d}
+                </text>
+              )}
+            </g>
+          ))}
+        </svg>
+
+        {cur && (
+          <div
+            className={`pf-tip ${toneOf(cur.rate)}`}
+            style={{ left: Math.max(0, Math.min(W - 150, x(active) - 75)) }}
+          >
+            <span>{dl(cur)}</span>
+            <b>{cur.rate == null ? "\u2013" : `${Math.round(cur.rate)}%`}</b>
+            <strong>{cur.rate == null ? "No data" : TONE_TEXT[toneOf(cur.rate)]}</strong>
+            {cur.rate != null && (
+              <span>
+                {cur.rate >= 100 ? "Target reached" : `${100 - Math.round(cur.rate)} pts to target`}
+              </span>
+            )}
+            {diff != null && (
+              <span>{diff > 0 ? "\u25B2" : diff < 0 ? "\u25BC" : "\u2022"} {Math.abs(diff)} pts vs previous</span>
+            )}
+          </div>
         )}
-      </svg>
+      </div>
 
       <p className="pf-trend-sum">
         Highest {Math.round(hi.rate)}% ({dl(hi)}) {"\u00B7"} Lowest {Math.round(lo.rate)}% ({dl(lo)})
       </p>
-    </>
+    </div>
   );
 }
 
@@ -450,125 +468,125 @@ export default function Performance() {
               {mode === "daily" && view === "qc" ? (
                 <QcHourly date={anchor} isSuper={false} ownSection={section} />
               ) : (
-              <>
-              <div className="pf-listhead">
-                <span>Line {"\u00B7"} Tap for details</span>
+                <>
+                  <div className="pf-listhead">
+                    <span>Line {"\u00B7"} Tap for details</span>
 
-                <div className="pf-sort">
-                  <button
-                    type="button"
-                    className={sort === "high" ? "on" : ""}
-                    aria-pressed={sort === "high"}
-                    onClick={() => setSort("high")}
-                  >
-                    Highest First
-                  </button>
-
-                  <button
-                    type="button"
-                    className={sort === "low" ? "on" : ""}
-                    aria-pressed={sort === "low"}
-                    onClick={() => setSort("low")}
-                  >
-                    Lowest First
-                  </button>
-                </div>
-              </div>
-
-              {state.loading && (
-                <p className="pf-empty" role="status">
-                  Loading performance{"\u2026"}
-                </p>
-              )}
-
-              {state.error && (
-                <p className="pf-error" role="alert">
-                  {state.error}{" "}
-                  <button
-                    type="button"
-                    className="pf-retry"
-                    onClick={() => setTick((t) => t + 1)}
-                  >
-                    Retry
-                  </button>
-                </p>
-              )}
-
-              {!state.loading && !state.error && sorted.length === 0 && (
-                <p className="pf-empty">
-                  No lines found for this period.
-                </p>
-              )}
-
-              <ul className="pf-list">
-                {!state.loading && sorted.map((l) => {
-                  const t = toneOf(l.rate);
-                  const isOpen = open === l.id;
-
-                  return (
-                    <li key={l.id}>
+                    <div className="pf-sort">
                       <button
                         type="button"
-                        className={`pf-card ${t}`}
-                        aria-expanded={isOpen}
-                        onClick={() => setOpen(isOpen ? null : l.id)}
+                        className={sort === "high" ? "on" : ""}
+                        aria-pressed={sort === "high"}
+                        onClick={() => setSort("high")}
                       >
-                        <span className="pf-top">
-                          <b>{lineName(l.name)}</b>
-                          <span className={`pf-pill ${t}`}>
-                            {l.rate == null ? "\u2013" : `${Math.round(l.rate)}%`}
-                          </span>
-                        </span>
-
-                        <span className="pf-sub">
-                          {l.target > 0
-                            ? `${l.actual}/${l.target} unit`
-                            : `${l.actual} unit \u00B7 no target`}
-                        </span>
-
-                        <span className="pf-bar">
-                          <i
-                            className={t}
-                            style={{
-                              width: `${l.rate == null ? 0 : Math.min(100, l.rate)}%`,
-                            }}
-                          />
-                        </span>
+                        Highest First
                       </button>
 
-                      {isOpen && (
-                        <dl className="pf-detail">
-                          <div>
-                            <dt>Status</dt>
-                            <dd>{TONE_TEXT[t]}</dd>
-                          </div>
-                          <div>
-                            <dt>Actual</dt>
-                            <dd>{fmt(l.actual)} unit</dd>
-                          </div>
-                          <div>
-                            <dt>Target</dt>
-                            <dd>{l.target > 0 ? `${fmt(l.target)} unit` : "\u2013"}</dd>
-                          </div>
-                          <div>
-                            <dt>Operators</dt>
-                            <dd>{l.operators}</dd>
-                          </div>
-                          <div>
-                            <dt>Inspections</dt>
-                            <dd>{l.inspections}</dd>
-                          </div>
-                          <div>
-                            <dt>Effective hours</dt>
-                            <dd>{Number(l.hours ?? 0).toFixed(1)} h</dd>
-                          </div>
-                        </dl>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              </>
+                      <button
+                        type="button"
+                        className={sort === "low" ? "on" : ""}
+                        aria-pressed={sort === "low"}
+                        onClick={() => setSort("low")}
+                      >
+                        Lowest First
+                      </button>
+                    </div>
+                  </div>
+
+                  {state.loading && (
+                    <p className="pf-empty" role="status">
+                      Loading performance{"\u2026"}
+                    </p>
+                  )}
+
+                  {state.error && (
+                    <p className="pf-error" role="alert">
+                      {state.error}{" "}
+                      <button
+                        type="button"
+                        className="pf-retry"
+                        onClick={() => setTick((t) => t + 1)}
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  )}
+
+                  {!state.loading && !state.error && sorted.length === 0 && (
+                    <p className="pf-empty">
+                      No lines found for this period.
+                    </p>
+                  )}
+
+                  <ul className="pf-list">
+                    {!state.loading && sorted.map((l) => {
+                      const t = toneOf(l.rate);
+                      const isOpen = open === l.id;
+
+                      return (
+                        <li key={l.id}>
+                          <button
+                            type="button"
+                            className={`pf-card ${t}`}
+                            aria-expanded={isOpen}
+                            onClick={() => setOpen(isOpen ? null : l.id)}
+                          >
+                            <span className="pf-top">
+                              <b>{lineName(l.name)}</b>
+                              <span className={`pf-pill ${t}`}>
+                                {l.rate == null ? "\u2013" : `${Math.round(l.rate)}%`}
+                              </span>
+                            </span>
+
+                            <span className="pf-sub">
+                              {l.target > 0
+                                ? `${l.actual}/${l.target} unit`
+                                : `${l.actual} unit \u00B7 no target`}
+                            </span>
+
+                            <span className="pf-bar">
+                              <i
+                                className={t}
+                                style={{
+                                  width: `${l.rate == null ? 0 : Math.min(100, l.rate)}%`,
+                                }}
+                              />
+                            </span>
+                          </button>
+
+                          {isOpen && (
+                            <dl className="pf-detail">
+                              <div>
+                                <dt>Status</dt>
+                                <dd>{TONE_TEXT[t]}</dd>
+                              </div>
+                              <div>
+                                <dt>Actual</dt>
+                                <dd>{fmt(l.actual)} unit</dd>
+                              </div>
+                              <div>
+                                <dt>Target</dt>
+                                <dd>{l.target > 0 ? `${fmt(l.target)} unit` : "\u2013"}</dd>
+                              </div>
+                              <div>
+                                <dt>Operators</dt>
+                                <dd>{l.operators}</dd>
+                              </div>
+                              <div>
+                                <dt>Inspections</dt>
+                                <dd>{l.inspections}</dd>
+                              </div>
+                              <div>
+                                <dt>Effective hours</dt>
+                                <dd>{Number(l.hours ?? 0).toFixed(1)} h</dd>
+                              </div>
+                            </dl>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               )}
             </div>
           </div>

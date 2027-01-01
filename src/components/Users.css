@@ -1511,3 +1511,33 @@
   margin-top: 8px;
 }
 
+
+.dash .us .us-list>li {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #dce5f8;
+  border-left: 4px solid #3748a1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(31, 42, 82, 0.035);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.dash .us .us-list>li+li {
+  border-top: 1px solid #dce5f8;
+}
+
+@media (hover: hover) {
+  .dash .us .us-list>li:hover {
+    border-color: #aebfe8;
+    border-left-color: #398de0;
+    box-shadow: 0 5px 14px rgba(55, 72, 161, 0.08);
+    transform: translateY(-2px);
+  }
+}

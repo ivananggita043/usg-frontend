@@ -1,16 +1,572 @@
-.ln-add { background: #fff; border: 1px solid #dfe1ee; border-radius: 14px; padding: 14px; margin: 4px 0 12px; }
-.ln-add label { display: block; font-size: 16px; font-weight: 600; color: #3748a1; margin-bottom: 8px; }
-.ln-add-row, .ln-edit { display: flex; gap: 10px; }
-.ln-add input, .ln-edit input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; font-size: 17px; border: 1px solid #b9bccf; border-radius: 10px; }
-.ln-add input:focus, .ln-edit input:focus { outline: 3px solid #ff9d00; outline-offset: 1px; border-color: #3748a1; }
-.ln-add button, .ln-edit button, .ln-actions button { min-height: 48px; padding: 0 16px; font-size: 16px; border-radius: 10px; border: 1px solid #3748a1; background: #fff; color: #3748a1; cursor: pointer; }
-.ln-add button, .ln-edit button.solid { background: #3748a1; color: #fff; font-weight: 600; }
-.ln-add button:disabled, .ln-edit button:disabled, .ln-actions button:disabled { opacity: 0.5; }
-.ln-error { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fde4e2; color: #8e1b1b; font-size: 16px; font-weight: 600; }
-.ln-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 4px; }
-.ln-row.off .ln-info strong { color: #8a8fa8; }
-.ln-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ln-info strong { font-size: 19px; font-weight: 600; color: #3748a1; }
-.ln-actions { display: flex; gap: 8px; }
-.ln-edit { width: 100%; }
-@media (max-width: 480px) { .ln-actions { width: 100%; } .ln-actions button { flex: 1; } }
+/* ========================================
+   LINES PAGE
+======================================== */
+
+.ln-add,
+.ln-row,
+.ln-edit,
+.ln-info,
+.ln-actions {
+    box-sizing: border-box;
+}
+
+.ln-add {
+    width: 100%;
+    margin: 8px 0 16px;
+    padding: 18px;
+    border: 1px solid #dce5f8;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(31, 42, 82, 0.035);
+}
+
+.ln-add label {
+    display: block;
+    margin-bottom: 11px;
+    color: #252c48;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+/* ========================================
+   ADD LINE
+======================================== */
+
+.ln-add-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.ln-add input,
+.ln-edit input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid #e0e4f0;
+    border-radius: 11px;
+    background: #fff;
+    color: #252c48;
+    font: inherit;
+    font-size: 14px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.ln-add input::placeholder,
+.ln-edit input::placeholder {
+    color: #a2a7b6;
+}
+
+.ln-add input:focus,
+.ln-edit input:focus {
+    outline: none;
+    border-color: #3748a1;
+    box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.1);
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+.ln-add button,
+.ln-edit button,
+.ln-actions button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 15px;
+    border: 1px solid #dce2f3;
+    border-radius: 10px;
+    background: #fff;
+    color: #3748a1;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.18s ease;
+}
+
+/* ========================================
+   ADD BUTTON - GREEN
+======================================== */
+
+.ln-add button {
+    min-width: 90px;
+    min-height: 46px;
+    padding: 0 19px;
+    border: 1px solid #218653;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #2eaa70, #218653);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: 0.2px;
+    box-shadow:
+        0 3px 8px rgba(33, 134, 83, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.ln-add button:hover:not(:disabled) {
+    border-color: #176b43;
+    background: linear-gradient(135deg, #269963, #176b43);
+    box-shadow: 0 5px 13px rgba(33, 134, 83, 0.25);
+    transform: translateY(-2px);
+}
+
+.ln-add button:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+}
+
+/* ========================================
+   RENAME AND ACTIVATE BUTTONS
+======================================== */
+
+.ln-actions button:hover:not(:disabled),
+.ln-edit button:not(.solid):hover:not(:disabled) {
+    border-color: #aab8e3;
+    background: #f3f5fd;
+    color: #29377f;
+}
+
+/* ========================================
+   SAVE BUTTON
+======================================== */
+
+.ln-edit button.solid {
+    border-color: #3748a1;
+    background: #3748a1;
+    color: #fff;
+}
+
+.ln-edit button.solid:hover:not(:disabled) {
+    border-color: #29377f;
+    background: #29377f;
+}
+
+/* ========================================
+   DISABLED AND ACTIVE
+======================================== */
+
+.ln-add button:disabled,
+.ln-edit button:disabled,
+.ln-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.ln-edit button:active:not(:disabled),
+.ln-actions button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+/* ========================================
+   LINE LIST
+======================================== */
+
+.dash .us .us-list .ln-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 13px;
+    width: 100%;
+    min-width: 0;
+    min-height: 78px;
+    box-sizing: border-box;
+    padding: 15px 16px;
+    border: 1px solid #dce5f8;
+    border-left: 4px solid #3748a1;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(31, 42, 82, 0.035);
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.dash .us .us-list .ln-row+.ln-row {
+    border-top: 1px solid #dce5f8;
+}
+
+@media (hover: hover) {
+    .dash .us .us-list .ln-row:hover {
+        border-color: #b9c8ed;
+        border-left-color: #398de0;
+        box-shadow: 0 5px 14px rgba(55, 72, 161, 0.08);
+        transform: translateY(-1px);
+    }
+}
+
+/* ========================================
+   LINE INFORMATION
+======================================== */
+
+.ln-info {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ln-info strong {
+    overflow-wrap: anywhere;
+    color: #252c48;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* ========================================
+   INACTIVE LINE
+======================================== */
+
+.ln-row.off {
+    border-left-color: #b5bacb;
+    background: #fcfcfe;
+}
+
+.ln-row.off .ln-info strong {
+    color: #8a8fa8;
+}
+
+.ln-row.off:hover {
+    border-left-color: #a5abc0;
+}
+
+/* ========================================
+   STATUS BADGE
+======================================== */
+
+.ln-info .us-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.ln-info .us-badge.on {
+    background: #eaf7ef;
+    color: #218653;
+}
+
+.ln-info .us-badge.off {
+    background: #f0f1f5;
+    color: #858b99;
+}
+
+/* ========================================
+   LINE ACTIONS
+======================================== */
+
+.ln-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.ln-actions button {
+    min-height: 39px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ========================================
+   EDIT MODE
+======================================== */
+
+.ln-edit {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ln-edit input {
+    min-height: 44px;
+}
+
+/* ========================================
+   ERROR MESSAGE
+======================================== */
+
+.ln-error {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border: 1px solid #f3d1d3;
+    border-radius: 11px;
+    background: #fdecec;
+    color: #c62230;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* ========================================
+   EMPTY STATE
+======================================== */
+
+.dash .us .us-list>li.us-empty {
+    padding: 34px 15px;
+    border: 1px dashed #dce5f8 !important;
+    border-radius: 14px !important;
+    border-left: 1px dashed #dce5f8 !important;
+    background: #fafbfe !important;
+    color: #81889d;
+    font-size: 13px;
+    text-align: center;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* ========================================
+   FOCUS ACCESSIBILITY
+======================================== */
+
+.ln-add button:focus-visible,
+.ln-edit button:focus-visible,
+.ln-actions button:focus-visible {
+    outline: 3px solid rgba(55, 72, 161, 0.2);
+    outline-offset: 2px;
+}
+
+/* ========================================
+   RESPONSIVE - TABLET
+======================================== */
+
+@media (max-width: 600px) {
+    .ln-add {
+        padding: 15px;
+    }
+
+    .dash .us .us-list .ln-row {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .ln-info strong {
+        font-size: 14px;
+    }
+}
+
+/* ========================================
+   RESPONSIVE - MOBILE
+======================================== */
+
+@media (max-width: 480px) {
+    .ln-add-row {
+        gap: 8px;
+    }
+
+    .ln-add input {
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    .ln-add button {
+        min-width: 76px;
+        min-height: 44px;
+        padding: 0 13px;
+        font-size: 12px;
+    }
+
+    .ln-actions {
+        display: flex;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .ln-actions button {
+        flex: 1;
+        min-width: 0;
+        min-height: 39px;
+        padding: 0 8px;
+        font-size: 12px;
+    }
+
+    .ln-edit {
+        flex-wrap: wrap;
+    }
+
+    .ln-edit input {
+        flex-basis: 100%;
+    }
+
+    .ln-edit button {
+        flex: 1;
+    }
+}
+
+/* ========================================
+   RESPONSIVE - SMALL MOBILE
+======================================== */
+
+@media (max-width: 350px) {
+    .ln-add {
+        padding: 12px;
+    }
+
+    .dash .us .us-list .ln-row {
+        padding: 11px;
+    }
+
+    .ln-info {
+        gap: 7px;
+    }
+
+    .ln-info strong {
+        font-size: 13px;
+    }
+
+    .ln-info .us-badge {
+        padding: 4px 7px;
+        font-size: 10px;
+    }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ln-add *,
+    .ln-row,
+    .ln-actions button,
+    .ln-edit button {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* ========================================
+   FORCE GREEN ADD BUTTON
+======================================== */
+
+.dash .us .ln-add .ln-add-row button[type="submit"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    min-width: 100px;
+    min-height: 46px;
+    padding: 0 19px;
+
+    border: 1px solid #15945f !important;
+    border-radius: 11px !important;
+
+    background: linear-gradient(135deg,
+            #34c783 0%,
+            #16a36a 55%,
+            #118052 100%) !important;
+
+    background-color: #16a36a !important;
+    color: #ffffff !important;
+
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.3px;
+
+    box-shadow:
+        0 4px 10px rgba(22, 163, 106, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+
+    cursor: pointer;
+    transition: all 0.22s ease !important;
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]::before {
+    content: "+";
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]:hover:not(:disabled) {
+    border-color: #087447 !important;
+    background: linear-gradient(135deg,
+            #27b979 0%,
+            #0f925c 100%) !important;
+
+    box-shadow:
+        0 6px 15px rgba(22, 163, 106, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+
+    transform: translateY(-2px);
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none !important;
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    min-width: 100px;
+    min-height: 46px;
+    padding: 0 19px;
+
+    border: 1px solid #16834f !important;
+    border-radius: 11px !important;
+
+    background: #16834f !important;
+    background-image: none !important;
+    color: #fff !important;
+
+    font-size: 13px !important;
+    font-weight: 700 !important;
+
+    box-shadow: 0 3px 8px rgba(22, 131, 79, 0.18) !important;
+    transition: all 0.2s ease !important;
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]::before {
+    content: "+";
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.dash .us .ln-add .ln-add-row button[type="submit"]:hover:not(:disabled) {
+    background: #116b40 !important;
+    background-image: none !important;
+    border-color: #116b40 !important;
+    box-shadow: 0 5px 12px rgba(22, 131, 79, 0.25) !important;
+    transform: translateY(-1px);
+}

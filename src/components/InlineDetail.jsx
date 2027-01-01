@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import StatusBar from "./StatusBar.jsx";
+import MenuDrawer from "./MenuDrawer.jsx";
 import { fetchInlineAccessories } from "../api/inlineLookup.js";
 import { downloadInlineExcel } from "../api/inlineInspection.js";
 import "./DashboardUser.css";
@@ -7,22 +8,40 @@ import "./FinalInspection.css";
 import "./FinalDetail.css";
 import "./InlineDetail.css";
 
-const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
 const dateText = (iso) => {
   if (!iso) return "–";
+
   const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
   return m ? `${d} ${MONTHS[m - 1]} ${y}` : "–";
 };
-// waktu server (UTC) -> tanggal WIB
+
+// Waktu server (UTC) -> tanggal WIB
 const dateOfInstant = (t) =>
-  t ? dateText(new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })) : "–";
+  t
+    ? dateText(
+      new Date(t).toLocaleDateString("sv-SE", {
+        timeZone: "Asia/Jakarta",
+      })
+    )
+    : "–";
+
 const num = (n) => Number(n ?? 0).toLocaleString("en-US");
 
 const RESULT = {
   PASS: { label: "PASS", tone: "release" },
   REJECT: { label: "REJECT", tone: "reject" },
 };
-const PURPOSE = { INLINE_SEWING: "INLINE SEWING", INLINE_FINISHING: "INLINE FINISHING" };
+
+const PURPOSE = {
+  INLINE_SEWING: "INLINE SEWING",
+  INLINE_FINISHING: "INLINE FINISHING",
+};
+
 const STAGES = [
   ["cutting", "Cutting"],
   ["loading", "Loading"],
@@ -30,10 +49,23 @@ const STAGES = [
   ["transfer", "Transfer"],
   ["polybag", "Polybag"],
 ];
+
+const MENU = [
+  { key: "home", label: "HOME", icon: "home" },
+  { key: "history", label: "HISTORY", icon: "history" },
+  { key: "attendance", label: "ATTENDANCE", icon: "attendance" },
+  { key: "profile", label: "PROFILE", icon: "profile" },
+];
+
+const ACC_PREVIEW = 2;
+const DEF_PREVIEW = 3;
+
 function Card({ id, title, children }) {
   return (
     <section className="fi-card" aria-labelledby={id}>
-      <h2 id={id} className="fi-h">{title}</h2>
+      <h2 id={id} className="fi-h">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -65,12 +97,20 @@ function Tiles({ items, two = false }) {
   );
 }
 
-const ACC_PREVIEW = 2;
-const DEF_PREVIEW = 3;
+// data = InlineInspectionResponse dari backend
+export default function InlineDetail({
+  data,
+  user = {},
+  onNavigate,
+  onLogout,
+  canManage = false,
+  onEdit,
+  onDelete,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [page, setPage] = useState("history");
 
-// data = InlineInspectionResponse dari backend (POST atau GET /final/inline-inspections/{id})
-export default function InlineDetail({ data, onBack, canManage = false, onEdit, onDelete }) {
-  const [accTotal, setAccTotal] = useState(null); // jumlah semua aksesori, untuk "not filled"
+  const [accTotal, setAccTotal] = useState(null);
   const [moreAcc, setMoreAcc] = useState(false);
   const [moreDef, setMoreDef] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,34 +119,69 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
 
   useEffect(() => {
     const ctrl = new AbortController();
+
     fetchInlineAccessories(ctrl.signal)
       .then((l) => setAccTotal(l.length))
-      .catch(() => {});
+      .catch(() => { });
+
     return () => ctrl.abort();
   }, []);
 
-  const code = String(data.id ?? "").replace(/-/g, "").slice(0, 5).toUpperCase();
+  const code = String(data.id ?? "")
+    .replace(/-/g, "")
+    .slice(0, 5)
+    .toUpperCase();
 
   const accessories = data.accessories ?? [];
-  const okCount = accessories.filter((a) => a.status === "V").length;
-  const noCount = accessories.filter((a) => a.status === "X").length;
-  const notFilled = accTotal == null ? null : Math.max(0, accTotal - accessories.length);
-  const accShown = moreAcc ? accessories : accessories.slice(0, ACC_PREVIEW);
 
-  const defects = useMemo(() => data.workmanshipComments ?? [], [data]);
-  const totalDefect = defects.reduce((s, d) => s + (d.quantity ?? 0), 0);
-  const defShown = moreDef ? defects : defects.slice(0, DEF_PREVIEW);
+  const okCount = accessories.filter(
+    (a) => a.status === "V"
+  ).length;
+
+  const noCount = accessories.filter(
+    (a) => a.status === "X"
+  ).length;
+
+  const notFilled =
+    accTotal == null
+      ? null
+      : Math.max(0, accTotal - accessories.length);
+
+  const accShown = moreAcc
+    ? accessories
+    : accessories.slice(0, ACC_PREVIEW);
+
+  const defects = useMemo(
+    () => data.workmanshipComments ?? [],
+    [data]
+  );
+
+  const totalDefect = defects.reduce(
+    (s, d) => s + (d.quantity ?? 0),
+    0
+  );
+
+  const defShown = moreDef
+    ? defects
+    : defects.slice(0, DEF_PREVIEW);
 
   const status = data.productionStatus ?? {};
-  const result = RESULT[data.inspectionResult] ?? { label: "NO RESULT", tone: "none" };
+
+  const result = RESULT[data.inspectionResult] ?? {
+    label: "NO RESULT",
+    tone: "none",
+  };
 
   const excel = async () => {
     setBusy(true);
     setError("");
+
     try {
       await downloadInlineExcel(data.id);
     } catch (e) {
-      setError(e?.message || "Could not download the Excel file.");
+      setError(
+        e?.message || "Could not download the Excel file."
+      );
     } finally {
       setBusy(false);
     }
@@ -115,10 +190,13 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
   const remove = async () => {
     setBusy(true);
     setError("");
+
     try {
       await onDelete?.(data);
     } catch (e) {
-      setError(e?.message || "Could not delete this inspection.");
+      setError(
+        e?.message || "Could not delete this inspection."
+      );
       setConfirmDel(false);
       setBusy(false);
     }
@@ -129,17 +207,28 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
       <StatusBar />
 
       <div className="fi-inner">
+        {/* HEADER */}
         <header className="dash-head fi-head">
-          <button type="button" className="fv-back" aria-label="Back" onClick={onBack}>
-            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-              <path d="M10 2 2 10l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-
-          <div className="fv-headtx">
-            <h1 className="dash-greeting">Final Inspection</h1>
-            <p className="dash-area">INLINE · #{code}</p>
+          <div>
+            <h1 className="dash-greeting">
+              Inline Inspection
+            </h1>
+            <p className="dash-area">
+              INLINE QUALITY CONTROL
+            </p>
           </div>
+
+          <button
+            type="button"
+            className="burger"
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
         </header>
 
         <div className="fi-body">
@@ -149,9 +238,17 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
             </p>
           )}
 
-          <section className={`fv-banner ${result.tone}`} aria-label="Result">
+          {/* RESULT */}
+          <section
+            className={`fv-banner ${result.tone}`}
+            aria-label="Result"
+          >
             <span className="fv-icon" aria-hidden="true">
-              {result.tone === "reject" ? "✕" : result.tone === "release" ? "✓" : "?"}
+              {result.tone === "reject"
+                ? "✕"
+                : result.tone === "release"
+                  ? "✓"
+                  : "?"}
             </span>
 
             <div>
@@ -164,6 +261,7 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
           </section>
 
           <div className="fv-cols">
+            {/* SUMMARY */}
             <Card id="iv-sum" title="Summary">
               <Info
                 items={[
@@ -171,15 +269,25 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
                   ["Inspection ID", code || "–"],
                 ]}
               />
+
               <Tiles
                 two
                 items={[
-                  ["blue", num(data.totalQtyInspect), "Total Inspect"],
-                  ["red", num(totalDefect), "Total Defect"],
+                  [
+                    "blue",
+                    num(data.totalQtyInspect),
+                    "Total Inspect",
+                  ],
+                  [
+                    "red",
+                    num(totalDefect),
+                    "Total Defect",
+                  ],
                 ]}
               />
             </Card>
 
+            {/* INSPECTION INFORMATION */}
             <Card id="iv-info" title="Inspection Information">
               <Info
                 items={[
@@ -191,11 +299,16 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
                   ["Qty order", num(data.qtyOrder)],
                   ["Special process", data.specialProcess || "–"],
                   ["Qty inspect", num(data.totalQtyInspect)],
-                  ["Content fabric", data.contentFabric || "–", true],
+                  [
+                    "Content fabric",
+                    data.contentFabric || "–",
+                    true,
+                  ],
                 ]}
               />
             </Card>
 
+            {/* PRODUCTION STATUS */}
             <Card id="iv-prod" title="Production Status">
               <table className="fv-table">
                 <thead>
@@ -205,6 +318,7 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
                     <th scope="col" className="r">Qty</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {STAGES.map(([k, label], i) => (
                     <tr key={k}>
@@ -217,6 +331,7 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
               </table>
             </Card>
 
+            {/* ACCESSORY */}
             <Card id="iv-acc" title="Accessory">
               <Tiles
                 items={[
@@ -227,15 +342,23 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
               />
 
               {accessories.length === 0 ? (
-                <p className="fi-hint">No accessories were checked.</p>
+                <p className="fi-hint">
+                  No accessories were checked.
+                </p>
               ) : (
                 <ul className="fv-acc">
                   {accShown.map((a, i) => (
                     <li key={a.accessoryId ?? i}>
-                      <span className="nm">{a.accessoryName}</span>
+                      <span className="nm">
+                        {a.accessoryName}
+                      </span>
+
                       <span
-                        className={`fv-mark ${a.status === "V" ? "v" : "x"}`}
-                        aria-label={a.status === "V" ? "Yes" : "No"}
+                        className={`fv-mark ${a.status === "V" ? "v" : "x"
+                          }`}
+                        aria-label={
+                          a.status === "V" ? "Yes" : "No"
+                        }
                       >
                         {a.status}
                       </span>
@@ -251,29 +374,41 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
                   aria-expanded={moreAcc}
                   onClick={() => setMoreAcc((v) => !v)}
                 >
-                  {moreAcc ? "Show fewer accessories" : "View more accessories"}
+                  {moreAcc
+                    ? "Show fewer accessories"
+                    : "View more accessories"}
                 </button>
               )}
             </Card>
 
+            {/* DEFECT */}
             <Card id="iv-def" title="Defect">
               {defects.length === 0 ? (
-                <p className="fi-hint">No defects recorded.</p>
+                <p className="fi-hint">
+                  No defects recorded.
+                </p>
               ) : (
                 <ol className="iv-def">
                   {defShown.map((d, i) => (
                     <li key={d.defectTypeId ?? i}>
-                      <span className="no" aria-hidden="true">{i + 1}</span>
+                      <span className="no" aria-hidden="true">
+                        {i + 1}
+                      </span>
 
                       <div className="tx">
-                        <b className="nm">{d.defectName}</b>
+                        <b className="nm">
+                          {d.defectName}
+                        </b>
+
                         <span className="ar">
                           <small>Area</small>
                           {d.defectAreaName || "No area"}
                         </span>
                       </div>
 
-                      <span className="qt">Qty <b>{num(d.quantity)}</b></span>
+                      <span className="qt">
+                        Qty <b>{num(d.quantity)}</b>
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -286,32 +421,60 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
                   aria-expanded={moreDef}
                   onClick={() => setMoreDef((v) => !v)}
                 >
-                  {moreDef ? "Show fewer defects" : "View more defects"}
+                  {moreDef
+                    ? "Show fewer defects"
+                    : "View more defects"}
                 </button>
               )}
             </Card>
 
+            {/* ADDITIONAL COMMENT */}
             <Card id="iv-com" title="Additional Comment">
-              <p className="fv-text">{data.additionalComment || "No comment."}</p>
+              <p className="fv-text">
+                {data.additionalComment || "No comment."}
+              </p>
             </Card>
 
+            {/* SIGNATURE */}
             <Card id="iv-sig" title="Signature">
-              <Info items={[["Inspected by", data.inspector || "–", true]]} />
+              <Info
+                items={[
+                  ["Inspected by", data.inspector || "–", true],
+                ]}
+              />
             </Card>
           </div>
 
+          {/* EXCEL */}
           <div className="fi-actions">
-            <button type="button" className="fi-btn excel" onClick={excel} disabled={busy}>
+            <button
+              type="button"
+              className="fi-btn excel"
+              onClick={excel}
+              disabled={busy}
+            >
               {busy ? "Preparing file…" : "Generate Excel"}
             </button>
           </div>
 
+          {/* MANAGE */}
           {canManage && (
             <div className="fi-actions fv-manage">
-              <button type="button" className="fi-btn danger" onClick={() => setConfirmDel(true)} disabled={busy}>
+              <button
+                type="button"
+                className="fi-btn danger"
+                onClick={() => setConfirmDel(true)}
+                disabled={busy}
+              >
                 Delete
               </button>
-              <button type="button" className="fi-btn edit" onClick={() => onEdit?.(data)} disabled={busy}>
+
+              <button
+                type="button"
+                className="fi-btn edit"
+                onClick={() => onEdit?.(data)}
+                disabled={busy}
+              >
                 Edit
               </button>
             </div>
@@ -319,24 +482,62 @@ export default function InlineDetail({ data, onBack, canManage = false, onEdit, 
         </div>
       </div>
 
+      {/* DELETE CONFIRMATION */}
       {confirmDel && (
         <div className="fv-modal" role="presentation">
-          <div className="fv-dialog" role="alertdialog" aria-modal="true" aria-labelledby="iv-del-t" aria-describedby="iv-del-d">
-            <h2 id="iv-del-t">Delete this inspection?</h2>
+          <div
+            className="fv-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="iv-del-t"
+            aria-describedby="iv-del-d"
+          >
+            <h2 id="iv-del-t">
+              Delete this inspection?
+            </h2>
+
             <p id="iv-del-d">
-              INL-{code} will be permanently deleted. This cannot be undone.
+              INL-{code} will be permanently deleted.
+              This cannot be undone.
             </p>
+
             <div className="fv-dialog-actions">
-              <button type="button" className="fi-btn" onClick={() => setConfirmDel(false)} disabled={busy}>
+              <button
+                type="button"
+                className="fi-btn"
+                onClick={() => setConfirmDel(false)}
+                disabled={busy}
+              >
                 Cancel
               </button>
-              <button type="button" className="fi-btn danger solid" onClick={remove} disabled={busy}>
+
+              <button
+                type="button"
+                className="fi-btn danger solid"
+                onClick={remove}
+                disabled={busy}
+              >
                 {busy ? "Deleting…" : "Delete"}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* MENU DRAWER */}
+      <MenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        user={user}
+        items={MENU}
+        active={page}
+        onSelect={(key) => {
+          setPage(key);
+          setMenuOpen(false);
+          onNavigate?.(key);
+        }}
+        onLogout={onLogout}
+      />
     </main>
   );
 }

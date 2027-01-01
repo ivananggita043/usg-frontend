@@ -965,3 +965,35 @@
     transition: none !important;
   }
 }
+
+.fad .fa-search {
+  margin-bottom: 20px;
+}
+
+.fa-list>ul {
+  margin-top: 14px;
+}
+
+.fa-list>ul:has(> li:only-child) {
+  grid-template-columns: 1fr;
+}
+
+.fa-list>ul:has(> li:only-child) .fa-card {
+  width: 100%;
+}
+
+.fa-list ul:has(> li:only-child),
+.fa-buyer-details ul:has(> li:only-child),
+.fa-purpose ul:has(> li:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Satu card: gunakan seluruh lebar */
+.fa-grid:has(> li:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Lebih dari satu card: tetap dua kolom */
+.fa-grid:not(:has(> li:only-child)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

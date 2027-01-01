@@ -144,3 +144,105 @@
   white-space: nowrap;
   color: #b3303a;
 }
+
+/* ========================================
+   INLINE DETAIL - DEFECT
+======================================== */
+
+.iv-def {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.iv-def li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid #e5e8f3;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.iv-def li:hover {
+  border-color: #c9d0ed;
+  background: #fbfbff;
+}
+
+.iv-def .no {
+  display: none;
+}
+
+.iv-def .tx {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.iv-def .nm {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.iv-def .ar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.iv-def .ar small {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #eef0fa;
+  color: var(--indigo);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.iv-def .qt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  border: 1px solid #f1c4c7;
+  border-radius: 7px;
+  background: #fff1f1;
+  color: #b33b45;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.iv-def .qt b {
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .iv-def li {
+    gap: 8px;
+    padding: 11px;
+  }
+
+  .iv-def .qt {
+    gap: 5px;
+    padding: 5px 7px;
+  }
+}

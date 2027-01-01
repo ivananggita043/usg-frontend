@@ -652,15 +652,6 @@ export default function CuttingCheck({
                       onChange={onDigits(i, "inspect")}
                     />
 
-                    {/* <Field
-                      label="QTY DEFF"
-                      inputMode="numeric"
-                      className="ro"
-                      value={s.defect}
-                      readOnly
-                      tabIndex={-1}
-                    /> */}
-
                     <Field
                       label="% DEFF"
                       className="ro"

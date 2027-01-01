@@ -59,7 +59,7 @@
 @media (min-width: 640px) { .cdt-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Most area defect (Sewing, Washing, Finishing, Packing) */
-.idt.hst .idt-areas { margin-top: 12px; display: grid; gap: 10px; }
+.idt.hst .idt-areas { margin-top: 2px; display: grid; gap: 10px; }
 .idt.hst .idt-areas > li { border: 1px solid #e6e9f5; border-left: 4px solid var(--red); border-radius: 14px; background: #fff; overflow: hidden; }
 .idt.hst .idt-areas > li:last-child { border-bottom: 1px solid #e6e9f5; }
 .idt.hst .idt-area { min-height: 52px; padding: 8px 14px; font-size: 15px; }

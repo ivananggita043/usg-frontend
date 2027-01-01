@@ -1,16 +1,12 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../api/client.js";
 import "./History.css";
+import "./HistoryTheme.css";
 import Pager from "./Pager.jsx";
 import InspectionHistory from "./InspectionHistory.jsx";
 import CuttingHistory from "./CuttingHistory.jsx";
 import PageMenu, { NavContext } from "./PageMenu.jsx";
 
-/* =====================================================
-   SECTION CONFIGURATION
-===================================================== */
-
-// urutan mengikuti alur produksi; semua section tampil di All Data
 const SECTIONS = [
   { value: "CUTTING", label: "Cutting" },
   { value: "SEWING", label: "Sewing" },
@@ -21,10 +17,6 @@ const SECTIONS = [
 ];
 
 const PAGE_SIZE_BACKEND = 100;
-
-/* =====================================================
-   HELPERS
-===================================================== */
 
 const formatDate = (value) => {
   if (!value) return "-";
@@ -442,9 +434,9 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
   // tanggal dari Buyer performance: tampilkan hanya hari itu (WIB)
   const byDate = onlyDate
     ? allData.filter(
-        (item) =>
-          new Date(item.createdAt || item.updatedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }) === onlyDate,
-      )
+      (item) =>
+        new Date(item.createdAt || item.updatedAt).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }) === onlyDate,
+    )
     : allData;
 
   // nama pengirim yang ada di data (untuk pilihan filter)
@@ -738,19 +730,19 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
                     style={EDITABLE.includes(item.section) || (item.section === "FINAL" && onOpenFinal) ? { cursor: "pointer" } : undefined}
                     {...(item.section === "FINAL" && onOpenFinal
                       ? {
-                          role: "button",
-                          tabIndex: 0,
-                          "aria-label": `Open ${shortId(item)}`,
-                          onClick: () => openFinal(item),
-                          onKeyDown: (e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              openFinal(item);
-                            }
-                          },
-                        }
+                        role: "button",
+                        tabIndex: 0,
+                        "aria-label": `Open ${shortId(item)}`,
+                        onClick: () => openFinal(item),
+                        onKeyDown: (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            openFinal(item);
+                          }
+                        },
+                      }
                       : EDITABLE.includes(item.section)
-                      ? {
+                        ? {
                           role: "button",
                           tabIndex: 0,
                           "aria-label": `Open ${shortId(item)}`,
@@ -762,7 +754,7 @@ export default function History({ user, onMenu, focus, onOpenFinal }) {
                             }
                           },
                         }
-                      : {})}
+                        : {})}
                   >
                     <span className="hs-id">
                       {shortId(item)}

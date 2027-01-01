@@ -69,6 +69,11 @@ export function adaptInspectionDay(rep) {
         ? Math.round(100 - (w.totalDefects / w.totalQuantityInspect) * 100)
         : 0,
     })),
+    overall: (rep?.defectSummaries ?? []).map((d) => ({
+      name: d.defectTypeName,
+      area: d.areaName,
+      count: d.totalDefects,
+    })),
   };
 }
 
@@ -257,9 +262,9 @@ export function buildLineDay(list, typesById, iso, section = "sewing") {
 
   const hours = used.size
     ? Array.from(
-        { length: Math.max(...used) - Math.min(...used) + 1 },
-        (_, i) => Math.min(...used) + i,
-      )
+      { length: Math.max(...used) - Math.min(...used) + 1 },
+      (_, i) => Math.min(...used) + i,
+    )
     : [];
 
   const byLine = [...lines.values()]
@@ -324,11 +329,11 @@ export function useInspectionDayDetail(section, date, enabled) {
     () =>
       raw.list
         ? {
-            ...buildLineDay(raw.list, raw.types, date, section),
-            buyers: buildBuyerStyle(raw.list, raw.types, date),
-            overall: buildOverallDefects(raw.list, raw.types, date),
-            top: topOfDay(raw.list, raw.types, date),
-          }
+          ...buildLineDay(raw.list, raw.types, date, section),
+          buyers: buildBuyerStyle(raw.list, raw.types, date),
+          overall: buildOverallDefects(raw.list, raw.types, date),
+          top: topOfDay(raw.list, raw.types, date),
+        }
         : null,
     [raw, date, section],
   );

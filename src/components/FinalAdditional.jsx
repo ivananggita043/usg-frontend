@@ -136,7 +136,7 @@ export default function FinalAdditional({
               className="fi-in fx-comment"
               rows={4}
               maxLength={1000}
-              placeholder="Notes about this inspection. Optional."
+              // placeholder="Notes about this inspection. Optional."
               value={comment}
               disabled={busy}
               onChange={(e) => setComment(e.target.value)}
@@ -166,4 +166,4 @@ export default function FinalAdditional({
       </div>
     </main>
   );
-}
+}

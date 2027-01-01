@@ -1,4 +1,377 @@
-/* Inline: halaman Additional Information */
-.ix-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.ix-ta { height: auto; min-height: 110px; padding: 10px 12px; line-height: 1.45; resize: vertical; width: 100%; box-sizing: border-box; }
-@media (min-width: 768px) { .ix-grid { grid-template-columns: 1fr 1fr; gap: 16px; } }
+/* ========================================
+   INLINE ADDITIONAL INFORMATION
+   Clean & Professional Layout
+======================================== */
+
+.ix-page {
+    min-height: 100vh;
+}
+
+/* ========================================
+   CARD
+======================================== */
+
+.ix-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 22px;
+    border-radius: 14px;
+}
+
+.ix-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ix-card-head>div {
+    min-width: 0;
+}
+
+.ix-card-head .fi-h {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 750;
+    letter-spacing: -0.25px;
+    color: var(--ink);
+}
+
+.ix-description {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.ix-step {
+    flex: none;
+    padding: 6px 10px;
+    border: 1px solid #dce5f8;
+    border-radius: 6px;
+    background: #f1f4fc;
+    color: var(--indigo);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+}
+
+.ix-divider {
+    height: 1px;
+    margin: 17px 0 20px;
+    background: var(--line);
+}
+
+/* ========================================
+   FORM GRID
+======================================== */
+
+.ix-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.ix-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.ix-field .fi-l {
+    margin: 0;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.ix-required {
+    color: #d34b58;
+}
+
+/* ========================================
+   INPUT & SELECT
+======================================== */
+
+.ix-input,
+.ix-select select,
+.ix-textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #dfe3ec;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ix-input,
+.ix-select select {
+    height: 43px;
+    min-height: 43px;
+    padding: 0 12px;
+}
+
+.ix-input::placeholder,
+.ix-textarea::placeholder {
+    color: #a4a9b5;
+    font-weight: 400;
+}
+
+.ix-input:hover,
+.ix-select select:hover,
+.ix-textarea:hover {
+    border-color: #bdc5d5;
+}
+
+.ix-input:focus,
+.ix-select select:focus,
+.ix-textarea:focus {
+    outline: none;
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(55, 72, 161, 0.08);
+}
+
+.ix-input:disabled,
+.ix-select select:disabled,
+.ix-textarea:disabled {
+    background: #f5f6f9;
+    cursor: not-allowed;
+}
+
+.ix-input.bad {
+    border-color: #d34b58;
+    background: #fffafa;
+}
+
+/* ========================================
+   SELECT
+======================================== */
+
+.ix-select {
+    position: relative;
+    width: 100%;
+}
+
+.ix-select::after {
+    position: absolute;
+    top: 15px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid #858b9b;
+    border-bottom: 1.5px solid #858b9b;
+    content: "";
+    pointer-events: none;
+    transform: rotate(45deg);
+}
+
+.ix-select select {
+    padding-right: 35px;
+    appearance: none;
+    cursor: pointer;
+}
+
+/* ========================================
+   REMARKS
+======================================== */
+
+.ix-comment-field {
+    margin-top: 19px;
+}
+
+.ix-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ix-optional {
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: #f2f3f6;
+    color: #777e8e;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.ix-textarea {
+    min-height: 105px;
+    padding: 11px 12px;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.ix-counter {
+    align-self: flex-end;
+    color: #8b91a0;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.ix-field-error {
+    color: #c74450;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ========================================
+   ACTIONS
+======================================== */
+
+.ix-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.ix-actions .fi-btn {
+    min-height: 42px;
+    padding: 0 19px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+/* Green Submit */
+main.fi .ix-actions .ix-submit-btn {
+    min-width: 165px;
+    border: 1px solid #27845b;
+    background: #2d9164;
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(39, 132, 91, 0.12);
+}
+
+main.fi .ix-actions .ix-submit-btn:hover:not(:disabled) {
+    border-color: #216f4c;
+    background: #247d55;
+    box-shadow: 0 3px 8px rgba(39, 132, 91, 0.18);
+}
+
+main.fi .ix-actions .ix-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 600px) {
+    .ix-card {
+        padding: 17px;
+        border-radius: 12px;
+    }
+
+    .ix-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 15px;
+    }
+
+    .ix-card-head .fi-h {
+        font-size: 17px;
+    }
+
+    .ix-description {
+        font-size: 11px;
+    }
+
+    .ix-divider {
+        margin: 15px 0 17px;
+    }
+
+    .ix-comment-field {
+        margin-top: 17px;
+    }
+
+    .ix-actions {
+        gap: 9px;
+        margin-top: 12px;
+    }
+
+    .ix-actions .fi-btn {
+        min-height: 41px;
+        padding: 0 14px;
+        font-size: 11px;
+    }
+
+    .ix-actions .ix-submit-btn {
+        min-width: 0;
+        flex: 1;
+    }
+}
+
+@media (max-width: 380px) {
+    .ix-card {
+        padding: 14px;
+    }
+
+    .ix-step {
+        padding: 5px 8px;
+    }
+
+    .ix-actions .fi-btn {
+        padding: 0 11px;
+        font-size: 10px;
+    }
+}
+
+.ix-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 18px;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.ix-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ix-card-head .fi-h {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+    color: var(--ink);
+}
+
+.ix-step {
+    padding: 5px 9px;
+    border: 1px solid #dce8df;
+    border-radius: 5px;
+    background: #f0f6f2;
+    color: #397653;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.6px;
+}
+
+.ix-divider {
+    height: 1px;
+    margin: 16px 0 19px;
+    background: #e9ebef;
+}
+
+.ix-actions .fi-btn {
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+}

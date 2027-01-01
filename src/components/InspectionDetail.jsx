@@ -83,11 +83,6 @@ export default function InspectionDetail({
 }) {
   const c = item;
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [c.key]);
-
-  /* ---------- ringkasan angka ---------- */
   const defects = c.totalDefect;
   const rate = c.qty ? (defects / c.qty) * 100 : 0;
   const lv = level(rate);
@@ -149,154 +144,121 @@ export default function InspectionDetail({
       setBusy(false);
     }
   };
-
   return (
-    <main className="idt hst">
-      <div className="idt-wrap">
-        <header className="idt-head">
-          <button
-            type="button"
-            className="idt-back"
-            aria-label="Back"
-            onClick={onBack}
-          >
-            <svg
-              width="12"
-              height="20"
-              viewBox="0 0 12 20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M10 2 2 10l8 8"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-          <div className="cdt-titlebox">
-            <h1 className="idt-title">Result Detail</h1>
-            <p className="cdt-sub">{section.toUpperCase()} · {c.id}</p>
-          </div>
-          <div className="cdt-badges">
-            <span className={`cdt-pill ${defects > 0 ? "bad" : "good"}`}>{defects > 0 ? "Defect" : "Pass"}</span>
-            {c.edited && <span className="cdt-pill edited">Edited</span>}
-          </div>
-        </header>
+    <div
+      className="cdt-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onBack();
+      }}
+    >
+      <main
+        className="idt hst cdt-modal inspection-detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Inspection Detail"
+      >
+        <div className="idt-wrap">
+          {/* HEADER */}
+          <header className="idt-head">
+            <div className="cdt-heading">
+              <div className="cdt-titlebox">
+                <h1 className="idt-title">Result Detail</h1>
+                <p className="cdt-sub">
+                  {section.toUpperCase()} <span>·</span> {c.id}
+                </p>
+              </div>
 
-        <div className="idt-grid">
-          {/* kolom kiri: data, tombol, angka */}
-          <div className="idt-col">
-            <dl className="idt-info cdt-card">
-              {infoRows(section, c).map(([k, v]) => (
-                <div key={k} className="idt-row">
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
+              {c.edited && (
+                <div className="cdt-badges">
+                  <span className="cdt-pill edited">Edited</span>
                 </div>
-              ))}
-            </dl>
-
-            <div className="idt-actions">
-              {canEdit && (
-                <button
-                  type="button"
-                  className="idt-btn primary"
-                  onClick={() => onEdit(c)}
-                  disabled={busy}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                  Edit
-                </button>
               )}
-
-              {canDelete &&
-                (!confirmDel ? (
-                  <button
-                    type="button"
-                    className="idt-btn danger"
-                    onClick={() => setConfirmDel(true)}
-                    disabled={busy}
-                  >
-                    Delete
-                  </button>
-                ) : (
-                  <div
-                    className="idt-confirm"
-                    role="alertdialog"
-                    aria-label="Confirm delete"
-                  >
-                    <p>
-                      Delete <strong>{c.id}</strong>? This action cannot be
-                      undone.
-                    </p>
-                    {delErr && (
-                      <p className="idt-err" role="alert">
-                        {delErr}
-                      </p>
-                    )}
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDel(false)}
-                        disabled={busy}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="yes"
-                        onClick={doDelete}
-                        disabled={busy}
-                      >
-                        {busy ? "Deleting…" : "Yes, delete"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
             </div>
 
-            <div className="idt-stats">
+            <button
+              type="button"
+              className="cdt-close"
+              aria-label="Close inspection detail"
+              onClick={onBack}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m18 6-12 12M6 6l12 12"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </header>
+          {/* SUMMARY */}
+          <section className="cdt-summary-section" aria-label="Inspection summary">
+            <div className="cdt-section-heading cdt-summary-heading">
+              <div>
+                <span className="cdt-section-kicker">RESULT OVERVIEW</span>
+              </div>
+            </div>
+
+            <div className="idt-stats cdt-summary">
               <div className="idt-stat bad">
-                <strong className="bad">{fmt(defects)}</strong>
-                <span>Defect Found</span>
+                <strong>{fmt(defects)}</strong>
+                <span>Total Defect</span>
               </div>
+
               <div className={`idt-stat ${lv}`}>
-                <strong className={lv}>{fmt(rate)}%</strong>
-                <span>% Defect</span>
-                <em className={lv}>{LEVEL_TEXT[lv]}</em>
+                <strong>{fmt(rate)}%</strong>
+                <span>Defect Rate</span>
               </div>
+
               <div className="idt-stat ink">
-                <strong className="ink">
-                  {fmt(transferCard ? c.transfer : c.qty)}
-                </strong>
+                <strong>{fmt(transferCard ? c.transfer : c.qty)}</strong>
                 <span>{transferCard ? "QTY Transfer" : "QTY Inspect"}</span>
               </div>
+
               <div className="idt-stat good">
-                <strong className="good">{fmt(Math.max(0, (c.qty || 0) - (defects || 0)))}</strong>
+                <strong>{fmt(Math.max(0, (c.qty || 0) - (defects || 0)))}</strong>
                 <span>Good QC</span>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* kolom kanan: defect dan catatan */}
-          <div className="idt-col">
-            <section className="idt-card cdt-card" aria-label="Most area defect">
-              <h2>Most area defect</h2>
+          {/* DETAIL CONTENT */}
+          <div className="idt-grid">
+
+            {/* INSPECTION INFORMATION */}
+            <section className="idt-card cdt-card">
+              <div className="cdt-section-heading">
+                <div>
+                  <span className="cdt-section-kicker">OVERVIEW</span>
+                  <h2>Inspection Information</h2>
+                </div>
+              </div>
+
+              <dl className="idt-info">
+                {infoRows(section, c).map(([k, v]) => (
+                  <div key={k} className="idt-row">
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            {/* DEFECT BREAKDOWN */}
+            <section className="idt-card cdt-card" aria-label="Defect breakdown">
+              <div className="cdt-section-heading">
+                <div>
+                  <span className="cdt-section-kicker">QUALITY ANALYSIS</span>
+                  <h2>Defect Breakdown</h2>
+                </div>
+              </div>
+
               {groups.length === 0 ? (
                 <p className="idt-muted">
                   No defects recorded. This check passed.
@@ -304,11 +266,13 @@ export default function InspectionDetail({
               ) : (
                 <>
                   <p className="idt-hint">
-                    Tap an area to see its defect types.
+                    Select an area to view its defect types.
                   </p>
+
                   <ul className="idt-areas">
                     {groups.map((g) => {
                       const isOpen = openName === g.name;
+
                       return (
                         <li key={g.name}>
                           <button
@@ -336,6 +300,7 @@ export default function InspectionDetail({
                               />
                             </svg>
                           </button>
+
                           {isOpen && (
                             <ul className="idt-types">
                               {g.types.map((t) => (
@@ -354,18 +319,27 @@ export default function InspectionDetail({
               )}
             </section>
 
+            {/* NOTES */}
             <section className="idt-card cdt-card" aria-label="Notes">
               <div className="idt-cardhead">
-                <h2>Notes</h2>
+                <div className="cdt-section-heading">
+                  <div>
+                    <span className="cdt-section-kicker">ADDITIONAL DETAILS</span>
+                    <h2>Notes</h2>
+                  </div>
+                </div>
+
                 {!editNote && canEdit && (
                   <button
                     type="button"
                     className="idt-mini"
                     onClick={startNote}
+                    aria-label="Edit notes"
+                    title="Edit notes"
                   >
                     <svg
-                      width="14"
-                      height="14"
+                      width="15"
+                      height="15"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -377,53 +351,115 @@ export default function InspectionDetail({
                       <path d="M12 20h9" />
                       <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                     </svg>
-                    Edit
                   </button>
                 )}
               </div>
 
               {editNote ? (
-                <>
+                <div className="idt-note-editor">
                   <textarea
                     className="idt-note"
                     rows={4}
                     value={note}
                     maxLength={500}
                     aria-label="Notes"
+                    placeholder="Write inspection notes..."
                     onChange={(e) => setNote(e.target.value)}
                   />
-                  {noteErr && (
-                    <p className="idt-err" role="alert">
-                      {noteErr}
-                    </p>
-                  )}
-                  <div className="idt-noteact">
-                    <button
-                      type="button"
-                      onClick={() => setEditNote(false)}
-                      disabled={busy}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="yes"
-                      onClick={saveNote}
-                      disabled={busy}
-                    >
-                      {busy ? "Saving…" : "Save"}
-                    </button>
+
+                  <div className="idt-note-footer">
+                    <span>{note.length}/500</span>
+                    <div className="idt-noteact">
+                      <button
+                        type="button"
+                        onClick={() => setEditNote(false)}
+                        disabled={busy}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="yes"
+                        onClick={saveNote}
+                        disabled={busy}
+                      >
+                        {busy ? "Saving…" : "Save Notes"}
+                      </button>
+                    </div>
                   </div>
-                </>
+
+                  {noteErr && (
+                    <p className="idt-err" role="alert">{noteErr}</p>
+                  )}
+                </div>
               ) : (
                 <p className={c.comment ? "idt-text" : "idt-muted"}>
                   {c.comment || "No notes yet."}
                 </p>
               )}
             </section>
+
+            {/* BOTTOM ACTIONS */}
+            {(canEdit || canDelete) && (
+              <div className="cdt-bottom-actions">
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="idt-btn primary"
+                    onClick={() => onEdit(c)}
+                    disabled={busy}
+                  >
+                    Edit Inspection
+                  </button>
+                )}
+
+                {canDelete && (
+                  !confirmDel ? (
+                    <button
+                      type="button"
+                      className="idt-btn danger"
+                      onClick={() => setConfirmDel(true)}
+                      disabled={busy}
+                    >
+                      Delete Inspection
+                    </button>
+                  ) : (
+                    <div className="idt-confirm" role="alertdialog" aria-label="Confirm delete">
+                      <p>
+                        Delete <strong>{c.id}</strong>? This action cannot be undone.
+                      </p>
+
+                      {delErr && (
+                        <p className="idt-err" role="alert">{delErr}</p>
+                      )}
+
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDel(false)}
+                          disabled={busy}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="yes"
+                          onClick={doDelete}
+                          disabled={busy}
+                        >
+                          {busy ? "Deleting…" : "Yes, delete"}
+                        </button>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
+
+

@@ -1178,6 +1178,9 @@ export default function App() {
       return (
         <InlineDetail
           data={inlineSaved}
+          user={user}
+          onNavigate={isAdmin ? goAdminMenu : goUserMenu}
+          onLogout={() => handleLogout()}
           onBack={() => setScreen(detailBack)}
           canManage={isAdmin || isSuper}
           onEdit={(data) => {
@@ -1194,7 +1197,9 @@ export default function App() {
 
             setInlineSaved(null);
             setInlineDraft(null);
-            setScreen(detailBack === "success" ? "dashboard" : detailBack);
+            setScreen(
+              detailBack === "success" ? "dashboard" : detailBack
+            );
           }}
         />
       );

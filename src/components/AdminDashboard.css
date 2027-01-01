@@ -90,12 +90,6 @@
   color: #6b6b6b;
 }
 
-
-/* =========================================
-   ADMIN CUTTING - DASHBOARD REFINEMENT
-   Scoped khusus halaman Cutting
-========================================= */
-
 .admin-cutting {
   --cut-blue: #3748a1;
   --cut-blue-dark: #29377f;
@@ -904,4 +898,8 @@
 .admin-cutting .perf-row .bar i {
   display: block !important;
   max-width: 100%;
+}
+
+.buyer-performance-spacing {
+  margin-top: 28px;
 }

@@ -2,11 +2,6 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "./client.js";
 import { loadSession } from "../auth/session.js";
 
-/* Buyer & Style dari endpoint laporan baru:
-   GET /{admin|superadmin}/inspection/reports/styles/date?startDate&endDate
-   Satu permintaan untuk tanggal terpilih + satu untuk hari sebelumnya (selisih "points").
-   Catatan: laporan ini belum membawa daftar defect per style, jadi topDefects kosong. */
-
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const dayBefore = (iso) => {

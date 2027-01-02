@@ -276,7 +276,6 @@ export const updateInspection = async (id, body) => {
 export const deleteInspection = (id) =>
   apiFetch(`${base()}/${id}`, { method: "DELETE" });
 
-/* ---------- semua data untuk summary ---------- */
 export function useInspections(section, enabled) {
   const [state, setState] = useState({
     list: [],

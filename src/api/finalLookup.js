@@ -30,7 +30,6 @@ export const fetchFinalStyles = (buyerId, signal) =>
     `${BASE}/search/styles?buyerId=${encodeURIComponent(buyerId)}`,
     { signal }
   ).then(toNameList);
-
 export const fetchFinalColors = (styleId, signal) =>
   apiFetch(
     `${BASE}/search/colors?styleId=${encodeURIComponent(styleId)}`,
